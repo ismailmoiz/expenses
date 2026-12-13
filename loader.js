@@ -3,7 +3,7 @@
    names, balances, plans and dates are in that Drive file, which only the
    signed-in owner (and people he shares it with) can read. See AGENTS.md. */
 (() => {
-  const CLIENT_ID = "PASTE_CLIENT_ID.apps.googleusercontent.com";
+  const CLIENT_ID = "222044860162-vg3p5mdbqn7ftje7b1jtpebrkko451vc.apps.googleusercontent.com";
   const MASTER = "1OG4N0UGaRzoUiUy5KHP2wyGmHBrmqrfu174_SHsVRnY";
   const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive";
   const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets/";
