@@ -262,7 +262,8 @@ const fmt = (n, d = 0) => (isFinite(n) ? n : 0).toLocaleString("en-US", {
 const num = v => {
   if (typeof v === "number") return v;
   const s = String(v ?? "").replace(/[−–]/g, "-").replace(/[,\s€$₹]|AED|EUR|INR/gi, "").replace(/^\((.*)\)$/, "-$1");
-  const n = parseFloat(s);
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  const n = Number(s);
   return isFinite(n) ? n : NaN;
 };
 
@@ -416,11 +417,14 @@ function parseDate(v) {
   if (!v) return null;
   const s = String(v).trim();
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  if (m) {
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+  }
   m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/);
   if (m) {
-    const a = +m[1], b = +m[2];
-    return a > 12 ? new Date(+m[3], b - 1, a) : new Date(+m[3], a - 1, b);
+    const day = +m[1], mon = +m[2], d = new Date(+m[3], mon - 1, day);
+    return d.getMonth() === mon - 1 && d.getDate() === day ? d : null;  // day first (Europe); no roll-over
   }
   const n = num(s);
   if (isFinite(n) && n > 3e4 && n < 8e4) return new Date(Date.UTC(1899, 11, 30) + n * 864e5);
@@ -434,7 +438,7 @@ const mkey = (y, m) => y * 12 + m;
 
 function monthTotals() {
   const t = new Map;
-  for (const r of rows) if (!isContrib(r) && r.year && r.mon >= 0 && isFinite(r.amt)) t.set(mkey(r.year, r.mon), (t.get(mkey(r.year, r.mon)) || 0) + r.amt);
+  for (const r of rows) if (!isContrib(r) && !isTransfer(r) && r.year && r.mon >= 0 && isFinite(r.amt)) t.set(mkey(r.year, r.mon), (t.get(mkey(r.year, r.mon)) || 0) + r.amt);
   return t;
 }
 
@@ -457,30 +461,18 @@ function spendInMonth(y, m) {
 
 function renderAll() {
   now = new Date;
+  const failed = [];
+  const safe = (name, fn) => { try { fn(); } catch (e) { console.error(name, e); failed.push(name); } };
   fillPickers();
-  try {
-    renderBalances();
-  } catch {}
-  try {
-    renderHousehold();
-  } catch (e) {
-    console.error(e);
-  }
-  try {
-    renderCountdown();
-  } catch {}
-  try {
-    renderPlan();
-  } catch {}
-  try {
-    fillQuickCats();
-    showQuick();
-  } catch {}
-  renderKpis();
-  renderSpend();
-  renderEntries();
-  renderItems();
-  fillCats();
+  safe("renderBalances", renderBalances);
+  safe("renderHousehold", renderHousehold);
+  safe("renderCountdown", renderCountdown);
+  safe("renderPlan", renderPlan);
+  safe("quick add", () => { fillQuickCats(); showQuick(); });
+  [ renderKpis, renderSpend, renderEntries, renderItems, fillCats ].forEach((f => safe(f.name, f)));
+  if (failed.length) banner("err", "Part of the page couldn't be drawn (" + failed.join(", ") + "). Tap refresh; if it stays, tell Claude.");
+  const unread = rows.filter((r => String(r.raw?.[0] ?? "").trim() !== "" && !isFinite(r.amt)));
+  if (unread.length) banner("warn", unread.length + " EXPENSES row(s) have an amount the app can't read and are left out of totals (first: row " + unread[0].r + ", \"" + unread[0].raw[0] + "\"). Fix the amount in the sheet.");
 }
 
 function renderKpis() {
@@ -488,7 +480,7 @@ function renderKpis() {
   const key = mkey(selYear, selMon);
   const cur = totals.get(key) || 0;
   const base = baselineFor(totals, key);
-  const ytd = rows.filter((r => r.year === selYear && isFinite(r.amt) && !isContrib(r))).reduce(((s, r) => s + r.amt), 0);
+  const ytd = rows.filter((r => r.year === selYear && isFinite(r.amt) && !isContrib(r) && !isTransfer(r))).reduce(((s, r) => s + r.amt), 0);
   const contribYtd = rows.filter((r => r.year === selYear && isFinite(r.amt) && isContrib(r))).reduce(((s, r) => s + r.amt), 0);
   const contribMon = inMonth(selYear, selMon).filter(isContrib).reduce(((s, r) => s + r.amt), 0);
   const inc = income[selYear];
@@ -735,15 +727,15 @@ function renderRunway() {
   const spend = list.filter((r => !isContrib(r) && !isTransfer(r)));
   const home = spend.filter(isHome).reduce(((s, r) => s + r.amt), 0) / RATE;
   const living = spend.filter((r => !isHome(r))).reduce(((s, r) => s + r.amt), 0) / RATE;
-  const out = living + home + giving, left = PAYOUT - living - home;
+  const out = living + home, left = PAYOUT - out;
   const left_n = Math.max(0, PAY_LAST - nowKey), toCome = left_n * PAYOUT;
   const days = Math.max(0, Math.ceil((DECIDE - now) / 864e5));
   const safeHome = Math.max(0, PAYOUT - Math.max(living, CORE) - CUSHION);
-  const max = Math.max(PAYOUT, out) * 1.04, pct = v => (v / max * 100).toFixed(2) + "%";
+  const max = Math.max(PAYOUT, out + giving) * 1.04, pct = v => (v / max * 100).toFixed(2) + "%";
   const bar = el("div", {
     class: "rbar",
     role: "img",
-    "aria-label": "Paid out " + eur(out) + " of " + eur(PAYOUT)
+    "aria-label": "Spent " + eur(out) + " of " + eur(PAYOUT) + ", giving " + eur(giving) + " shown apart"
   });
   [ [ "living", living, "var(--c1)", "My living" ], [ "home", home, "var(--c5)", "Sent home" ], [ "giving", giving, "var(--c6)", "Giving fulfilled" ] ].forEach((([k, v, c, n]) => {
     if (v > 0) bar.append(el("span", {
@@ -761,7 +753,7 @@ function renderRunway() {
     class: "rhead"
   }, el("div", {}, el("div", {
     class: "lab",
-    text: "Paid out in " + MONTHS[selMon] + " " + selYear
+    text: "Spent in " + MONTHS[selMon] + " " + selYear + " (giving shown apart)"
   }), el("div", {
     class: "big",
     text: eur(out)
@@ -827,12 +819,12 @@ function renderHero() {
     text: left >= 0 ? isNow ? eur(left / daysLeft) + " a day for the " + daysLeft + " days left" : "left over from this month's " + eur(PAYOUT) : "spent beyond this month's " + eur(PAYOUT) + " payout"
   }), el("div", {
     class: "meter",
-    title: "Paid out " + eur(out) + " of " + eur(PAYOUT)
+    title: "Spent " + eur(out) + " of " + eur(PAYOUT)
   }, el("i", {
     style: `width:${Math.min(100, out / PAYOUT * 100).toFixed(1)}%`
   })), el("div", {
     class: "row2"
-  }, el("span", {}, "Paid out ", el("b", {
+  }, el("span", {}, "Spent ", el("b", {
     text: eur(out)
   }), " of " + eur(PAYOUT)), el("span", {}, el("b", {
     text: String(Math.max(0, PAY_LAST - mkey(now.getFullYear(), now.getMonth())))
@@ -2035,7 +2027,7 @@ function renderAlerts() {
   const out = [];
   const total = Object.values(cur).reduce(((s, x) => s + x), 0);
   const key = mkey(selYear, selMon);
-  if (key >= PAY_FIRST && key <= PAY_LAST && total > PAYOUT) out.push([ "bad", "💶", "Paid out " + eur(total) + " in " + MONTHS[selMon] + ", that is " + eur(total - PAYOUT) + " more than the " + eur(PAYOUT) + " payout." ]);
+  if (key >= PAY_FIRST && key <= PAY_LAST && total > PAYOUT) out.push([ "bad", "💶", "Spent " + eur(total) + " in " + MONTHS[selMon] + ", that is " + eur(total - PAYOUT) + " more than the " + eur(PAYOUT) + " payout." ]);
   const food = (cur["Groceries"] || 0) + (cur["Eating out"] || 0);
   const fcap = foodCap(selYear, selMon);
   if (food > fcap + 50) out.push([ "bad", "🛒", "Food " + eur(food) + ": over your €" + (fcap + 50) + " limit." ]); else if (food > fcap) out.push([ "warn", "🛒", "Food " + eur(food) + ": above your €" + fcap + " cap" + (fastDaysIn(selYear, selMon) ? " for a fasting month." : ".") ]);
@@ -2126,7 +2118,7 @@ function renderRiver() {
   const yr = selYear;
   const ys = rows.filter((r => r.year === yr && isFinite(r.amt) && r.amt > 0));
   const giving = ys.filter(isContrib).reduce(((s, r) => s + r.amt), 0);
-  const spend = ys.filter((r => !isContrib(r)));
+  const spend = ys.filter((r => !isContrib(r) && !isTransfer(r)));
   const fam = spend.filter((r => FAMILY.test(r.resp.toUpperCase())));
   const mine = spend.filter((r => !FAMILY.test(r.resp.toUpperCase())));
   const famT = fam.reduce(((s, r) => s + r.amt), 0);
@@ -2494,7 +2486,7 @@ function renderSubs() {
   const box = $("#subs");
   box.textContent = "";
   const key = mkey(selYear, selMon);
-  const recent = rows.filter((r => !isContrib(r) && r.year && r.mon >= 0 && isFinite(r.amt) && mkey(r.year, r.mon) <= key && mkey(r.year, r.mon) > key - 6));
+  const recent = rows.filter((r => !isContrib(r) && !isTransfer(r) && r.year && r.mon >= 0 && isFinite(r.amt) && mkey(r.year, r.mon) <= key && mkey(r.year, r.mon) > key - 6));
   const by = {};
   recent.forEach((r => {
     const d = up(r.desc).replace(/\s+/g, " ");
@@ -2534,7 +2526,7 @@ function renderYearChart() {
   c.textContent = "";
   const byY = {};
   rows.forEach((r => {
-    if (r.year && isFinite(r.amt) && !isContrib(r)) byY[r.year] = (byY[r.year] || 0) + r.amt;
+    if (r.year && isFinite(r.amt) && !isContrib(r) && !isTransfer(r)) byY[r.year] = (byY[r.year] || 0) + r.amt;
   }));
   const ys = Object.keys(byY).map(Number).filter((y => y >= 2014 && y <= now.getFullYear())).sort().slice((c.clientWidth || 900) < 560 ? -5 : -9);
   if (!ys.length) {
