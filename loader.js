@@ -4,7 +4,13 @@
    signed-in owner (and people he shares it with) can read. See AGENTS.md. */
 (() => {
   const CLIENT_ID = "222044860162-vg3p5mdbqn7ftje7b1jtpebrkko451vc.apps.googleusercontent.com";
-  const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive";
+  /* The private settings live in the hidden, protected APP_CONFIG tab of the owner's main sheet
+     (one line of code per row in column A, each starting with "|"). Only people the sheet is
+     shared with can read it, and only the owner can edit that tab. The id is not a secret. */
+  const CONFIG_SHEET = "1OG4N0UGaRzoUiUy5KHP2wyGmHBrmqrfu174_SHsVRnY";
+  /* No full-Drive access: Sheets, plus drive.file (only files this app creates, i.e. receipt photos). */
+  const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file";
+  const PHOTO_FOLDER_NAME = "Ledger receipt photos";
   const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets/";
   let token = null, tokenExp = 0, tokenClient = null, pending = null, started = false;
 
@@ -34,6 +40,15 @@
     return r.json();
   }
   const enc = s => encodeURIComponent(s);
+  let photoFolderId = null;
+  async function photoFolder() {
+    if (photoFolderId) return photoFolderId;
+    const q = enc("name='" + PHOTO_FOLDER_NAME + "' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    const found = await api("https://www.googleapis.com/drive/v3/files?q=" + q + "&pageSize=1&fields=files(id)");
+    if (found.files?.length) return (photoFolderId = found.files[0].id);
+    const made = await api("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: PHOTO_FOLDER_NAME, mimeType: "application/vnd.google-apps.folder" }) });
+    return (photoFolderId = made.id);
+  }
 
   /* Same call shapes the app used inside Claude, served by Google's APIs directly. */
   const tools = {
@@ -41,7 +56,8 @@
     append_values: a => api(SHEETS + a.spreadsheetId + "/values/" + enc(a.range) + ":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: a.values }) }),
     update_values: a => api(SHEETS + a.spreadsheetId + "/values/" + enc(a.range) + "?valueInputOption=USER_ENTERED", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: a.values }) }),
     create_file: async a => {
-      const meta = { name: a.title, mimeType: a.contentMimeType, parents: a.parentId ? [a.parentId] : undefined };
+      /* drive.file can't see the owner's older folders, so photos go to a folder this app made itself. */
+      const meta = { name: a.title, mimeType: a.contentMimeType, parents: [await photoFolder()] };
       const b = "ledger" + Math.random().toString(36).slice(2);
       const body = "--" + b + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) + "\r\n--" + b + "\r\nContent-Type: " + a.contentMimeType + "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + a.base64Content + "\r\n--" + b + "--";
       return api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body });
@@ -72,13 +88,10 @@
 
   async function start() {
     say("Loading your private settings…");
-    /* Only a file the signed-in user OWNS. Without "'me' in owners", a file someone else shares
-       with this account under the same name would be found and run with the user's token. */
-    const q = enc("name='ledger-config.js' and 'me' in owners and trashed=false");
-    const list = await api("https://www.googleapis.com/drive/v3/files?q=" + q + "&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,owners(me))");
-    if (!list.files?.length || !list.files[0].owners?.some(o => o.me)) throw new Error("Your own ledger-config.js was not found in your Drive.");
-    const t = await getToken();
-    const cfgText = await fetch("https://www.googleapis.com/drive/v3/files/" + list.files[0].id + "?alt=media", { headers: { Authorization: "Bearer " + t } }).then(r => { if (!r.ok) throw new Error("Couldn't read ledger-config.js (" + r.status + ")"); return r.text(); });
+    const cfg = await api(SHEETS + CONFIG_SHEET + "/values/" + enc("APP_CONFIG!A1:A") + "?valueRenderOption=FORMATTED_VALUE");
+    const lines = (cfg.values || []).map(r => String(r[0] ?? ""));
+    if (!lines.length || lines.some(l => l && l[0] !== "|")) throw new Error("The APP_CONFIG settings tab is missing or damaged (every line must start with |).");
+    const cfgText = lines.map(l => l.slice(1)).join("\n");
     const [main, boot] = await Promise.all(["app-main.js", "app-start.js"].map(f => fetch(f, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("Couldn't load " + f + " (" + r.status + ")"); return r.text(); })));
     new Function("claude", main + "\n;\n" + cfgText + "\n;\n" + boot)(claudeShim);
     started = true;
