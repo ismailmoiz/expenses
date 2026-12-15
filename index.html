@@ -460,7 +460,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     <div class="card"><h3 id="foodTitle">🛒 Food: where and how often</h3><p class="note q">Your own food rows this month. Bigger bubble = more money. Fewer trips is the easiest way to spend less.</p>
       <div class="fgrid"><div id="trips"></div><div id="week"></div></div>
       <div class="stores" id="stores"></div></div>
-    <div class="card" id="dueCard"><h3>📅 Coming charges · next 30 days</h3><p class="note q">Charge days taken from your card statements (Sep–Nov 2026). "≈" means the day is a guess.</p><div id="due"></div></div>
+    <div class="card" id="dueCard"><h3>📅 Coming charges · next 30 days</h3><p class="note q">Charge days taken from your card statements. "≈" means the day is a guess.</p><div id="due"></div></div>
     <div class="card" id="debtCard"><h3>🤝 Give &amp; take</h3><div id="debts"></div>
       <button class="clr" id="dToggle" style="justify-self:start">＋ Add a give / take</button>
       <div class="dform" id="dForm" hidden><input id="dPerson" type="text" placeholder="Person" aria-label="Person"><select id="dType" aria-label="Type"><option>BORROWED</option><option>REPAID</option><option>LENT</option><option>GOT BACK</option></select><input id="dAmt" type="number" step="0.01" placeholder="Amount" aria-label="Amount"><select id="dCur" aria-label="Currency"><option>AED</option><option>EUR</option><option>INR</option></select><input id="dNote" type="text" placeholder="Note (optional)" aria-label="Note"><button id="dSave">Add</button><button id="dClear" class="clr" title="Clear the form">Clear</button></div>
@@ -470,9 +470,9 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
       <div class="sincepick"><label>From <select id="sinceMon" aria-label="Start month"></select></label><select id="sinceYear" aria-label="Start year"></select></div><div id="since"></div></div>
     <div class="card" id="indiaCard"><h3>🏡 India Welfare + kids' fees</h3><p class="note q">Every row whose description says INDIA WELFARE or FEES. Averages count every calendar month, including months with nothing sent.</p><div id="india"></div></div>
     <div class="card"><h3>Warnings · tap an icon</h3><div class="chips" id="chips"></div><div id="chipText" class="alerts"></div><div class="alerts" id="alerts" hidden></div></div>
-    <div class="card"><h3>Money in vs money out, Sep 2026 – Aug 2027</h3><p class="note q" id="burnQ"></p><div id="burn"></div><div class="legend" id="burnLegend"></div></div>
+    <div class="card"><h3>Money in vs money out, payout months</h3><p class="note q" id="burnQ"></p><div id="burn"></div><div class="legend" id="burnLegend"></div></div>
     <div class="card"><h3 id="bubblesTitle">Where it went this month</h3><p class="note q">Ring = this month against your usual (last 3 months). Green ring = normal, amber = higher, red = much higher. Tap a bubble for its entries.</p><div class="bubbles" id="bubbles"></div></div>
-    <div class="card"><h3>Blocked-account runway</h3><p class="note q">€1,091 comes in each month (Sep 2026 – Aug 2027). This is what went out.</p><div id="runway"></div></div>
+    <div class="card"><h3>Blocked-account runway</h3><p class="note q">Your payout comes in each month. This is what went out.</p><div id="runway"></div></div>
 
     <div class="card"><h3>Month against month</h3><p class="note q" id="compareQ"></p><div id="compare"></div></div>
     <div class="card"><h3>Where your money flowed</h3><p class="note q" id="riverQ"></p><div id="river"></div><div class="legend" id="riverLegend"></div></div>
