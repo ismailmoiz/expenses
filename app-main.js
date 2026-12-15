@@ -1,8 +1,5 @@
-const MASTER = "1OG4N0UGaRzoUiUy5KHP2wyGmHBrmqrfu174_SHsVRnY";
-
-const ITEMSHEET = "1hHN0XAYuVMEYKg0BRhtD7FaTFKBLjpsmeNtKAFg02FY";
-
-const PHOTO_FOLDER = "1BabRjrZJ_It0AG8Y0Y0-UBJdpvZ_W8_H";
+/* Google file ids come from LEDGER_IDS in the private ledger-config.js (set in app-start.js). */
+let MASTER = "", ITEMSHEET = "", PHOTO_FOLDER = "";
 
 const SERVER = "Google Sheets";
 
@@ -242,6 +239,8 @@ const GIVING_IS_POSITIVE = true;
 
 const isContrib = r => /WAJEBAAT/.test(up(r.desc)) || GIVING_IS_POSITIVE && r.cat === "GIVING";
 
+const isTransfer = r => r.cat === "TRANSFER";
+
 const ITEM_TYPES = [ "food", "drink", "household", "personal care", "medicine", "clothing", "electronics", "other" ];
 
 const $ = s => document.querySelector(s);
@@ -262,7 +261,7 @@ const fmt = (n, d = 0) => (isFinite(n) ? n : 0).toLocaleString("en-US", {
 
 const num = v => {
   if (typeof v === "number") return v;
-  const s = String(v ?? "").replace(/[,\s]/g, "").replace(/^\((.*)\)$/, "-$1");
+  const s = String(v ?? "").replace(/[−–]/g, "-").replace(/[,\s€$₹]|AED|EUR|INR/gi, "").replace(/^\((.*)\)$/, "-$1");
   const n = parseFloat(s);
   return isFinite(n) ? n : NaN;
 };
@@ -279,7 +278,7 @@ let receipts = [], items = [];
 
 let lastSync = null;
 
-const now = new Date;
+let now = new Date;
 
 let selYear = now.getFullYear(), selMon = now.getMonth();
 
@@ -453,10 +452,11 @@ function inMonth(y, m) {
 }
 
 function spendInMonth(y, m) {
-  return inMonth(y, m).filter((r => !isContrib(r)));
+  return inMonth(y, m).filter((r => !isContrib(r) && !isTransfer(r)));
 }
 
 function renderAll() {
+  now = new Date;
   fillPickers();
   try {
     renderBalances();
@@ -732,13 +732,13 @@ function renderRunway() {
   const inMonths = key >= PAY_FIRST && key <= PAY_LAST;
   const list = inMonth(selYear, selMon).filter((r => r.amt > 0));
   const giving = list.filter(isContrib).reduce(((s, r) => s + r.amt), 0) / RATE;
-  const spend = list.filter((r => !isContrib(r)));
+  const spend = list.filter((r => !isContrib(r) && !isTransfer(r)));
   const home = spend.filter(isHome).reduce(((s, r) => s + r.amt), 0) / RATE;
   const living = spend.filter((r => !isHome(r))).reduce(((s, r) => s + r.amt), 0) / RATE;
-  const out = living + home + giving, left = PAYOUT - out;
+  const out = living + home + giving, left = PAYOUT - living - home;
   const left_n = Math.max(0, PAY_LAST - nowKey), toCome = left_n * PAYOUT;
   const days = Math.max(0, Math.ceil((DECIDE - now) / 864e5));
-  const safeHome = Math.max(0, PAYOUT - Math.max(living, CORE) - giving - CUSHION);
+  const safeHome = Math.max(0, PAYOUT - Math.max(living, CORE) - CUSHION);
   const max = Math.max(PAYOUT, out) * 1.04, pct = v => (v / max * 100).toFixed(2) + "%";
   const bar = el("div", {
     class: "rbar",
@@ -754,9 +754,9 @@ function renderRunway() {
   bar.append(el("i", {
     class: "rline",
     style: `left:${pct(PAYOUT)}`,
-    title: "Monthly payout €1,091"
+    title: "Monthly payout " + eur(PAYOUT)
   }));
-  const status = !inMonths ? [ "", "Outside the blocked-account months (Sep 2026 – Aug 2027)" ] : left >= CUSHION ? [ "good", "✓ " + eur(left) + " left from this month's €" + fmt(PAYOUT) ] : left >= 0 ? [ "warn", "⚠ Only " + eur(left) + " left this month" ] : [ "bad", "✕ " + eur(-left) + " more than this month's €1,091" ];
+  const status = !inMonths ? [ "", "Outside the blocked-account months (" + monLabel(PAY_FIRST) + " – " + monLabel(PAY_LAST) + ")" ] : left >= CUSHION ? [ "good", "✓ " + eur(left) + " left from this month's €" + fmt(PAYOUT) ] : left >= 0 ? [ "warn", "⚠ Only " + eur(left) + " left this month" ] : [ "bad", "✕ " + eur(-left) + " more than this month's " + eur(PAYOUT) ];
   box.append(el("div", {
     class: "rhead"
   }, el("div", {}, el("div", {
@@ -773,7 +773,7 @@ function renderRunway() {
   }, el("div", {}, el("b", {
     text: String(left_n)
   }), el("span", {
-    text: "payouts left (to Aug 2027)"
+    text: "payouts left (to " + monLabel(PAY_LAST) + ")"
   })), el("div", {}, el("b", {
     text: eur(toCome)
   }), el("span", {
@@ -781,7 +781,7 @@ function renderRunway() {
   })), el("div", {}, el("b", {
     text: String(days)
   }), el("span", {
-    text: "days to your 31 Mar exit"
+    text: "days to your exit date"
   })))), bar, el("div", {
     class: "legend"
   }, el("span", {}, el("i", {
@@ -792,14 +792,18 @@ function renderRunway() {
     style: "background:var(--c6)"
   }), "Giving fulfilled ✓ " + eur(giving)), el("span", {}, el("i", {
     style: "background:var(--ink);width:2px"
-  }), "€1,091 payout")), el("p", {
+  }), eur(PAYOUT) + " payout")), el("p", {
     class: "note",
-    text: "Safe to send home in a month like this: about " + eur(safeHome) + " (payout − your living, at least €874 − giving − €35 cushion)." + (home > safeHome ? " This month " + eur(home) + " went home." : "")
+    text: "Safe to send home in a month like this: about " + eur(safeHome) + " (payout − your living, at least " + eur(CORE) + " − " + eur(CUSHION) + " cushion; giving is not counted)." + (home > safeHome ? " This month " + eur(home) + " went home." : "")
   }));
 }
 
+function monLabel(k) {
+  return MONTHS[k % 12] + " " + Math.floor(k / 12);
+}
+
 function monthOut(y, m) {
-  return inMonth(y, m).filter((r => r.amt > 0)).reduce(((s, r) => s + r.amt), 0) / RATE;
+  return spendInMonth(y, m).filter((r => r.amt > 0)).reduce(((s, r) => s + r.amt), 0) / RATE;
 }
 
 function renderHero() {
@@ -820,21 +824,21 @@ function renderHero() {
     text: (left < 0 ? "−" : "") + eur(Math.abs(left))
   }), el("div", {
     class: "per",
-    text: left >= 0 ? isNow ? eur(left / daysLeft) + " a day for the " + daysLeft + " days left" : "left over from this month's €1,091" : "spent beyond this month's €1,091 payout"
+    text: left >= 0 ? isNow ? eur(left / daysLeft) + " a day for the " + daysLeft + " days left" : "left over from this month's " + eur(PAYOUT) : "spent beyond this month's " + eur(PAYOUT) + " payout"
   }), el("div", {
     class: "meter",
-    title: "Paid out " + eur(out) + " of €1,091"
+    title: "Paid out " + eur(out) + " of " + eur(PAYOUT)
   }, el("i", {
     style: `width:${Math.min(100, out / PAYOUT * 100).toFixed(1)}%`
   })), el("div", {
     class: "row2"
   }, el("span", {}, "Paid out ", el("b", {
     text: eur(out)
-  }), " of €1,091"), el("span", {}, el("b", {
+  }), " of " + eur(PAYOUT)), el("span", {}, el("b", {
     text: String(Math.max(0, PAY_LAST - mkey(now.getFullYear(), now.getMonth())))
   }), " payouts left"), el("span", {}, el("b", {
     text: String(Math.max(0, Math.ceil((DECIDE - now) / 864e5)))
-  }), " days to 31 Mar exit")));
+  }), " days to exit date")));
   const sd = sameDayLine();
   box.append(el("div", {
     class: "row2",
@@ -947,8 +951,8 @@ function renderBurn() {
   });
   box.append(svg);
   const cover = pace ? PAYOUT / pace : 1;
-  $("#burnQ").textContent = done.length ? "Your last " + recent.length + " months averaged " + eur(pace) + " a month out. The €1,091 payout covers " + fmt(Math.min(cover, 9.99) * 100) + "% of that." + (pace > PAYOUT ? " Dotted line = where you end up if this pace continues." : "") : "No months recorded yet.";
-  [ [ "Money in (payouts)", "var(--good)" ], [ "Money out (incl. home & giving)", "var(--c8)" ], [ "Forecast at your pace", "var(--c8)", true ] ].forEach((([n, c, d]) => lg.append(el("span", {}, el("i", {
+  $("#burnQ").textContent = done.length ? "Your last " + recent.length + " months averaged " + eur(pace) + " a month out. The " + eur(PAYOUT) + " payout covers " + fmt(Math.min(cover, 9.99) * 100) + "% of that." + (pace > PAYOUT ? " Dotted line = where you end up if this pace continues." : "") : "No months recorded yet.";
+  [ [ "Money in (payouts)", "var(--good)" ], [ "Money out (spending + home, giving not counted)", "var(--c8)" ], [ "Forecast at your pace", "var(--c8)", true ] ].forEach((([n, c, d]) => lg.append(el("span", {}, el("i", {
     style: `background:${c};${d ? "opacity:.5" : ""}`
   }), n))));
 }
@@ -1047,9 +1051,9 @@ function renderChips() {
   if (items.length) show(0);
 }
 
-const isWelfare = r => /INDIA WELFARE/.test(up(r.desc));
+const isWelfare = r => !isContrib(r) && /INDIA WELFARE/.test(up(r.desc));
 
-const isFees = r => /\bFEES?\b/.test(up(r.desc));
+const isFees = r => !isContrib(r) && /\bFEES?\b/.test(up(r.desc));
 
 let sinceKey = 2024 * 12 + 5;
 
@@ -1304,7 +1308,7 @@ function renderFood() {
     e.setDate(e.getDate() + 7);
     return {
       s: s,
-      v: receipts.filter((r => r.date && r.date >= s && r.date < e && isFinite(r.eur))).reduce(((a, r) => a + r.eur), 0)
+      v: receipts.filter((r => r.date && r.date >= s && r.date < e && isFinite(r.eur) && up(r.cat).startsWith("FOOD"))).reduce(((a, r) => a + r.eur), 0)
     };
   }));
   const cur = weeks[3].v, has = receipts.some((r => r.date));
@@ -2029,9 +2033,9 @@ function renderAlerts() {
   const cur = groupTotals(selYear, selMon);
   const p1 = groupTotals(...prevMonth(selYear, selMon, 1)), p2 = groupTotals(...prevMonth(selYear, selMon, 2));
   const out = [];
-  const total = Object.values(cur).reduce(((s, x) => s + x), 0) + inMonth(selYear, selMon).filter(isContrib).reduce(((s, r) => s + r.amt), 0) / RATE;
+  const total = Object.values(cur).reduce(((s, x) => s + x), 0);
   const key = mkey(selYear, selMon);
-  if (key >= PAY_FIRST && key <= PAY_LAST && total > PAYOUT) out.push([ "bad", "💶", "Paid out " + eur(total) + " in " + MONTHS[selMon] + ", that is " + eur(total - PAYOUT) + " more than the €1,091 payout." ]);
+  if (key >= PAY_FIRST && key <= PAY_LAST && total > PAYOUT) out.push([ "bad", "💶", "Paid out " + eur(total) + " in " + MONTHS[selMon] + ", that is " + eur(total - PAYOUT) + " more than the " + eur(PAYOUT) + " payout." ]);
   const food = (cur["Groceries"] || 0) + (cur["Eating out"] || 0);
   const fcap = foodCap(selYear, selMon);
   if (food > fcap + 50) out.push([ "bad", "🛒", "Food " + eur(food) + ": over your €" + (fcap + 50) + " limit." ]); else if (food > fcap) out.push([ "warn", "🛒", "Food " + eur(food) + ": above your €" + fcap + " cap" + (fastDaysIn(selYear, selMon) ? " for a fasting month." : ".") ]);
@@ -2304,10 +2308,12 @@ function renderGauge() {
     "aria-label": "Food spending gauge",
     style: "max-width:340px;margin:0 auto"
   });
-  arc(0, 199, "--good");
-  arc(201, 249, "--warn");
-  arc(251, 300, "--bad");
-  [ 0, 150, 200, 250, 300 ].forEach((v => {
+  const gc = foodCap(selYear, selMon);
+  svg.setAttribute("aria-label", "Food spending gauge: " + eur(food) + " of " + eur(gc));
+  arc(0, gc - 1, "--good");
+  arc(gc + 1, gc + 49, "--warn");
+  arc(gc + 51, 300, "--bad");
+  [ ...new Set([ 0, gc, gc + 50, 300 ]) ].forEach((v => {
     const [x, y] = pt(v, R + th / 2 + 10);
     svgText(svg, x, y + 4, "€" + v, {
       "text-anchor": "middle"
@@ -2336,7 +2342,6 @@ function renderGauge() {
   box.append(svg);
   const isNow = selYear === now.getFullYear() && selMon === now.getMonth();
   const daysLeft = isNow ? new Date(selYear, selMon + 1, 0).getDate() - now.getDate() : 0;
-  const gc = foodCap(selYear, selMon);
   const st = food <= gc ? [ "good", "✓ Within target" ] : food <= gc + 50 ? [ "warn", "⚠ Above €" + gc ] : [ "bad", "✕ Over €" + (gc + 50) + ": check" ];
   const msg = food <= gc ? "€" + fmt(gc - food) + " left before €" + gc + (isNow ? " · " + daysLeft + " days to go" : "") : "€" + fmt(food - gc) + " over the €" + gc + " cap";
   box.append(el("div", {
