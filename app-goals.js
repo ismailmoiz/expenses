@@ -128,12 +128,16 @@ async function startGoals() {
   catch (e) {
     /* No access (anyone but the owner): keep the tab hidden. Any other failure: show the tab with the reason, and retry. */
     const why = String(e?.message || e?.code || e || "");
-    if (/permission|forbidden|403|404|not found|does not have|denied|unauthori/i.test(why)) return;
+    try { console.warn("My day: couldn't read the goals sheet:", why); } catch {}
+    /* Hide only from accounts that have never opened the goals page here, unless the link ends in #myday (owner's way to see why). */
+    let seen = false; try { seen = localStorage.getItem("goals.seen") === "1"; } catch {}
+    if (/permission|forbidden|403|404|not found|does not have|denied|unauthori/i.test(why) && !seen && location.hash !== "#myday") return;
     GOALS.err = why || "unknown error";
     gMount();
     setTimeout(() => { GOALS.err = ""; startGoals(); }, 60000);
     return;
   }
+  try { localStorage.setItem("goals.seen", "1"); } catch {}
   if (GOALS.started) { gRender(); return; }
   GOALS.started = true;
   gMount();
@@ -159,7 +163,7 @@ function gRender() {
   const p = document.querySelector('section[data-panel="myday"]');
   if (!p) return;
   p.textContent = "";
-  if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet yet (" + GOALS.err + "). Trying again in a minute." }))); return; }
+  if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet: " + GOALS.err + ". Trying again every minute. Send Claude a screenshot of this." }))); return; }
   p.append(gh("div", { class: "gscene", id: "gScene" }), gTop(), gHabits(), gScore(), gMountain(), gPixels(), gShelf(), gDuas(), gWall(), gClose());
   gRenderScene();
 }
