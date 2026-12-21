@@ -131,7 +131,7 @@ async function startGoals() {
     try { console.warn("My day: couldn't read the goals sheet:", why); } catch {}
     /* Hide only from accounts that have never opened the goals page here, unless the link ends in #myday (owner's way to see why). */
     let seen = false; try { seen = localStorage.getItem("goals.seen") === "1"; } catch {}
-    if (/permission|forbidden|403|404|not found|does not have|denied|unauthori/i.test(why) && !seen && location.hash !== "#myday") return;
+    if (/permission|forbidden|403|404|not found|does not have|denied|unauthori/i.test(why) && !seen && !GOALS.alwaysShow && location.hash !== "#myday") return;
     GOALS.err = why || "unknown error";
     gMount();
     setTimeout(() => { GOALS.err = ""; startGoals(); }, 60000);
