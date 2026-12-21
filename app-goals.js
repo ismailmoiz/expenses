@@ -9,6 +9,7 @@ const MAX_ACTIVE = 7;
   const s = document.createElement("style");
   s.textContent = `
 .gx{display:grid;gap:18px}
+button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:linear-gradient(135deg,#ff8a65,#7c5cff);box-shadow:0 6px 16px -8px #7c5cff}
 .gx .gcard{background:linear-gradient(160deg,color-mix(in srgb,var(--surface) 92%,#7c5cff),var(--surface));border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px;min-width:0}
 .gx h2{display:flex;align-items:center;gap:8px}
 .gx .gsub{font-size:13px;color:var(--muted)}
@@ -152,6 +153,13 @@ function gMount() {
   const b = gh("button", { role: "tab", "data-tab": "myday", "aria-selected": "false", id: "tab-myday", text: "🌄 My day" });
   b.onclick = () => showTab("myday");
   nav.prepend(b);
+  /* The tab row sits far down the page, so also put a shortcut in the sticky header (always on screen). */
+  const hdr = document.querySelector("header.top .row");
+  if (hdr && !document.getElementById("btnMyDay")) {
+    const go = gh("button", { id: "btnMyDay", class: "gjump", title: "Open My day", text: "🌄 My day" });
+    go.onclick = () => { showTab("myday"); requestAnimationFrame(() => { const t = document.getElementById("tab-myday"); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8, behavior: "smooth" }); }); };
+    hdr.prepend(go);
+  }
   const p = gh("section", { class: "panel gx", "data-panel": "myday", hidden: true });
   nav.after(p);
   try { if (localStorage.getItem("tab") === "myday") showTab("myday"); } catch {}
