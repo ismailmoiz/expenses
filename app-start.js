@@ -16,4 +16,5 @@ renderAll();
   if (!sample) $("#dropNote").textContent = "Reading photos isn't available in this view. You can still enter a receipt by hand.";
   if (!mcp) { banner("err", "This view can't reach Google Sheets. Sign in again and reload the page."); $("#syncLabel").textContent = "Offline"; return; }
   watch();
+  if (typeof startGoals === "function") startGoals();
 })();

@@ -92,8 +92,8 @@
     const lines = (cfg.values || []).map(r => String(r[0] ?? ""));
     if (!lines.length || lines.some(l => l && l[0] !== "|")) throw new Error("The APP_CONFIG settings tab is missing or damaged (every line must start with |).");
     const cfgText = lines.map(l => l.slice(1)).join("\n");
-    const [main, boot] = await Promise.all(["app-main.js", "app-start.js"].map(f => fetch(f, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("Couldn't load " + f + " (" + r.status + ")"); return r.text(); })));
-    new Function("claude", main + "\n;\n" + cfgText + "\n;\n" + boot)(claudeShim);
+    const [main, goals, boot] = await Promise.all(["app-main.js", "app-goals.js", "app-start.js"].map(f => fetch(f, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("Couldn't load " + f + " (" + r.status + ")"); return r.text(); })));
+    new Function("claude", main + "\n;\n" + cfgText + "\n;\n" + goals + "\n;\n" + boot)(claudeShim);
     started = true;
     gate.hidden = true;
   }

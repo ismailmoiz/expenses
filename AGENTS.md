@@ -10,7 +10,11 @@ This repository is a **public** website. It must never contain personal data.
   (the `|` stops Sheets turning a line into a formula; the loader strips it). Google file ids live in
   `LEDGER_IDS` inside that tab.
 - `app-main.js` is the app (charts, cards, forms). `app-start.js` starts it after the settings load.
-- The order of execution is: `app-main.js`, then the APP_CONFIG code (private), then `app-start.js`,
+- `app-goals.js` is the private "My day" page (goals, habit bundles, Duas, journal). Its data lives in a
+  SEPARATE goals sheet that only the owner can open; its id is `GOALS_SHEET` in APP_CONFIG. If the signed-in
+  account can't read that sheet, the tab never appears. Never copy goals or Duas into this repo or into a
+  sheet other people can view (a hidden or protected tab is still readable by viewers).
+- The order of execution is: `app-main.js`, then the APP_CONFIG code (private), then `app-goals.js`, then `app-start.js`,
   all in one scope. Anything personal (names, balances, plans, dates, bills, budgets, family labels)
   is defined in APP_CONFIG, never here.
 - All data is read from and written to the owner's Google Sheets through the Sheets API.
@@ -28,5 +32,5 @@ This repository is a **public** website. It must never contain personal data.
    `safeWrites` in `app-start.js` so it can't become a formula; keep it.
 6. Never weaken the sign-in. Access is limited to the Google accounts listed as test users in the
    owner's Google Cloud OAuth consent screen, and to people the sheets are shared with.
-7. The same code is also built into a single-file Claude artifact (app-main + APP_CONFIG + app-start inline).
+7. The same code is also built into a single-file Claude artifact (app-main + APP_CONFIG + app-goals + app-start inline).
    After changing code or APP_CONFIG, rebuild that artifact too.
