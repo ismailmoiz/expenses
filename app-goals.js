@@ -9,6 +9,30 @@ const MAX_ACTIVE = 7;
   const s = document.createElement("style");
   s.textContent = `
 .gx{display:grid;gap:18px}
+.gtopgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
+.gtopgrid>.gleft{min-width:0}
+.gtopgrid .bals{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}.gtopgrid .bal.b-tot{grid-column:1/-1}
+.gtopgrid .dstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.gtopgrid .dstrip .give{grid-column:span 2}
+@media (max-width:900px){.gtopgrid{grid-template-columns:1fr}.gtopgrid>.gnow{order:-1}}
+.gnow{border-radius:20px;padding:14px;display:grid;gap:10px;background:linear-gradient(150deg,#2b1b5e,#3b1f5e 45%,#7a2f5e);border:1px solid rgba(255,255,255,.14);color:#fff;box-shadow:0 18px 36px -22px #000;min-width:0}
+.gnow .gnh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.gnow .gnh b{font:800 17px/1.2 var(--f-display)}
+.gnow .gnh small{display:block;font-size:12px;opacity:.85;font-weight:500}
+.gnow .gnh button{border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-size:12px;padding:5px 10px}
+.gnow .gnl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.gnow .ghc{display:flex;flex-wrap:wrap;gap:6px}
+.gnow .ghc button{border:0;border-radius:999px;padding:6px 10px;color:#fff;font-size:13px;font-weight:600;background:rgba(255,255,255,.12);display:inline-flex;gap:5px;align-items:center}
+.gnow .ghc button.on{box-shadow:0 0 0 2px #fff inset}
+.gnow .g3{display:grid;gap:6px}
+.gnow .g3 button{border:0;border-radius:12px;padding:8px 10px;color:#fff;text-align:left;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;background:rgba(0,0,0,.25)}
+.gnow .g3 small{display:block;font-weight:400;opacity:.8;font-size:11.5px}
+.gnow .gal{display:grid;gap:5px}
+.gnow .gal button{border:0;background:none;color:#fff;padding:0;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;font-size:13px}
+.gnow .gal .gtl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gnow .gal .gdots{display:flex;gap:3px}
+.gnow .gal .gdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+.gnow .gal .gdots i.on{background:#ffd166}
+
 button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:linear-gradient(135deg,#ff8a65,#7c5cff);box-shadow:0 6px 16px -8px #7c5cff}
 .gx .gcard{background:linear-gradient(160deg,color-mix(in srgb,var(--surface) 92%,#7c5cff),var(--surface));border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px;min-width:0}
 .gx h2{display:flex;align-items:center;gap:8px}
@@ -157,17 +181,55 @@ function gMount() {
   const hdr = document.querySelector("header.top .row");
   if (hdr && !document.getElementById("btnMyDay")) {
     const go = gh("button", { id: "btnMyDay", class: "gjump", title: "Open My day", text: "🌄 My day" });
-    go.onclick = () => { showTab("myday"); requestAnimationFrame(() => { const t = document.getElementById("tab-myday"); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8, behavior: "smooth" }); }); };
+    go.onclick = () => gOpen();
     hdr.prepend(go);
   }
   const p = gh("section", { class: "panel gx", "data-panel": "myday", hidden: true });
   nav.after(p);
+  /* Top of the page (his ask, 21 Dec): money and today's plan side by side, everything else below. */
+  const bals = document.getElementById("bals"), ds = document.getElementById("dstrip");
+  if (bals && !document.getElementById("gTopGrid")) {
+    const grid = gh("div", { class: "gtopgrid", id: "gTopGrid" }), left = gh("div", { class: "gleft" });
+    bals.before(grid);
+    left.append(bals);
+    if (ds) left.append(ds);
+    grid.append(left, gh("div", { class: "gnow", id: "gNow" }));
+  }
   try { if (localStorage.getItem("tab") === "myday") showTab("myday"); } catch {}
   gRender();
 }
 
 /* ---------- rendering ---------- */
+function gOpen(id) {
+  showTab("myday");
+  if (id) GOALS.sel = id;
+  gRender();
+  requestAnimationFrame(() => { const t = document.getElementById(id ? "gMount" : "tab-myday"); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8, behavior: "smooth" }); });
+}
+function gRenderNow() {
+  const box = document.getElementById("gNow");
+  if (!box) return;
+  box.textContent = "";
+  if (GOALS.err) { box.append(gh("div", { class: "gnl", text: "My day" }), gh("div", { text: "Couldn't read your goals sheet: " + GOALS.err })); return; }
+  const nowD = new Date(), t0 = gToday(), tt = gTimes(t0), fast = gFastToday(t0), today = gIso(t0);
+  let sub = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " day " + fast.day : "");
+  if (tt) { const ev = [["Sihori ends", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD); if (ev) sub += " · " + ev[0] + " " + gHM(ev[1]) + " (in " + gLeft(ev[1] - nowD) + ")"; }
+  box.append(gh("div", { class: "gnh" }, gh("div", {}, gh("b", { text: "🌄 Today" }), gh("small", { text: sub })), gh("button", { text: "Open My day ›", onclick: () => gOpen() })));
+  const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
+  const hc = gh("div", { class: "ghc" });
+  GOALS.habits.forEach(h => { const on = gDone(today, h.id); hc.append(gh("button", { class: on ? "on" : "", style: on ? "background:" + h.color : "", title: h.covers, "aria-pressed": on ? "true" : "false", onclick: () => gTick(h.id, !on) }, (on ? "✓ " : "") + h.emoji + " " + h.name.split(/ [&,]/)[0])); });
+  box.append(gh("div", { class: "gnl", text: "Habits · " + done + " of " + GOALS.habits.length + " done · tap when finished" }), hc);
+  const active = GOALS.goals.filter(g => g.list === "Active"), dayN = Math.floor(t0 / 864e5);
+  const three = active.length <= 3 ? active : [0, 1, 2].map(k => active[(dayN + k) % active.length]);
+  const g3 = gh("div", { class: "g3" });
+  three.forEach(g => g3.append(gh("button", { onclick: () => gOpen(g.id) }, gh("span", { text: g.emoji }), gh("span", {}, g.next || g.title, gh("small", { text: g.title })))));
+  box.append(gh("div", { class: "gnl", text: "⭐ Today's 3 next steps" }), g3);
+  const al = gh("div", { class: "gal" });
+  active.forEach(g => { const dots = gh("span", { class: "gdots" }); g.ms.forEach((m, i) => dots.append(gh("i", { class: i < g.msDone ? "on" : "" }))); al.append(gh("button", { onclick: () => gOpen(g.id), title: g.ms[g.msDone] ? "Next flag: " + g.ms[g.msDone] : g.title }, gh("span", { text: g.emoji }), gh("span", { class: "gtl", text: g.title }), dots)); });
+  box.append(gh("div", { class: "gnl", text: "🏔️ Major goals · " + active.length }), al);
+}
 function gRender() {
+  gRenderNow();
   const p = document.querySelector('section[data-panel="myday"]');
   if (!p) return;
   p.textContent = "";
