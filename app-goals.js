@@ -116,7 +116,8 @@ function gParse(r) {
 }
 async function gLoad() {
   const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F"];
-  const r = await Promise.all(ranges.map(range => gCall("get_values", { range })));
+  /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
+  const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
 }
 const gDone = (day, id) => GOALS.log.get(day + "|" + id) === true;
@@ -124,7 +125,17 @@ const gDone = (day, id) => GOALS.log.get(day + "|" + id) === true;
 async function startGoals() {
   if (!GOALS.id || !mcp) return;
   try { await gLoad(); }
-  catch { return; }  // this Google account can't open the private goals sheet: keep the tab hidden
+  catch (e) {
+    /* No access (anyone but the owner): keep the tab hidden. Any other failure: show the tab with the reason, and retry. */
+    const why = String(e?.message || e?.code || e || "");
+    if (/permission|forbidden|403|404|not found|does not have|denied|unauthori/i.test(why)) return;
+    GOALS.err = why || "unknown error";
+    gMount();
+    setTimeout(() => { GOALS.err = ""; startGoals(); }, 60000);
+    return;
+  }
+  if (GOALS.started) { gRender(); return; }
+  GOALS.started = true;
   gMount();
   setInterval(() => { if (!document.hidden && !GOALS.busy) gLoad().then(gRender).catch(() => {}); }, 5 * 60000);
   setInterval(() => { if (!document.hidden) gRenderScene(); }, 60000);
@@ -132,7 +143,8 @@ async function startGoals() {
 
 function gMount() {
   const nav = document.querySelector("nav.tabs");
-  if (!nav || document.getElementById("tab-myday")) return;
+  if (!nav) return;
+  if (document.getElementById("tab-myday")) { gRender(); return; }
   const b = gh("button", { role: "tab", "data-tab": "myday", "aria-selected": "false", id: "tab-myday", text: "🌄 My day" });
   b.onclick = () => showTab("myday");
   nav.prepend(b);
@@ -147,6 +159,7 @@ function gRender() {
   const p = document.querySelector('section[data-panel="myday"]');
   if (!p) return;
   p.textContent = "";
+  if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet yet (" + GOALS.err + "). Trying again in a minute." }))); return; }
   p.append(gh("div", { class: "gscene", id: "gScene" }), gTop(), gHabits(), gScore(), gMountain(), gPixels(), gShelf(), gDuas(), gWall(), gClose());
   gRenderScene();
 }
