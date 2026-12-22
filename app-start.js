@@ -11,6 +11,7 @@ function safeWrites(raw) {
 }
 setInterval(() => { now = new Date; }, 30000);
 renderAll();
+layoutDock();
 (async () => {
   [mcp, sample] = await Promise.all([claude.use("mcp"), claude.use("sample")]);
   if (mcp) mcp = safeWrites(mcp);
