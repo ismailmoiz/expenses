@@ -118,7 +118,7 @@ button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:
 .gnow .gsky small{font-size:13px;opacity:.9}
 .gnow .gbig2{font:800 36px/1.05 var(--f-display,inherit);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
 .gnow .gnext{font-size:15px;font-weight:700}
-.gnow .gpill{position:absolute;right:12px;top:10px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.gnow .gpill{justify-self:start;margin-top:4px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
 .gnow .pulse{border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
 .gnow .gdo>*{min-width:0}.gnow .gdo .gaddrow{display:flex;gap:8px}.gnow .gdo .gaddrow input{flex:1;min-width:0}
 .gnow .gdo{grid-template-columns:minmax(0,1fr);border-radius:16px;padding:10px 12px;background:linear-gradient(150deg,#FFC163,#FF9F43);color:#1B1540;display:grid;gap:6px}
@@ -128,6 +128,7 @@ button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:
 .gnow .gdo .gdn{font-size:13px;font-weight:600}
 .gnow .gdo .gaddrow input{background:rgba(255,255,255,.55);color:#1B1540;border-color:rgba(27,21,64,.25)}
 .gnow .gdo .gaddrow .gadd{background:#1B1540;color:#fff}
+.gdo .gaddrow input::placeholder{color:#4A3A2A;opacity:1}
 .gnow .ghg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gnow .ghg button{border:0;border-radius:14px;padding:8px 10px;min-height:52px;background:rgba(255,255,255,.08);color:#fff;display:grid;gap:4px;text-align:left;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .gnow .ghg button.on{background:color-mix(in srgb,var(--c) 32%,transparent);box-shadow:inset 0 0 0 2px var(--c)}
