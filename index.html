@@ -164,7 +164,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 .vlegend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 2px 0}.vlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .bal .bv{font:800 20px/1.15 var(--f-display,inherit);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bal .bs{font-size:11px;opacity:.85;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bal.b-zha{--a:#db2777;--b:#4a0a2a}.bal.b-exp{--a:#0f9d8a;--b:#0a4a44}.bal.b-emo{--a:#e11d48;--b:#5b0b22}.bal.b-adcb{--a:#b45309;--b:#4a2306}.bal.b-tot{--a:#7c3aed;--b:#1e1048;outline:1px solid rgba(255,255,255,.25)}
+.bal.b-3{--a:#db2777;--b:#4a0a2a}.bal.b-1{--a:#0f9d8a;--b:#0a4a44}.bal.b-2{--a:#e11d48;--b:#5b0b22}.bal.b-4{--a:#b45309;--b:#4a2306}.bal.b-tot{--a:#7c3aed;--b:#1e1048;outline:1px solid rgba(255,255,255,.25)}
 @media(max-width:760px){.bals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bal .bv{font-size:18px}.bal.b-tot{grid-column:1/-1}}
 .cdown{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0 8px;perspective:900px}.cdown>.cd{grid-column:span 2}.cdown>.cd.t-six,.cdown>.cd.t-visa{grid-column:span 2}
 .cd{--a:#7c5cff;--b:#2b1a6b;--glow:#a78bfa;position:relative;overflow:hidden;border-radius:22px;padding:14px 14px 14px;min-height:178px;color:#fff;
@@ -394,7 +394,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
   <button class="minbar" data-for="hh" aria-expanded="true"><span>🔥 All our money · burn rate</span><span class="mi">–</span></button><div class="hh" id="hh"></div>
   <div class="cdown" id="cdown"></div>
   <button class="minbar" data-for="quick" aria-expanded="true"><span>＋ Quick add</span><span class="mi">–</span></button><div class="quick" id="quick">
-    <div class="qrow"><span class="qplus">＋</span><input id="qIn" type="text" autocomplete="off" placeholder="Quick add: 2.49 aldi eggs   ·   12 aed doner   ·   ₹70000 india welfare" aria-label="Quick add a purchase"><select id="qCat" aria-label="Category"></select><button class="primary" id="qSave" disabled>Save</button><button id="qClear" class="clr" title="Clear" aria-label="Clear quick add">✕</button></div>
+    <div class="qrow"><span class="qplus">＋</span><input id="qIn" type="text" autocomplete="off" placeholder="Quick add: 2.49 aldi eggs   ·   12 aed doner   ·   ₹70000 india welfare" aria-label="Quick add a purchase"><select id="qCat" aria-label="Category"></select><select id="qPay" aria-label="Paid with"><option value="card">card</option><option value="wallet">wallet card</option><option value="cash">cash</option></select><button class="primary" id="qSave" disabled>Save</button><button id="qClear" class="clr" title="Clear" aria-label="Clear quick add">✕</button></div>
     <div class="qprev" id="qPrev">Type the amount and the store the moment you pay. It saves with today's date. On a phone, tap the 🎤 on your keyboard to speak it.</div>
   </div>
   <button class="minbar" data-for="plan" aria-expanded="true"><span>🎯 My plan · Dec – Mar</span><span class="mi">–</span></button><div class="plan" id="plan"></div>
@@ -436,7 +436,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
         <label>Total (AED)<input type="text" id="fAed" readonly></label>
         <label>Category<select id="fCat"></select></label>
         <label>For (responsible)<input type="text" id="fResp" value="" list="respList"></label>
-        <label>Paid by<select id="fPay"><option>card</option><option>cash</option></select></label>
+        <label>Paid by<select id="fPay"><option value="card">card</option><option value="wallet">wallet card</option><option value="cash">cash</option></select></label>
       </div>
       <datalist id="respList"></datalist>
       <div class="scroll"><table id="itemTable">
@@ -465,8 +465,8 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
       <button class="clr" id="dToggle" style="justify-self:start">＋ Add a give / take</button>
       <div class="dform" id="dForm" hidden><input id="dPerson" type="text" placeholder="Person" aria-label="Person"><select id="dType" aria-label="Type"><option>BORROWED</option><option>REPAID</option><option>LENT</option><option>GOT BACK</option></select><input id="dAmt" type="number" step="0.01" placeholder="Amount" aria-label="Amount"><select id="dCur" aria-label="Currency"><option>AED</option><option>EUR</option><option>INR</option></select><input id="dNote" type="text" placeholder="Note (optional)" aria-label="Note"><button id="dSave">Add</button><button id="dClear" class="clr" title="Clear the form">Clear</button></div>
       <div class="note" id="dStatus"></div></div>
-    <div class="card" id="parentsCard"><h3>👴👵 Parents</h3><p class="note q">Every row where RESPONSIBLE names your father or mother, but not your wife or the kids. Kept apart from India home money.</p><div id="parents"></div></div>
-    <div class="card" id="sinceCard"><h3>🧭 Family &amp; kids since…</h3><p class="note q">Everything for the family from the month you pick until today: INDIA WELFARE, SCHOOL FEES, the kids’ trips, and any other row where RESPONSIBLE names one of the kids (without you) or the category is KIDS. Giving rows are left out. Default: Jun 2024, when the family moved to India.</p>
+    <div class="card" id="parentsCard"><h3>👴👵 Parents</h3><p class="note q">Every row where RESPONSIBLE names a parent, but not your own household. Kept apart from India home money.</p><div id="parents"></div></div>
+    <div class="card" id="sinceCard"><h3>🧭 Family &amp; kids since…</h3><p class="note q">Everything for the family from the month you pick until today: INDIA WELFARE, SCHOOL FEES, the kids’ trips, and any other row where RESPONSIBLE names one of the kids (without you) or the category is KIDS. Giving rows are left out. It starts from the month saved in your settings.</p>
       <div class="sincepick"><label>From <select id="sinceMon" aria-label="Start month"></select></label><select id="sinceYear" aria-label="Start year"></select></div><div id="since"></div></div>
     <div class="card" id="indiaCard"><h3>🏡 India Welfare + kids' fees</h3><p class="note q">Every row whose description says INDIA WELFARE or FEES. Averages count every calendar month, including months with nothing sent.</p><div id="india"></div></div>
     <div class="card"><h3>Warnings · tap an icon</h3><div class="chips" id="chips"></div><div id="chipText" class="alerts"></div><div class="alerts" id="alerts" hidden></div></div>
@@ -477,7 +477,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     <div class="card"><h3>Month against month</h3><p class="note q" id="compareQ"></p><div id="compare"></div></div>
     <div class="card"><h3>Where your money flowed</h3><p class="note q" id="riverQ"></p><div id="river"></div><div class="legend" id="riverLegend"></div></div>
     <div class="grid2">
-      <div class="card"><h3>Food fuel gauge</h3><p class="note q">Your own groceries and eating out this month, in euro. Green up to €200, amber to €250, red above.</p><div id="gauge"></div></div>
+      <div class="card"><h3>Food fuel gauge</h3><p class="note q" id="gaugeQ">Your own food and gifts this month, in euro (giving not counted).</p><div id="gauge"></div></div>
       <div class="card"><h3>12-month traffic light</h3><p class="note q">Each month against your usual (12-month average). Tap a month to open it.</p><div class="lights" id="lights"></div>
         <div class="legend"><span><i style="background:color-mix(in srgb,var(--good) 40%,var(--surface))"></i>Normal</span><span><i style="background:color-mix(in srgb,var(--warn) 45%,var(--surface))"></i>10–30% above usual</span><span><i style="background:color-mix(in srgb,var(--bad) 45%,var(--surface))"></i>More than 30% above</span></div></div>
     </div>

@@ -2,8 +2,16 @@
    All data lives in the owner's separate PRIVATE goals sheet, whose id comes from
    GOALS_SHEET in APP_CONFIG. Nothing personal is in this file. If the signed-in
    Google account can't read that sheet (anyone but the owner), the tab never appears. */
-const GOALS = { todo: [], namaaz: [], catchup: [], hifz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", busy: false };
+const GOALS = { todo: [], namaaz: [], catchup: [], hifz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", pending: 0 };
 const MAX_ACTIVE = 7;
+/* Writes run one after another, so quick taps on a phone are all saved, in order (none is dropped). */
+let gQ = Promise.resolve();
+function gEnqueue(job) {
+  GOALS.pending++;
+  const p = gQ.then(job).finally(() => { GOALS.pending--; });
+  gQ = p.catch(() => {});
+  return p;
+}
 
 (function goalsCss() {
   const s = document.createElement("style");
@@ -126,12 +134,15 @@ const gs = (tag, attrs = {}, ...kids) => {
   return e;
 };
 const gIso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-/* Dates come back the way Sheets shows them: 2026-12-20, 12/20/2026 or 20.12.2026. */
+/* Dates come back the way Sheets shows them: 2026-12-20 (preferred), 20/12/2026 or 20.12.2026 (day first, en_GB). */
 function gParseDay(v) {
   const s = String(v || "").trim(); let m;
   if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0");
-  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return m[3] + "-" + m[1].padStart(2, "0") + "-" + m[2].padStart(2, "0");
-  if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/))) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+  if ((m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/))) {
+    const d = +m[1], mo = +m[2];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+    return m[3] + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  }
   return "";
 }
 const gDayAdd = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -183,7 +194,7 @@ async function startGoals() {
   if (GOALS.started) { gRender(); return; }
   GOALS.started = true;
   gMount();
-  setInterval(() => { if (!document.hidden && !GOALS.busy) gLoad().then(gRender).catch(() => {}); }, 5 * 60000);
+  setInterval(() => { if (!document.hidden && !GOALS.pending) gLoad().then(gRender).catch(() => {}); }, 5 * 60000);
   setInterval(() => { if (!document.hidden) gRenderScene(); }, 60000);
 }
 
@@ -259,11 +270,17 @@ function gTodoList(today) {
   const inp = gh("input", { type: "text", placeholder: "Add a to-do for today", "aria-label": "Add a to-do for today", maxlength: 200 });
   const add = gh("button", { class: "gadd", text: "Add" });
   const go = async () => {
-    const task = inp.value.trim(); if (!task || GOALS.busy) return;
-    GOALS.busy = true; add.disabled = true;
-    try { await gCall("append_values", { range: "TODO!A1", values: [[today, task, 0, ""]] }); GOALS.todo.push({ row: GOALS.todo.length ? Math.max(...GOALS.todo.map(x => x.row)) + 1 : 2, day: today, task, done: false }); }
-    catch { if (typeof banner === "function") banner("err", "Couldn't save that to-do. Try again."); }
-    finally { GOALS.busy = false; gRender(); }
+    const task = inp.value.trim(); if (!task) return;
+    /* Shown at once; its sheet row comes from the append reply, so a tick never lands on another row. */
+    const t = { row: 0, day: today, task, done: false }; GOALS.todo.push(t); inp.value = ""; gRender();
+    gEnqueue(async () => {
+      const res = await gCall("append_values", { range: "TODO!A1", values: [[today, task, 0, ""]] });
+      const m = String(res?.payload?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
+      if (m) t.row = +m[1];
+      else { const r = await gCall("get_values", { range: "TODO!A2:B" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][1] || "").trim() === task) { t.row = i + 2; break; } }
+      if (!t.row) throw new Error("row not found");
+      if (t.done) await gCall("update_values", { range: "TODO!C" + t.row, values: [[1]] });
+    }).catch(() => { if (!t.row) GOALS.todo.splice(GOALS.todo.indexOf(t), 1); if (typeof banner === "function") banner("err", "Couldn't save that to-do. Try again."); }).finally(gRender);
   };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
   box.append(gh("div", { class: "gaddrow" }, inp, add));
@@ -297,15 +314,15 @@ function gSabakBox() {
   if (c.total == null) {
     const inp = gh("input", { type: "number", min: 1, max: 9999, inputmode: "numeric", placeholder: "How many sabaks are pending?", "aria-label": "How many sabaks are pending?" });
     const save = gh("button", { class: "gadd", text: "Save" });
-    save.onclick = () => { const n = Math.round(+inp.value); if (!(n > 0) || GOALS.busy) return; c.total = n; gRender(); gWrite("CATCHUP!D" + c.row, n, () => { c.total = null; }); };
+    save.onclick = () => { const n = Math.round(+inp.value); if (!(n > 0)) return; c.total = n; gRender(); gWrite("CATCHUP!D" + c.row, n, () => { c.total = null; }); };
     box.append(gh("div", { class: "gaddrow" }, inp, save));
     return box;
   }
   const left = Math.max(0, c.total - c.done);
   box.append(gh("div", { class: "gsub", style: "color:#fff;font-weight:600", text: left ? left + " left of " + c.total : "All " + c.total + " listened. Alhamdulillah." }));
-  if (left) box.append(gh("button", { "aria-label": "Listened to one sabak", onclick: () => { if (GOALS.busy) return; c.done++; gRender(); gWrite("CATCHUP!E" + c.row, c.done, () => { c.done--; }); } },
+  if (left) box.append(gh("button", { "aria-label": "Listened to one sabak", onclick: () => { c.done++; gRender(); gWrite("CATCHUP!E" + c.row, c.done, () => { c.done--; }); } },
     gh("span", { class: "gbx", text: "" }), gh("span", { class: "gtt", text: "Listened to one · " + (c.done + 1) + " of " + c.total })));
-  if (c.done > 0) box.append(gh("button", { class: "gundo", "aria-label": "Undo the last sabak", onclick: () => { if (GOALS.busy) return; c.done--; gRender(); gWrite("CATCHUP!E" + c.row, c.done, () => { c.done++; }); } },
+  if (c.done > 0) box.append(gh("button", { class: "gundo", "aria-label": "Undo the last sabak", onclick: () => { c.done--; gRender(); gWrite("CATCHUP!E" + c.row, c.done, () => { c.done++; }); } },
     gh("span", { class: "gbx", text: "↶" }), gh("span", { class: "gtt", text: "Undo last · " + c.done + " done" })));
   return box;
 }
@@ -330,27 +347,23 @@ function gHifzBox(today) {
   return box;
 }
 function gHifzSet(x, on, today) {
-  if (GOALS.busy) return;
   const was = { done: x.done, on: x.on };
   x.done = on; x.on = on ? today : ""; gRender();
-  GOALS.busy = true;
-  gCall("update_values", { range: "HIFZ!F" + x.row + ":G" + x.row, values: [[on ? 1 : 0, on ? today : ""]] })
-    .then(() => gLoad().catch(() => {})).catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
-    .finally(() => { GOALS.busy = false; gRender(); });
+  gEnqueue(() => gCall("update_values", { range: "HIFZ!F" + x.row + ":G" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
+    .then(() => { if (!GOALS.pending) return gLoad().catch(() => {}); }).catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
+    .finally(gRender);
 }
 function gNamaazSet(x, on, today) {
-  if (GOALS.busy) return;
   const was = { done: x.done, on: x.on };
   x.done = on; x.on = on ? today : ""; gRender();
-  GOALS.busy = true;
-  gCall("update_values", { range: "NAMAAZ!D" + x.row + ":E" + x.row, values: [[on ? 1 : 0, on ? today : ""]] })
+  gEnqueue(() => gCall("update_values", { range: "NAMAAZ!D" + x.row + ":E" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
     .catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
-    .finally(() => { GOALS.busy = false; gRender(); });
+    .finally(gRender);
 }
 async function gTodoTick(t) {
-  if (GOALS.busy) return;
   t.done = !t.done; gRender();
-  gWrite("TODO!C" + t.row, t.done ? 1 : 0, () => { t.done = !t.done; });
+  if (!t.row) return; /* still being added: its add job writes the tick once the row is known */
+  const v = t.done; gWrite("TODO!C" + t.row, v ? 1 : 0, () => { t.done = !v; });
 }
 function gRender() {
   gRenderNow();
@@ -491,14 +504,11 @@ function gHabits() {
   return gh("div", { class: "gcard" }, gh("h2", { text: "🌱 Daily habits" }), gh("div", { class: "gsub", text: "One tap when the whole bundle is done. Ring = days done this week. Hover or long-press a tile to see what it covers." }), grid);
 }
 async function gTick(id, on) {
-  if (GOALS.busy) return;
   const day = gIso(gToday());
-  GOALS.busy = true;
   GOALS.log.set(day + "|" + id, on);
   gRender();
-  try { await gCall("append_values", { range: "'HABIT LOG'!A1", values: [[day, id, on ? 1 : 0]] }); }
-  catch (e) { GOALS.log.set(day + "|" + id, !on); gRender(); if (typeof banner === "function") banner("err", "Couldn't save that tick to your goals sheet. Try again."); }
-  finally { GOALS.busy = false; }
+  return gEnqueue(() => gCall("append_values", { range: "'HABIT LOG'!A1", values: [[day, id, on ? 1 : 0]] }))
+    .catch(() => { GOALS.log.set(day + "|" + id, !on); gRender(); if (typeof banner === "function") banner("err", "Couldn't save that tick to your goals sheet. Try again."); });
 }
 
 function gScore() {
@@ -564,10 +574,9 @@ function gDetail(g) {
     g.ms.length ? gh("div", { class: "gsub", text: "Milestones · tap the last one you've reached" }) : null, ms, row);
 }
 async function gWrite(range, value, undo) {
-  GOALS.busy = true;
-  try { await gCall("update_values", { range, values: [[value]] }); }
-  catch { undo(); if (typeof banner === "function") banner("err", "Couldn't save to your goals sheet. Try again."); }
-  finally { GOALS.busy = false; gRender(); }
+  return gEnqueue(() => gCall("update_values", { range, values: [[value]] }))
+    .catch(() => { undo(); if (typeof banner === "function") banner("err", "Couldn't save to your goals sheet. Try again."); })
+    .finally(gRender);
 }
 function gSetMs(g, n) { if (g.id === "g03" && GOALS.hifz.length) return; gSetMs2(g, n); }
 function gSetMs2(g, n) { const old = g.msDone; g.msDone = n; gRender(); gWrite("GOALS!K" + g.row, n, () => { g.msDone = old; }); }

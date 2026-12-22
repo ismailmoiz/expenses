@@ -10,11 +10,11 @@ function renderDaily() {
   if (!box) return;
   box.textContent = "";
   const now = new Date, y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), dim = new Date(y, m + 1, 0).getDate();
-  const isDaily = c => /^FOOD/.test(c || "") || c === "GIFT";
-  const month = rows.filter((r => r.year === y && r.mon === m && isFinite(r.amt) && !isHome(r) && isDaily(r.cat))).reduce(((s, r) => s + r.amt), 0) / RATE;
+  const isDaily = c => /^FOOD/.test(up(c)) || up(c).trim() === "GIFT";
+  const month = foodSpent(y, m);
   const t0 = new Date(y, m, d);
   const today = receipts.filter((r => r.date && +new Date(r.date.getFullYear(), r.date.getMonth(), r.date.getDate()) === +t0 && isDaily(r.cat))).reduce(((s, r) => s + (r.eur || 0)), 0);
-  const perDay = DAILY_TARGET / dim, allowed = perDay * d, diff = month - allowed, left = DAILY_TARGET - month, restDays = dim - d + 1;
+  const TGT = foodTarget(), perDay = TGT / dim, allowed = perDay * d, diff = month - allowed, left = TGT - month, restDays = dim - d + 1;
   const e2 = n => "€" + Math.abs(n).toFixed(2);
   const chip = (cls, lab, val, sub) => {
     const c = document.createElement("div");
@@ -28,9 +28,9 @@ function renderDaily() {
     box.append(c);
   };
   chip("td", "🛒 Today", e2(today), "food + gifts with receipts");
-  chip("tgt", "🎯 Target / day", e2(perDay), "€" + DAILY_TARGET + " ÷ " + dim + " days");
+  chip("tgt", "🎯 Target / day", e2(perDay), "€" + TGT + " ÷ " + dim + " days");
   chip(diff > 0 ? "over" : "ok", diff > 0 ? "⚠ Over so far" : "✓ Under so far", (diff > 0 ? "+" : "−") + e2(diff), "spent " + e2(month) + " vs " + e2(allowed) + " by day " + d);
-  chip(left < 0 ? "over" : "ok", "💶 Left this month", (left < 0 ? "−" : "") + e2(left), left > 0 ? e2(left / restDays) + "/day for " + restDays + " days" : "over the €" + DAILY_TARGET);
+  chip(left < 0 ? "over" : "ok", "💶 Left this month", (left < 0 ? "−" : "") + e2(left), left > 0 ? e2(left / restDays) + "/day for " + restDays + " days" : "over the €" + TGT);
   const isSmallGive = r => r.cat === "GIVING" && /SADAQA|NAZAR|QARD/.test(up(r.desc));
   const given = rows.filter((r => r.year === y && r.mon === m && isFinite(r.amt) && isSmallGive(r))).reduce(((s, r) => s + r.amt), 0) / RATE;
   const aside = 1 * d, pct = Math.min(100, aside ? given / aside * 100 : 0);
@@ -72,10 +72,10 @@ function renderBalances() {
     c.append(n, v, s2);
     box.append(c);
   };
-  card("b-exp", "🇩🇪", WHO.acctMain, "€" + f2(BAL.exp), "AED " + f0(expA) + " · " + BAL.asOf, VERIFIED.exp);
-  card("b-emo", "💳", WHO.acctWallet, "AED " + f2(BAL.emo), "€" + f0(BAL.emo / 4.2) + " · subscriptions", VERIFIED.emo);
-  card("b-zha", "🇮🇳", WHO.acctHome, "₹" + Math.round(BAL.zha).toLocaleString("en-IN"), "as of " + BAL.zhaAsOf, VERIFIED.zha);
-  card("b-adcb", "🤲", WHO.acctGiving, "AED " + BAL.adcb.toFixed(2), WHO.givingNote, VERIFIED.adcb);
+  card("b-1", "🇩🇪", WHO.acctMain, "€" + f2(BAL.exp), "AED " + f0(expA) + " · " + BAL.asOf, VERIFIED.exp);
+  card("b-2", "💳", WHO.acctWallet, "AED " + f2(BAL.emo), "€" + f0(BAL.emo / 4.2) + " · subscriptions", VERIFIED.emo);
+  card("b-3", "🇮🇳", WHO.acctHome, "₹" + Math.round(BAL.zha).toLocaleString("en-IN"), "as of " + BAL.zhaAsOf, VERIFIED.zha);
+  card("b-4", "🤲", WHO.acctGiving, "AED " + BAL.adcb.toFixed(2), WHO.givingNote, VERIFIED.adcb);
   const allE = spendE + (BAL.zha - BAL.zhaLoans) / 25.6 / 4.2;
   card("b-tot", "∑", "All our money", "€" + f0(allE), "spendable · + AED " + f0(BAL.adcb) + " Wajebaat", Object.values(VERIFIED).every(Boolean));
   let lg = document.getElementById("vlegend");
@@ -214,7 +214,7 @@ function renderCountdown() {
     pct: Math.round(Math.min(1, journey(SIX_MONTHS)) * 100) + "% done",
     big: Math.max(0, sm),
     unit: "days",
-    title: "to 6 months in Germany",
+    title: WHO.sixTitle || "to the 6-month mark",
     sub: WHO.arrivedSub
   });
   const ve = dd(VISA_END);
@@ -349,10 +349,10 @@ function banner(kind, msg, action) {
 function errCopy(e) {
   switch (e?.code) {
    case "needs_reauth":
-    return "Your Google Sheets sign-in has expired. Reconnect Google Sheets in claude.ai Settings → Connectors, then press Refresh.";
+    return window.LEDGER_SITE ? "Your Google sign-in has run out. Sign in with Google again, then press Refresh." : "Your Google Sheets sign-in has expired. Reconnect Google Sheets in claude.ai Settings → Connectors, then press Refresh.";
 
    case "server_not_connected":
-    return "Google Sheets isn't connected for you. Add it in claude.ai Settings → Connectors, then press Refresh.";
+    return window.LEDGER_SITE ? "This Google account can't open the ledger sheet. Sign in with the account that owns it." : "Google Sheets isn't connected for you. Add it in claude.ai Settings → Connectors, then press Refresh.";
 
    case "selection_required":
     return "You have more than one Google Sheets connector. Choose one in the prompt claude.ai shows, then press Refresh.";
@@ -524,14 +524,13 @@ function renderKpis() {
 }
 
 function foodKpi() {
-  const own = spendInMonth(selYear, selMon).filter((r => !isHome(r)));
-  const food = own.filter((r => r.cat.startsWith("FOOD"))).reduce(((s, r) => s + r.amt), 0) / RATE;
-  const cap = foodCap(selYear, selMon), fdays = fastDaysIn(selYear, selMon);
+  const food = foodSpent(selYear, selMon);
+  const cap = foodTarget(), fdays = fastDaysIn(selYear, selMon);
   const band = food <= cap ? [ "good", "✓ Within €" + cap ] : food <= cap + 50 ? [ "warn", "⚠ Above €" + cap ] : [ "bad", "✕ Over €" + (cap + 50) + ": check" ];
   return el("button", {
     class: "kpi click",
     style: "grid-template-columns:1fr",
-    title: "Your own groceries and eating out this month, converted at 4.2. Tap for the gauge.",
+    title: "Your own food and gifts this month (giving not counted), converted at 4.2. Tap for the gauge.",
     onclick: () => {
       showTab("spend");
       $("#gauge")?.scrollIntoView({
@@ -584,7 +583,7 @@ function wajKpi(contribYtd) {
     class: "sub"
   }, w.pend ? el("span", {
     class: "pill good",
-    text: "AED " + fmt(w.planned) + " set aside · paying in Rajab"
+    text: "AED " + fmt(w.planned) + " set aside" + (WHO.pendWhen ? " · " + WHO.pendWhen : "")
   }) : el("span", {
     class: "pill good",
     text: pct >= 100 ? "✓ Fulfilled" : fmt(pct) + "% fulfilled"
@@ -685,6 +684,20 @@ const tileName = cat => cat === "FOOD-SUPERMARKET" ? "Groceries" : cat.startsWit
 const tileKey = cat => cat.startsWith("FOOD") && cat !== "FOOD-SUPERMARKET" ? "FOOD-OUT" : cat || "OTHER";
 
 const isHome = r => /INDIA WELFARE/.test(up(r.desc)) || FAMILY.test(up(r.resp));
+
+/* ONE food rule for the whole site (AI HANDBOOK section 5): CATEGORY FOOD-* plus GIFT, his own rows only, never GIVING,
+   against DAILY_TARGET (EUR 119 a month). The daily strip, Budgets, the gauge, the KPI and warnings all use these. */
+const isOwnFood = r => (/^FOOD/.test(up(r.cat)) || up(r.cat).trim() === "GIFT") && !isHome(r) && !/GIVING/.test(up(r.cat));
+const foodTarget = () => typeof DAILY_TARGET === "number" ? DAILY_TARGET : 119;
+/* PAID BY (handbook section 3): card saves default to WHO.defaultCard (APP_CONFIG); he can switch to the wallet card or cash. */
+const defaultCard = () => WHO.defaultCard || "";
+const paidOf = v => v === "cash" ? "CASH" : v === "wallet" ? (WHO.walletCard || "") : defaultCard();
+function fillPaySelect(sel) {
+  if (!sel || sel.dataset.filled) return;
+  sel.dataset.filled = "1"; sel.textContent = "";
+  [["card", (WHO.acctMain || "Main") + " card"], ["wallet", (WHO.acctWallet || "Wallet") + " card"], ["cash", "Cash"]].forEach(([v, t]) => sel.append(el("option", { value: v, text: t })));
+}
+const foodSpent = (y, m) => spendInMonth(y, m).filter(r => isFinite(r.amt) && isOwnFood(r)).reduce((s, r) => s + r.amt, 0) / RATE;
 
 const isIndiaHome = r => /INDIA WELFARE/.test(up(r.desc)) || INDIA_FAM.test(up(r.resp));
 
@@ -1047,7 +1060,7 @@ const isWelfare = r => !isContrib(r) && /INDIA WELFARE/.test(up(r.desc));
 
 const isFees = r => !isContrib(r) && /\bFEES?\b/.test(up(r.desc));
 
-let sinceKey = 2024 * 12 + 5;
+let sinceKey = now.getFullYear() * 12 + now.getMonth() - 12; /* app-start.js applies WHO.sinceKey from APP_CONFIG */
 
 try {
   const v = +localStorage.getItem("sinceKey");
@@ -1477,7 +1490,7 @@ $("#qSave").onclick = async () => {
     await mcp.callTool(SERVER, "append_values", {
       spreadsheetId: MASTER,
       range: "EXPENSES!A1",
-      values: [ [ aed, p.store, cat, p.resp, year, mon, "" ] ]
+      values: [ [ aed, p.store, cat, p.resp, year, mon, paidOf($("#qPay")?.value || "card") ] ]
     });
     done.push("EXPENSES");
     await mcp.callTool(SERVER, "append_values", {
@@ -1508,8 +1521,8 @@ function renderBudgets() {
   const frac = isNow ? now.getDate() / dim : 1, daysLeft = isNow ? dim - now.getDate() : 0;
   $("#budTitle").textContent = "Budgets · " + MONTHS[selMon] + (isNow ? " · " + daysLeft + " days to go" : "");
   BUDGETS.forEach((([n, ic, f, cap0]) => {
-    const cap = n === "Food" ? foodCap(selYear, selMon) : cap0;
-    const used = list.filter(f).reduce(((s, r) => s + r.amt), 0) / RATE, pct = used / cap;
+    const isFood = n === "Food", cap = isFood ? foodTarget() : cap0;
+    const used = isFood ? foodSpent(selYear, selMon) : list.filter(f).reduce(((s, r) => s + r.amt), 0) / RATE, pct = used / cap;
     const col = pct > 1 ? "var(--bad)" : pct > frac + .1 ? "var(--warn)" : "var(--good)";
     const msg = pct > 1 ? "over by " + eur(used - cap) : isNow ? fmt(pct * 100) + "% used · " + eur(cap - used) + " left" : fmt(pct * 100) + "% used";
     box.append(el("div", {
@@ -2028,8 +2041,8 @@ function renderAlerts() {
   const total = Object.values(cur).reduce(((s, x) => s + x), 0);
   const key = mkey(selYear, selMon);
   if (key >= PAY_FIRST && key <= PAY_LAST && total > PAYOUT) out.push([ "bad", "💶", "Spent " + eur(total) + " in " + MONTHS[selMon] + ", that is " + eur(total - PAYOUT) + " more than the " + eur(PAYOUT) + " payout." ]);
-  const food = (cur["Groceries"] || 0) + (cur["Eating out"] || 0);
-  const fcap = foodCap(selYear, selMon);
+  const food = foodSpent(selYear, selMon);
+  const fcap = foodTarget();
   if (food > fcap + 50) out.push([ "bad", "🛒", "Food " + eur(food) + ": over your €" + (fcap + 50) + " limit." ]); else if (food > fcap) out.push([ "warn", "🛒", "Food " + eur(food) + ": above your €" + fcap + " cap" + (fastDaysIn(selYear, selMon) ? " for a fasting month." : ".") ]);
   Object.keys(cur).forEach((n => {
     const v = cur[n], ps = [ p1[n] || 0, p2[n] || 0 ].filter((x => x > 0));
@@ -2279,9 +2292,8 @@ function renderRiver() {
 function renderGauge() {
   const box = $("#gauge");
   box.textContent = "";
-  const own = spendInMonth(selYear, selMon).filter((r => !FAMILY.test(r.resp.toUpperCase())));
-  const food = own.filter((r => r.cat.startsWith("FOOD"))).reduce(((s, r) => s + r.amt), 0) / RATE;
-  const max = 300, W = 300, H = 178, cx = 150, cy = 150, R = 118, th = 22;
+  const food = foodSpent(selYear, selMon), gc = foodTarget();
+  const max = Math.max(gc * 2, Math.ceil(food / 50) * 50), W = 300, H = 178, cx = 150, cy = 150, R = 118, th = 22;
   const ang = v => Math.PI * (1 - Math.min(v, max) / max);
   const pt = (v, r) => [ cx + r * Math.cos(ang(v)), cy - r * Math.sin(ang(v)) ];
   const arc = (a, b, color) => {
@@ -2300,12 +2312,13 @@ function renderGauge() {
     "aria-label": "Food spending gauge",
     style: "max-width:340px;margin:0 auto"
   });
-  const gc = foodCap(selYear, selMon);
+  const q = $("#gaugeQ");
+  if (q) q.textContent = "Your own food and gifts this month, in euro (giving not counted). Green up to €" + gc + ", amber to €" + (gc + 50) + ", red above.";
   svg.setAttribute("aria-label", "Food spending gauge: " + eur(food) + " of " + eur(gc));
   arc(0, gc - 1, "--good");
   arc(gc + 1, gc + 49, "--warn");
-  arc(gc + 51, 300, "--bad");
-  [ ...new Set([ 0, gc, gc + 50, 300 ]) ].forEach((v => {
+  arc(gc + 51, max, "--bad");
+  [ ...new Set([ 0, gc, gc + 50, max ]) ].forEach((v => {
     const [x, y] = pt(v, R + th / 2 + 10);
     svgText(svg, x, y + 4, "€" + v, {
       "text-anchor": "middle"
@@ -2712,12 +2725,12 @@ function renderWaj() {
     })), track, el("span", {
       class: "num",
       style: "text-align:right",
-      text: w.pend ? "AED " + fmt(w.planned) + " ready · Rajab" : future ? "paid ahead" : (pct >= 100 ? "✓ " : "") + fmt(pct) + "%"
+      text: w.pend ? "AED " + fmt(w.planned) + " ready" + (WHO.pendWhen ? " · " + WHO.pendWhen.replace(/^paying in /, "") : "") : future ? "paid ahead" : (pct >= 100 ? "✓ " : "") + fmt(pct) + "%"
     })));
   }));
   yb.append(el("p", {
     class: "note",
-    text: "Lighter bar = due (Khumus), green = paid. Hover a year for the amounts."
+    text: "Lighter bar = due (Khumus), green = paid. Tap a year for the amounts."
   }));
   const W = Math.max(320, tb.clientWidth || 900), H = 200, pt = 18, pb = 22, gw = W / past.length;
   const yv = v => pt + (H - pt - pb) * (1 - Math.min(v, 120) / 120);
@@ -3096,6 +3109,7 @@ function openReview(d) {
   $("#fDate").value = d.date || iso(new Date);
   $("#fCity").value = d.city || "";
   $("#fTotal").value = isFinite(num(d.total)) ? num(d.total) : "";
+  fillPaySelect($("#fPay"));
   $("#fPay").value = d.payment === "cash" ? "cash" : "card";
   fillCats();
   if (d.main_category && allCats().includes(up(d.main_category))) $("#fCat").value = up(d.main_category);
@@ -3248,7 +3262,7 @@ $("#btnSave").onclick = async () => {
     await mcp.callTool(SERVER, "append_values", {
       spreadsheetId: MASTER,
       range: "EXPENSES!A1",
-      values: [ [ aed, store, cat, resp, year, mon, pay === "cash" ? "CASH" : "" ] ]
+      values: [ [ aed, store, cat, resp, year, mon, pay === "cash" ? "CASH" : paidOf(pay) ] ]
     });
     done.push("EXPENSES");
     let photo = "";

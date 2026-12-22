@@ -64,6 +64,7 @@
       return api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body });
     }
   };
+  window.LEDGER_SITE = true; /* the standalone website (not the Claude app): error texts point to Google sign-in */
   const mcp = {
     async callTool(server, tool, args) { if (!tools[tool]) throw Object.assign(new Error("Unknown tool " + tool), { code: "tool_error" }); return { payload: await tools[tool](args) }; },
     watchTool(server, tool, args, handler, opt = {}) {
