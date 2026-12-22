@@ -2,7 +2,7 @@
    All data lives in the owner's separate PRIVATE goals sheet, whose id comes from
    GOALS_SHEET in APP_CONFIG. Nothing personal is in this file. If the signed-in
    Google account can't read that sheet (anyone but the owner), the tab never appears. */
-const GOALS = { todo: [], namaaz: [], catchup: [], hifz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", pending: 0 };
+const GOALS = { todo: [], grocery: [], namaaz: [], catchup: [], hifz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", pending: 0 };
 const MAX_ACTIVE = 7;
 /* Writes run one after another, so quick taps on a phone are all saved, in order (none is dropped). */
 let gQ = Promise.resolve();
@@ -112,6 +112,46 @@ button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:
 .gmood button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .gform{display:grid;gap:8px}
 .gform input{width:100%}
+/* Today (audit 22 Dec): one phone screen */
+.gnow{grid-template-columns:minmax(0,1fr)}.gnow>*{min-width:0}
+.gnow .gsky{border-radius:16px;padding:10px 14px;background:linear-gradient(180deg,#2B1B6B,#5A2D8C 60%,#8C3F8F);display:grid;gap:2px;position:relative}
+.gnow .gsky small{font-size:13px;opacity:.9}
+.gnow .gbig2{font:800 36px/1.05 var(--f-display,inherit);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.gnow .gnext{font-size:15px;font-weight:700}
+.gnow .gpill{position:absolute;right:12px;top:10px;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.gnow .pulse{border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.gnow .gdo>*{min-width:0}.gnow .gdo .gaddrow{display:flex;gap:8px}.gnow .gdo .gaddrow input{flex:1;min-width:0}
+.gnow .gdo{grid-template-columns:minmax(0,1fr);border-radius:16px;padding:10px 12px;background:linear-gradient(150deg,#FFC163,#FF9F43);color:#1B1540;display:grid;gap:6px}
+.gnow .gdo .gdl{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.gnow .gdo .gdob{border:0;background:rgba(255,255,255,.35);border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;text-align:left;font-size:16px;font-weight:800;color:#1B1540;min-height:48px}
+.gnow .gdo .gdob .gbx{width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2.5px solid #1B1540}
+.gnow .gdo .gdn{font-size:13px;font-weight:600}
+.gnow .gdo .gaddrow input{background:rgba(255,255,255,.55);color:#1B1540;border-color:rgba(27,21,64,.25)}
+.gnow .gdo .gaddrow .gadd{background:#1B1540;color:#fff}
+.gnow .ghg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gnow .ghg button{border:0;border-radius:14px;padding:8px 10px;min-height:52px;background:rgba(255,255,255,.08);color:#fff;display:grid;gap:4px;text-align:left;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.gnow .ghg button.on{background:color-mix(in srgb,var(--c) 32%,transparent);box-shadow:inset 0 0 0 2px var(--c)}
+.gnow .ghg .ghn{display:flex;gap:6px;align-items:center;font-size:15px}
+.gnow .ghg small{font-size:12px;opacity:.85}
+.gnow .ghg .gwk{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.gnow .gpips{display:flex;gap:4px}.gnow .gpips i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}.gnow .gpips i.on{background:var(--c)}
+.gnow .glink{border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:10px 12px;text-align:left;font-weight:700;min-height:44px}
+.gnow.gin{padding:10px;border-radius:14px}
+.gnow .gtodo{grid-template-columns:minmax(0,1fr)}.gnow .gtodo>*{min-width:0}.gnow .gaddrow{display:flex;gap:8px}.gnow .gaddrow input{flex:1;min-width:0}
+.ggro{margin:12px 0}
+/* Goals view */
+.gfocus{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.gfc h2{margin-bottom:2px}
+.grows{display:grid;gap:6px}
+.grow{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;border-radius:12px;padding:10px 12px;min-height:48px}
+.grow>span:first-child{grid-row:1/3;font-size:20px}.grow>b{font-size:15px}.grow>small{grid-column:2;opacity:.8;font-size:12px}.grow>span:last-child{grid-row:1/3;grid-column:3}
+.g4w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.g4w i{aspect-ratio:1;border-radius:8px;background:var(--sunk);display:grid;place-items:center;font-style:normal;font-size:11px;opacity:.95}
+.gdua{background:linear-gradient(150deg,#FFC163,#FF9F43)!important;color:#1B1540!important}
+.gdua small,.gdua b{color:#1B1540!important}
+.gdua button{background:#1B1540!important;color:#fff!important;border:0}
+.gphone{display:none}
+@media (max-width:760px){.gphone{display:block}.gx .gpix{display:none}.gx .gpix~*{} .gx .gcard:has(.gpix){display:none}}
 `;
   document.head.append(s);
 })();
@@ -151,7 +191,9 @@ const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.
 
 /* ---------- data ---------- */
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu, hz] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz, cu, hz, gr] = r.map(x => x?.payload?.values || []);
+  /* Grocery list: ITEM | ADDED | BOUGHT 0/1 | BOUGHT ON | NOTE. A tick here never records an expense; receipts do that. */
+  GOALS.grocery = gr.map((v, i) => ({ row: i + 2, item: String(v[0] || "").trim(), added: gParseDay(v[1]), done: String(v[2] ?? "").trim() === "1", on: gParseDay(v[3]) })).filter(x => x.item);
   /* Pending Namaaz: a fixed order (pray top to bottom, one by one). Column D: 1 = prayed. */
   /* Hifz: Juz 29 back to 25, each from its last surah backwards. Column F: 1 = memorised. */
   GOALS.hifz = hz.map((v, i) => ({ row: i + 2, n: +v[0] || i + 1, juz: +v[1] || 0, no: +v[2] || 0, name: String(v[3] || "").trim(), part: String(v[4] || "").trim(), done: String(v[5] ?? "").trim() === "1", on: gParseDay(v[6]) || "", due: gParseDay(v[7]) || "" })).filter(x => x.name);
@@ -168,7 +210,7 @@ function gParse(r) {
   GOALS.journal = j.map(v => ({ day: gParseDay(v[0]), mood: +v[1] || 0, good: [v[2], v[3], v[4]].filter(Boolean), note: v[5] || "" })).filter(x => x.day);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -214,6 +256,9 @@ function gMount() {
   }
   const p = gh("section", { class: "panel gx", "data-panel": "myday", hidden: true });
   nav.after(p);
+  document.body.dataset.goals = "1";
+  const q = document.querySelector('main > .minbar[data-for="quick"]') || document.getElementById("quick");
+  if (q && !document.getElementById("gGrocery")) q.before(gh("div", { class: "gnow ggro", id: "gGrocery", "data-v": "add" }));
   /* Top of the page (his ask, 21 Dec): money and today's plan side by side, everything else below. */
   const bals = document.getElementById("bals"), ds = document.getElementById("dstrip");
   if (bals && !document.getElementById("gTopGrid")) {
@@ -224,41 +269,69 @@ function gMount() {
     grid.append(left, gh("div", { class: "gnow", id: "gNow" }));
   }
   try { if (localStorage.getItem("tab") === "myday") showTab("myday"); } catch {}
+  let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
+  if (typeof showView === "function") showView(v || "today");
   gRender();
 }
 
 /* ---------- rendering ---------- */
 function gOpen(id) {
-  showTab("myday");
+  if (typeof showView === "function") showView("goals"); else showTab("myday");
   if (id) GOALS.sel = id;
   gRender();
-  requestAnimationFrame(() => { const t = document.getElementById(id ? "gMount" : "tab-myday"); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8, behavior: "smooth" }); });
+  requestAnimationFrame(() => { const t = id && document.getElementById("g-" + id); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8, behavior: "smooth" }); });
 }
+/* Short habit names for the Today grid (audit 22 Dec). */
+const gShort = { fajr: "Fajr", namaaz: "Namaaz", quran: "Qur'an", study: "German+Ar", health: "Body", akhlaaq: "Akhlaaq" };
+const gWeek = id => { let n = 0; for (let k = 0; k < 7; k++) if (gDone(gIso(gDayAdd(gToday(), -k)), id)) n++; return n; };
+const FOCUS = ["g02", "g03"]; /* his two focus goals (22 Dec); Hifz gets no bar or percentage */
+/* Today: a 5-second glance. Sky (next Mumineen time), one line of money, Do now, habits, catch-up, Hifz. */
 function gRenderNow() {
   const box = document.getElementById("gNow");
   if (!box) return;
   box.textContent = "";
-  if (GOALS.err) { box.append(gh("div", { class: "gnl", text: "My day" }), gh("div", { text: "Couldn't read your goals sheet: " + GOALS.err })); return; }
+  if (GOALS.err) { box.append(gh("div", { class: "gnl", text: "Today" }), gh("div", { text: "Couldn't read your goals sheet: " + GOALS.err })); return; }
   const nowD = new Date(), t0 = gToday(), tt = gTimes(t0), fast = gFastToday(t0), today = gIso(t0);
-  let sub = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " day " + fast.day : "");
-  if (tt) { const ev = [["Sihori ends", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD); if (ev) sub += " · " + ev[0] + " " + gHM(ev[1]) + " (in " + gLeft(ev[1] - nowD) + ")"; }
-  box.append(gh("div", { class: "gnh" }, gh("div", {}, gh("b", { text: "🌄 Today" }), gh("small", { text: sub })), gh("button", { text: "Open My day ›", onclick: () => gOpen() })));
-  const hz = gHifzBox(today); if (hz) box.append(gh("div", { class: "gnl", text: "📖 Hifz · Juz 29 to 25" + (GOALS.hifz.length ? " by " + new Date(GOALS.hifz.at(-1).due + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + " · half a page a day" }), hz);
-  const nz = gNamaazBox(today); if (nz) box.append(gh("div", { class: "gnl", text: "🕌 Pending Namaaz" }), nz);
-  const sb = gSabakBox(); if (sb) box.append(gh("div", { class: "gnl", text: "🎧 Pending sabaks" }), sb);
+  /* 1. sky */
+  let next = tt ? [["Sihori", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD) : null;
+  if (!next) { const tm = gTimes(gDayAdd(t0, 1)); if (tm) next = ["Sihori tomorrow", tm.sehri]; }
+  const mins = next ? Math.max(1, Math.ceil((next[1] - nowD) / 6e4)) : 0;
+  const big = next ? "in " + (mins >= 60 ? Math.floor(mins / 60) + "h " : "") + (mins % 60) + "m" : "Times not set";
+  const date = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " " + fast.day : "");
+  const up = typeof FASTS !== "undefined" ? FASTS.find(f => f.start > t0) : null, upDays = up ? Math.round((up.start - t0) / 864e5) : 0;
+  box.append(gh("div", { class: "gsky" }, gh("small", { text: date }), gh("div", { class: "gbig2", text: big }),
+    next ? gh("div", { class: "gnext", text: next[0] + " · " + gHM(next[1]) }) : null,
+    up ? gh("span", { class: "gpill", text: (up.ic || "🌙") + " " + up.name.split(" ")[0] + " in " + upDays + " days" }) : null));
+  /* 2. money pulse (drawn by the ledger code) */
+  box.append(gh("button", { class: "pulse", id: "pulse", "aria-label": "Money: open the Money view" }));
+  if (typeof renderPulse === "function") try { renderPulse(); } catch {}
+  /* 3. do now */
+  box.append(gDoNow(today));
+  /* 4. habits, 2 x 3, with this week's days */
   const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
-  const hc = gh("div", { class: "ghc" });
-  GOALS.habits.forEach(h => { const on = gDone(today, h.id); hc.append(gh("button", { class: on ? "on" : "", style: on ? "background:" + h.color : "", title: h.covers, "aria-pressed": on ? "true" : "false", onclick: () => gTick(h.id, !on) }, (on ? "✓ " : "") + h.emoji + " " + h.name.split(/ [&,]/)[0])); });
-  box.append(gh("div", { class: "gnl", text: "Habits · " + done + " of " + GOALS.habits.length + " done · tap when finished" }), hc);
-  box.append(gh("div", { class: "gnl", text: "📝 To do today" }), gTodoList(today));
-  const active = GOALS.goals.filter(g => g.list === "Active"), dayN = Math.floor(t0 / 864e5);
-  const three = active.length <= 3 ? active : [0, 1, 2].map(k => active[(dayN + k) % active.length]);
-  const g3 = gh("div", { class: "g3" });
-  three.forEach(g => g3.append(gh("button", { onclick: () => gOpen(g.id) }, gh("span", { text: g.emoji }), gh("span", {}, g.next || g.title, gh("small", { text: g.title })))));
-  box.append(gh("div", { class: "gnl", text: "⭐ Today's 3 next steps" }), g3);
-  const al = gh("div", { class: "gal" });
-  active.forEach(g => { const dots = gh("span", { class: "gdots" }); g.ms.forEach((m, i) => dots.append(gh("i", { class: i < g.msDone ? "on" : "" }))); al.append(gh("button", { onclick: () => gOpen(g.id), title: g.ms[g.msDone] ? "Next flag: " + g.ms[g.msDone] : g.title }, gh("span", { text: g.emoji }), gh("span", { class: "gtl", text: g.title }), dots)); });
-  box.append(gh("div", { class: "gnl", text: "🏔️ Major goals · " + active.length }), al);
+  const hg = gh("div", { class: "ghg" });
+  GOALS.habits.forEach(h => { const on = gDone(today, h.id), wk = gWeek(h.id), pips = gh("span", { class: "gpips" });
+    for (let k = 6; k >= 0; k--) pips.append(gh("i", { class: gDone(gIso(gDayAdd(t0, -k)), h.id) ? "on" : "", style: "--c:" + h.color }));
+    hg.append(gh("button", { class: on ? "on" : "", style: "--c:" + h.color, title: h.covers, "aria-pressed": on ? "true" : "false", "aria-label": h.name + (on ? ", done today" : ", not done yet") + ", " + wk + " of 7 this week", onclick: () => gTick(h.id, !on) },
+      gh("span", { class: "ghn" }, gh("span", { text: (on ? "✓ " : "") + h.emoji }), gh("b", { text: gShort[h.id] || h.name.split(/ [&,]/)[0] })), gh("span", { class: "gwk" }, pips, gh("small", { text: wk + "/7 wk" })))); });
+  /* 5. catch-up (his ask: in the main area, not a footer) and Hifz, one line */
+  const nz = gNamaazBox(today); if (nz) box.append(nz);
+  const hz = gHifzBox(today, true); if (hz) box.append(hz);
+  box.append(gh("div", { class: "gnl", text: "Habits · " + done + " of " + GOALS.habits.length + " today" }), hg);
+  const sb = gSabakBox(); if (sb) box.append(gh("div", { class: "gnl", text: "🎧 Catch-up sabaks" }), sb);
+  const gl = GOALS.grocery.filter(x => !x.done).length;
+  if (gl) box.append(gh("button", { class: "glink", onclick: () => typeof showView === "function" && showView("add") }, "🛒 Grocery list · " + gl + " to buy ›"));
+}
+/* Do now: the first open to-do as a warm gold card, one "next up" line, and a quick add. */
+function gDoNow(today) {
+  const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => (a.day || "").localeCompare(b.day || ""));
+  const doneN = GOALS.todo.filter(t => t.done && t.day === today).length, first = open[0], second = open[1];
+  const card = gh("div", { class: "gdo" }, gh("div", { class: "gdl", text: "Do now" + (doneN ? " · " + doneN + " done today" : "") }));
+  if (first) card.append(gh("button", { class: "gdob", "aria-label": "Done: " + first.task, onclick: () => gTodoTick(first) }, gh("span", { class: "gbx" }), gh("span", { text: first.task + (first.day && first.day < today ? " · from " + first.day.slice(8) + "/" + first.day.slice(5, 7) : "") })));
+  else card.append(gh("div", { class: "gdob", text: "Nothing left for today. Alhamdulillah." }));
+  if (second) card.append(gh("div", { class: "gdn", text: "Next up: " + second.task + (open.length > 2 ? " · +" + (open.length - 2) + " more in Goals" : "") }));
+  card.append(gTodoAdd(today));
+  return card;
 }
 /* To-dos: today's, plus older ones not done yet (they carry over), plus what was ticked today. */
 function gTodoList(today) {
@@ -267,6 +340,10 @@ function gTodoList(today) {
   list.forEach(t => box.append(gh("button", { class: t.done ? "on" : "", "aria-pressed": t.done ? "true" : "false", onclick: () => gTodoTick(t) },
     gh("span", { class: "gbx", text: t.done ? "✓" : "" }), gh("span", { class: "gtt", text: t.task + (t.day && t.day < today && !t.done ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "") }))));
   if (!list.length) box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.8", text: "Nothing planned yet." }));
+  box.append(gTodoAdd(today));
+  return box;
+}
+function gTodoAdd(today) {
   const inp = gh("input", { type: "text", placeholder: "Add a to-do for today", "aria-label": "Add a to-do for today", maxlength: 200 });
   const add = gh("button", { class: "gadd", text: "Add" });
   const go = async () => {
@@ -275,7 +352,7 @@ function gTodoList(today) {
     const t = { row: 0, day: today, task, done: false }; GOALS.todo.push(t); inp.value = ""; gRender();
     gEnqueue(async () => {
       const res = await gCall("append_values", { range: "TODO!A1", values: [[today, task, 0, ""]] });
-      const m = String(res?.payload?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
+      const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
       if (m) t.row = +m[1];
       else { const r = await gCall("get_values", { range: "TODO!A2:B" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][1] || "").trim() === task) { t.row = i + 2; break; } }
       if (!t.row) throw new Error("row not found");
@@ -283,8 +360,7 @@ function gTodoList(today) {
     }).catch(() => { if (!t.row) GOALS.todo.splice(GOALS.todo.indexOf(t), 1); if (typeof banner === "function") banner("err", "Couldn't save that to-do. Try again."); }).finally(gRender);
   };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
-  box.append(gh("div", { class: "gaddrow" }, inp, add));
-  return box;
+  return gh("div", { class: "gaddrow" }, inp, add);
 }
 /* Only the next Namaaz in the list can be ticked; the last one ticked can be undone. */
 function gNamaazBox(today) {
@@ -295,11 +371,11 @@ function gNamaazBox(today) {
   if (next) {
     const after = all.slice(all.indexOf(next) + 1).filter(x => !x.done).slice(0, 2).map(label);
     box.append(gh("button", { "aria-label": "Mark prayed: " + label(next) + ", " + next.n + " of " + all.length, onclick: () => gNamaazSet(next, true, today) },
-      gh("span", { class: "gbx", text: "" }), gh("span", { class: "gtt", text: "Next: " + label(next) + " · " + next.n + " of " + all.length })));
+      gh("span", { class: "gbx", text: "" }), gh("span", { class: "gtt", text: "🕌 Catch-up Namaaz: " + label(next) + " (" + next.n + "/" + all.length + ")" })));
     const per = GOALS.catchup.find(c => c.id === "c01")?.per || 0, doneToday = all.filter(x => x.done && x.on === today).length;
     let plan = "";
     if (per > 0) { const rest = left - Math.max(0, per - doneToday), d = new Date(today + "T12:00:00"); d.setDate(d.getDate() + Math.max(0, Math.ceil(rest / per)));
-      plan = "Today " + doneToday + " of " + per + " · all done by " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " at " + per + " a day"; }
+      plan = (doneToday >= per ? "✓ " : "") + "Today " + doneToday + " of " + per + " · all done by " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " at " + per + " a day"; }
     if (plan) box.append(gh("div", { class: "gsub", style: "color:#fff;font-weight:600", text: plan }));
     box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.8", text: left + " left" + (after.length ? " · then " + after.join(", ") : "") }));
   } else box.append(gh("div", { class: "gsub", style: "color:#fff", text: "All " + all.length + " prayed. Alhamdulillah." }));
@@ -327,9 +403,12 @@ function gSabakBox() {
   return box;
 }
 /* Hifz: only the next surah in his order can be marked done; the last one can be undone. No percentages. */
-function gHifzBox(today) {
+function gHifzBox(today, compact) {
   const all = GOALS.hifz; if (!all.length) return null;
   const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done);
+  if (compact) { if (!next) return null;
+    return gh("div", { class: "gtodo" }, gh("button", { "aria-label": "Memorised: " + next.name, onclick: () => gHifzSet(next, true, today) }, gh("span", { class: "gbx", text: "" }),
+      gh("span", { class: "gtt", text: "📖 Hifz · half a page today · Surah " + next.name + " (" + next.no + (next.part ? ", " + next.part : "") + ") · tick when memorised" }))); }
   const days = d => Math.round((new Date(d + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5);
   const dm = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const box = gh("div", { class: "gtodo" });
@@ -370,9 +449,75 @@ function gRender() {
   const p = document.querySelector('section[data-panel="myday"]');
   if (!p) return;
   p.textContent = "";
-  if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet: " + GOALS.err + ". Trying again every minute. Send Claude a screenshot of this." }))); return; }
-  p.append(gh("div", { class: "gscene", id: "gScene" }), gTop(), gHabits(), gScore(), gMountain(), gPixels(), gShelf(), gDuas(), gWall(), gClose());
-  gRenderScene();
+  if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet: " + GOALS.err + ". Trying again every minute." }))); return; }
+  /* Goals view (audit 22 Dec): 2 focus goals open, the other active goals as slim rows, to-dos, the week, Duas, Close the day last.
+     The 24h dial is gone (Today's sky shows the next time); on phones a 4-week view replaces the year in pixels. */
+  p.append(gFocus(), gOthers(), gTodoCard(), gScore(), gWeeks4(), gPixels(), gShelf(), gDuas(), gWall(), gClose());
+  gGrocery();
+}
+function gFocus() {
+  const today = gIso(gToday()), wrap = gh("div", { class: "gfocus" });
+  FOCUS.map(id => GOALS.goals.find(g => g.id === id)).filter(Boolean).forEach(g => {
+    const due = g.deadline ? gParseDay(g.deadline) : "", left = due ? Math.round((new Date(due + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5) : null;
+    const card = gh("div", { class: "gcard gfc", id: "g-" + g.id }, gh("h2", { text: g.emoji + " " + g.title }),
+      gh("div", { class: "gsub", text: [g.target, left != null && left > 0 ? left + " days left" : ""].filter(Boolean).join(" · ") }),
+      g.next ? gh("div", {}, gh("b", { text: "Next step: " }), g.next) : null);
+    if (g.id === "g03" && GOALS.hifz.length) card.append(gh("div", { class: "gnow gin" }, gHifzBox(today)));
+    else if (g.ms.length) { const ms = gh("div", { class: "gms" });
+      g.ms.forEach((m, i) => { const on = i < g.msDone; ms.append(gh("button", { class: on ? "on" : "", onclick: () => gSetMs(g, on && i === g.msDone - 1 ? i : i + 1) }, gh("span", { text: on ? "🚩" : "⚪" }), gh("span", { text: m }))); });
+      card.append(gh("div", { class: "gsub", text: "Milestones · tap the last one you've reached" }), ms); }
+    wrap.append(card);
+  });
+  return wrap;
+}
+function gOthers() {
+  const rows = gh("div", { class: "grows" });
+  GOALS.goals.filter(g => g.list === "Active" && !FOCUS.includes(g.id)).forEach(g => {
+    const sel = GOALS.sel === g.id;
+    rows.append(gh("button", { class: "grow" + (sel ? " on" : ""), id: "g-" + g.id, "aria-expanded": sel ? "true" : "false", onclick: () => { GOALS.sel = sel ? null : g.id; gRender(); } },
+      gh("span", { text: g.emoji }), gh("b", { text: g.title }), gh("small", { text: g.next ? "Next: " + g.next : "" }), gh("span", { text: sel ? "⌄" : "›" })));
+    if (sel) rows.append(gDetail(g));
+  });
+  return gh("div", { class: "gcard" }, gh("h2", { text: "🏔️ Other active goals" }), rows);
+}
+function gTodoCard() {
+  return gh("div", { class: "gcard" }, gh("h2", { text: "📝 To-dos" }), gh("div", { class: "gnow gin" }, gTodoList(gIso(gToday()))));
+}
+/* 4 weeks, a row a week: brighter = more bundles done that day (phones; the year view stays on wide screens). */
+function gWeeks4() {
+  const t = gToday(), H = GOALS.habits.length || 1, grid = gh("div", { class: "g4w", role: "img", "aria-label": "Last 4 weeks of habits" });
+  const start = gDayAdd(t, -27);
+  for (let k = 0; k < 28; k++) { const d = gDayAdd(start, k), key = gIso(d), c = GOALS.habits.filter(h => gDone(key, h.id)).length;
+    grid.append(gh("i", { style: c ? "background:color-mix(in srgb,#7c5cff " + Math.round(25 + 75 * c / H) + "%,var(--sunk))" + (k === 27 ? ";outline:2px solid #fff" : "") : (k === 27 ? "outline:2px solid #fff" : ""), title: key + ": " + c + " of " + H }, gh("span", { text: d.getDate() }))); }
+  return gh("div", { class: "gcard gphone" }, gh("h2", { text: "🟪 Last 4 weeks" }), gh("div", { class: "gsub", text: "Brighter = more habit bundles done that day." }), grid);
+}
+/* Grocery list (Add view). Ticking marks it bought in the goals sheet; it never records an expense. */
+function gGrocery() {
+  const box = document.getElementById("gGrocery");
+  if (!box) return;
+  box.textContent = "";
+  const today = gIso(gToday()), list = GOALS.grocery.filter(x => !x.done || x.on === today);
+  const ul = gh("div", { class: "gtodo" });
+  list.forEach(x => ul.append(gh("button", { class: x.done ? "on" : "", "aria-pressed": x.done ? "true" : "false", onclick: () => gGroTick(x, today) }, gh("span", { class: "gbx", text: x.done ? "✓" : "" }), gh("span", { class: "gtt", text: x.item }))));
+  if (!list.length) ul.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.8", text: "Nothing to buy." }));
+  const inp = gh("input", { type: "text", placeholder: "Add to the grocery list", "aria-label": "Add to the grocery list", maxlength: 120 }), add = gh("button", { class: "gadd", text: "Add" });
+  const go = () => { const item = inp.value.trim(); if (!item) return; const x = { row: 0, item, added: today, done: false, on: "" }; GOALS.grocery.push(x); inp.value = ""; gGrocery();
+    gEnqueue(async () => { const res = await gCall("append_values", { range: "GROCERY!A1", values: [[item, today, 0, "", ""]] });
+      const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
+      if (m) x.row = +m[1]; else { const r = await gCall("get_values", { range: "GROCERY!A2:A" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0] || "").trim() === item) { x.row = i + 2; break; } }
+      if (!x.row) throw new Error("row not found");
+      if (x.done) await gCall("update_values", { range: "GROCERY!C" + x.row + ":D" + x.row, values: [[1, today]] });
+    }).catch(() => { if (!x.row) GOALS.grocery.splice(GOALS.grocery.indexOf(x), 1); if (typeof banner === "function") banner("err", "Couldn't save that item. Try again."); }).finally(gGrocery); };
+  add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  box.append(gh("div", { class: "gnl", text: "🛒 Grocery list · " + GOALS.grocery.filter(x => !x.done).length + " to buy" }), ul, gh("div", { class: "gaddrow" }, inp, add),
+    gh("div", { class: "gsub", style: "color:#fff;opacity:.75", text: "Ticking an item only marks it bought. The expense comes from your receipt." }));
+}
+function gGroTick(x, today) {
+  x.done = !x.done; x.on = x.done ? today : ""; gGrocery(); if (typeof gRenderNow === "function") gRenderNow();
+  if (!x.row) return;
+  const v = x.done;
+  gEnqueue(() => gCall("update_values", { range: "GROCERY!C" + x.row + ":D" + x.row, values: [[v ? 1 : 0, v ? today : ""]] }))
+    .catch(() => { x.done = !v; x.on = x.done ? today : ""; if (typeof banner === "function") banner("err", "Couldn't save that. Try again."); }).finally(gGrocery);
 }
 
 function gTimes(day) {
@@ -496,12 +641,12 @@ function gHabits() {
     const st = gStreak(h.id);
     const b = gh("button", { class: done ? "done" : "", style: gGrad(h.color), title: h.covers, "aria-pressed": done ? "true" : "false", "aria-label": h.name + (done ? ", done today" : ", not done yet") },
       gRing(wk / 7), gh("span", { class: "gico", text: h.emoji }), gh("span", { class: "gnm", text: h.name }),
-      gh("span", { class: "gst", text: st ? "🔥 " + st + "-day streak" : "Start a streak today" }), gh("span", { class: "gst", style: "opacity:.8;padding-right:40px", text: h.covers.split(";").slice(0, 2).join(" · ") }),
+      gh("span", { class: "gst", text: wk + "/7 this week" }), gh("span", { class: "gst", style: "opacity:.8;padding-right:40px", text: h.covers.split(";").slice(0, 2).join(" · ") }),
       gh("span", { class: "gok", text: done ? "✓" : "" }));
     b.onclick = () => gTick(h.id, !done);
     grid.append(b);
   });
-  return gh("div", { class: "gcard" }, gh("h2", { text: "🌱 Daily habits" }), gh("div", { class: "gsub", text: "One tap when the whole bundle is done. Ring = days done this week. Hover or long-press a tile to see what it covers." }), grid);
+  return gh("div", { class: "gcard" }, gh("h2", { text: "🌱 Daily habits" }), gh("div", { class: "gsub", text: "One tap when the whole bundle is done. Ring = days done this week. Long-press a tile to see what it covers." }), grid);
 }
 async function gTick(id, on) {
   const day = gIso(gToday());

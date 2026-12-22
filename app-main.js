@@ -470,6 +470,7 @@ function renderAll() {
   safe("renderPlan", renderPlan);
   safe("quick add", () => { fillQuickCats(); showQuick(); });
   [ renderKpis, renderSpend, renderEntries, renderItems, fillCats ].forEach((f => safe(f.name, f)));
+  safe("renderPulse", renderPulse);
   if (failed.length) banner("err", "Part of the page couldn't be drawn (" + failed.join(", ") + "). Tap refresh; if it stays, tell Claude.");
   const unread = rows.filter((r => String(r.raw?.[0] ?? "").trim() !== "" && !isFinite(r.amt)));
   if (unread.length) banner("warn", unread.length + " EXPENSES row(s) have an amount the app can't read and are left out of totals (first: row " + unread[0].r + ", \"" + unread[0].raw[0] + "\"). Fix the amount in the sheet.");
@@ -3503,3 +3504,84 @@ window.addEventListener("resize", (() => {
   clearTimeout(rsz);
   rsz = setTimeout(renderSpend, 200);
 }));
+
+/* ---------- Phone layout (audit 22 Dec): 4 views and a tab bar, at the bottom on phones, at the top on wider screens ----------
+   Today = the day at a glance (only for the owner of the goals sheet), Money = balances, food, budgets, burn, coming charges
+   (other charts behind "More analytics"), Goals = the My day page, Add = Quick add and receipt photos. */
+const VIEWS = [ [ "today", "🌄", "Today" ], [ "money", "💶", "Money" ], [ "goals", "🏔", "Goals" ], [ "add", "＋", "Add" ] ];
+function layoutTag() {
+  const tag = (sel, v) => document.querySelectorAll(sel).forEach((e => { e.dataset.v = v; }));
+  tag(".vlegend", "money");
+  tag("#bals, #dstrip, #hh, #cdown, #plan, #kpis, nav.tabs, section[data-panel=spend], section[data-panel=entries], section[data-panel=items], section[data-panel=waj]", "money");
+  document.querySelectorAll("main > .minbar").forEach((b => { b.dataset.v = b.dataset.for === "quick" ? "money add" : "money"; }));
+  tag("#quick", "money add");
+  tag("section[data-panel=add]", "add");
+  tag("#gTopGrid", "today money");
+  tag("#gTopGrid > .gleft", "money");
+  tag("#gNow", "today");
+  tag("section[data-panel=myday]", "goals");
+  /* Money keeps three cards open: Left this month, Budgets, Coming 30 days (burn rate sits above). The rest wait behind a toggle. */
+  const sp = document.querySelector("section[data-panel=spend]");
+  if (sp && !sp.dataset.split) {
+    sp.dataset.split = "1";
+    [ ...sp.children ].forEach((c => { if (!(c.matches(".minbar[data-for=hero]") || c.id === "hero" || c.querySelector?.("#budgets, #due") || c.id === "dueCard")) c.classList.add("xtra"); }));
+    const more = el("button", { class: "moreA", text: "More analytics ›" });
+    more.onclick = () => { const on = !document.body.dataset.more; if (on) document.body.dataset.more = "1"; else delete document.body.dataset.more; more.textContent = on ? "Fewer charts ‹" : "More analytics ›"; if (on) try { renderSpend(); } catch {} };
+    sp.append(more);
+  }
+  [ "#cdown", "#plan", "#kpis", "main > .minbar[data-for=plan]", "main > .minbar[data-for=kpis]" ].forEach((q => document.querySelector(q)?.classList.add("xtra")));
+}
+function showView(v) {
+  if (!VIEWS.some((x => x[0] === v))) v = "money";
+  if ((v === "today" || v === "goals") && !document.body.dataset.goals) v = "money";
+  layoutTag();
+  document.body.dataset.view = v;
+  document.querySelectorAll(".dock button").forEach((b => b.setAttribute("aria-current", b.dataset.go === v ? "page" : "false")));
+  if (v === "money") { const t = document.querySelector("nav.tabs button[aria-selected=true]")?.dataset.tab; if (!t || t === "add" || t === "myday") showTab("spend"); }
+  if (v === "add") document.querySelectorAll("section[data-panel=add]").forEach((p => { p.hidden = false; }));
+  if (v === "goals") document.querySelectorAll("section[data-panel=myday]").forEach((p => { p.hidden = false; }));
+  try { localStorage.setItem("view", v); } catch {}
+  window.scrollTo({ top: 0 });
+}
+function layoutDock() {
+  if (document.querySelector(".dock")) return;
+  const css = document.createElement("style");
+  css.textContent = VIEWS.map((([v]) => `body[data-view="${v}"] main [data-v]:not([data-v~="${v}"])`)).join(",") + `{display:none!important}
+body[data-view] #tab-myday,body[data-view] #tab-add,body[data-view] #btnMyDay{display:none}
+body[data-view]:not([data-view="money"]) header.top label[for=selMonth],body[data-view]:not([data-view="money"]) #selMonth,body[data-view]:not([data-view="money"]) #selYear{display:none}
+body:not([data-goals]) .dock [data-go=today],body:not([data-goals]) .dock [data-go=goals]{display:none}
+body:not([data-more]) main .xtra{display:none!important}
+body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,640px);justify-content:center}
+.moreA{display:block;margin:14px auto 4px;border-radius:999px;padding:10px 18px;font-weight:700}
+.dock{display:flex;gap:6px;margin:12px 0 0;position:sticky;top:64px;z-index:4;padding:6px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.dock button{flex:1;border:0;border-radius:14px;padding:8px 6px;background:transparent;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:48px}
+.dock button b{font-size:20px;line-height:1}
+.dock button[aria-current=page]{background:linear-gradient(150deg,#3b2a8c,#7a2f5e);color:#fff}
+@media (max-width:760px){.dock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.45);background:rgba(18,16,40,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+ body[data-view] main{padding-bottom:96px}
+ .qrow #qIn{flex:1 1 100%;min-width:0}}
+:root[data-look="light"] .dock{background:#fff}`;
+  document.head.append(css);
+  const dock = el("nav", { class: "dock", "aria-label": "Views" });
+  VIEWS.forEach((([v, ic, name]) => { const b = el("button", { "data-go": v, "aria-current": "false" }, el("b", { text: ic }), el("span", { text: name })); b.onclick = () => showView(v); dock.append(b); }));
+  const main = document.querySelector("main.wrap");
+  if (main) main.prepend(dock); else document.body.append(dock);
+  let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
+  showView(v || "money");
+}
+/* One line of money on Today: food left this month, main account, giving. Tap opens Money. */
+function renderPulse() {
+  const box = document.getElementById("pulse");
+  if (!box) return;
+  box.textContent = "";
+  box.onclick = () => showView("money");
+  if (!rows.length) { box.append(el("span", { text: "💶 Money is loading…" })); return; }
+  const n = new Date, y = n.getFullYear(), m = n.getMonth(), left = foodTarget() - foodSpent(y, m);
+  const given = rows.filter((r => r.year === y && r.mon === m && isFinite(r.amt) && r.cat === "GIVING" && /SADAQA|NAZAR|QARD/.test(up(r.desc)))).reduce(((s, r) => s + r.amt), 0) / RATE;
+  const e0 = v => "€" + Math.round(Math.abs(v)).toLocaleString("en-US");
+  box.append(el("span", { text: "🛒 Food " + (left < 0 ? "over by " + e0(left) : e0(left) + " left") }),
+    typeof BAL !== "undefined" ? el("span", { text: "💳 " + (WHO.acctMain || "Main") + " " + e0(BAL.exp) }) : null,
+    el("span", { text: "🤲 Giving " + e0(given) + "/" + e0(n.getDate()) }));
+}
+window.showView = showView; window.renderPulse = renderPulse; window.layoutDock = layoutDock;
+
