@@ -44,3 +44,4 @@ This repository is a **public** website. It must never contain personal data.
    APP_CONFIG, rebuild that artifact too, and re-upload goals.js when app-goals.js changes.
 8. The "My Day" Android widget lives only in Claude (no repo files). It reads the goals sheet through the
    Google Sheets connector and shows no money data.
+9. Before every edit, pull the latest main. Make changes on a branch with a pull request, never directly on main.
