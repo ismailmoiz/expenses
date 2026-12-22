@@ -14,6 +14,13 @@ This repository is a **public** website. It must never contain personal data.
   SEPARATE goals sheet that only the owner can open; its id is `GOALS_SHEET` in APP_CONFIG. If the signed-in
   account can't read that sheet, the tab never appears. Never copy goals or Duas into this repo or into a
   sheet other people can view (a hidden or protected tab is still readable by viewers).
+  Goals sheet tabs: GOALS, HABITS, HABIT LOG (append-only; last row for a date and habit wins), TODO
+  (DATE | TASK | DONE 0/1 | NOTE), DUAS, JOURNAL, TIMES (Mumineen Sihori/Sunrise/Maghrib per day, never
+  estimated), and WIDGET (formulas only, read in one range `WIDGET!A1:F38` by the owner's Claude "My Day"
+  Android widget; don't move its rows or columns without updating that widget).
+- On the page, the top section mixes money and the day: balances + daily strip beside the Today card
+  (Mumineen time, habit ticks, to-dos, Today's 3, major goals). On a phone the Today card comes first, and
+  the header has a "My day" button. Less important cards sit lower or in tabs.
 - The order of execution is: `app-main.js`, then the APP_CONFIG code (private), then `app-goals.js`, then `app-start.js`,
   all in one scope. Anything personal (names, balances, plans, dates, bills, budgets, family labels)
   is defined in APP_CONFIG, never here.
@@ -32,5 +39,8 @@ This repository is a **public** website. It must never contain personal data.
    `safeWrites` in `app-start.js` so it can't become a formula; keep it.
 6. Never weaken the sign-in. Access is limited to the Google accounts listed as test users in the
    owner's Google Cloud OAuth consent screen, and to people the sheets are shared with.
-7. The same code is also built into a single-file Claude artifact (app-main + APP_CONFIG + app-goals + app-start inline).
-   After changing code or APP_CONFIG, rebuild that artifact too.
+7. The same code is also built into a Claude artifact: index.html holds app-main + APP_CONFIG + app-start inline,
+   and app-goals.js is uploaded as a separate file `goals.js` loaded by a script tag. After changing code or
+   APP_CONFIG, rebuild that artifact too, and re-upload goals.js when app-goals.js changes.
+8. The "My Day" Android widget lives only in Claude (no repo files). It reads the goals sheet through the
+   Google Sheets connector and shows no money data.
