@@ -232,7 +232,7 @@ function gRenderNow() {
   let sub = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " day " + fast.day : "");
   if (tt) { const ev = [["Sihori ends", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD); if (ev) sub += " · " + ev[0] + " " + gHM(ev[1]) + " (in " + gLeft(ev[1] - nowD) + ")"; }
   box.append(gh("div", { class: "gnh" }, gh("div", {}, gh("b", { text: "🌄 Today" }), gh("small", { text: sub })), gh("button", { text: "Open My day ›", onclick: () => gOpen() })));
-  const hz = gHifzBox(today); if (hz) box.append(gh("div", { class: "gnl", text: "📖 Hifz · Juz 29 to 25 by 30 Apr" }), hz);
+  const hz = gHifzBox(today); if (hz) box.append(gh("div", { class: "gnl", text: "📖 Hifz · Juz 29 to 25" + (GOALS.hifz.length ? " by " + new Date(GOALS.hifz.at(-1).due + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + " · half a page a day" }), hz);
   const nz = gNamaazBox(today); if (nz) box.append(gh("div", { class: "gnl", text: "🕌 Pending Namaaz" }), nz);
   const sb = gSabakBox(); if (sb) box.append(gh("div", { class: "gnl", text: "🎧 Pending sabaks" }), sb);
   const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
@@ -323,7 +323,8 @@ function gHifzBox(today) {
     box.append(gh("div", { class: "gsub", style: "color:#fff;font-weight:600", text: "Juz " + next.juz + " by " + dm(next.due) + " (" + days(next.due) + " days) · " + leftJuz + " of " + inJuz.length + " surahs left in it" }));
   } else box.append(gh("div", { class: "gsub", style: "color:#fff", text: "Juz 25 to 29 memorised. Alhamdulillah." }));
   const steps = [30, 29, 28, 27, 26, 25].map(j => j === 30 || (all.some(x => x.juz === j) && all.filter(x => x.juz === j).every(x => x.done)) ? "✓ " + j : String(j));
-  box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.85", text: "Juz " + steps.join(" · ") + " · " + days("2027-04-30") + " days to 30 Apr" }));
+  const end = all.at(-1).due;
+  box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.85", text: "Juz " + steps.join(" · ") + (end ? " · " + days(end) + " days to " + dm(end) : "") }));
   if (last) box.append(gh("button", { class: "gundo", "aria-label": "Undo: " + last.name, onclick: () => gHifzSet(last, false, today) },
     gh("span", { class: "gbx", text: "↶" }), gh("span", { class: "gtt", text: "Undo " + last.name })));
   return box;
