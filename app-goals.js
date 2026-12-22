@@ -2,7 +2,7 @@
    All data lives in the owner's separate PRIVATE goals sheet, whose id comes from
    GOALS_SHEET in APP_CONFIG. Nothing personal is in this file. If the signed-in
    Google account can't read that sheet (anyone but the owner), the tab never appears. */
-const GOALS = { todo: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", busy: false };
+const GOALS = { todo: [], namaaz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", busy: false };
 const MAX_ACTIVE = 7;
 
 (function goalsCss() {
@@ -32,6 +32,7 @@ const MAX_ACTIVE = 7;
 .gnow .gtodo>button.on .gtt{text-decoration:line-through}
 .gnow .gbx{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #ffd166;display:grid;place-items:center;font-size:13px;color:#111}
 .gnow .gtodo>button.on .gbx{background:#ffd166}
+.gnow .gtodo>button.gundo{background:rgba(255,255,255,.06);font-weight:400;font-size:13px}
 .gnow .gaddrow{display:flex;gap:6px}
 .gnow .gaddrow input{flex:1;min-width:0;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:7px 10px}
 .gnow .gaddrow input::placeholder{color:rgba(255,255,255,.6)}
@@ -139,7 +140,9 @@ const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.
 
 /* ---------- data ---------- */
 function gParse(r) {
-  const [g, h, l, d, j, td] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz] = r.map(x => x?.payload?.values || []);
+  /* Pending Namaaz: a fixed order (pray top to bottom, one by one). Column D: 1 = prayed. */
+  GOALS.namaaz = nz.map((v, i) => ({ row: i + 2, n: +v[0] || i + 1, name: String(v[1] || "").trim(), qasr: /qasr/i.test(String(v[2] || "")), done: String(v[3] ?? "").trim() === "1", on: v[4] || "" })).filter(x => x.name);
   GOALS.todo = td.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), task: String(v[1] || "").trim(), done: String(v[2] ?? "").trim() === "1" || /^true$/i.test(String(v[2] ?? "")) })).filter(x => x.task);
   GOALS.goals = g.map((v, i) => ({ row: i + 2, id: v[0], emoji: v[1] || "🎯", title: v[2] || "", area: v[3] || "other", list: (v[4] || "Someday").trim(), target: v[5] || "", deadline: v[6] || "", now: v[7] || "", next: v[8] || "", ms: String(v[9] || "").split(";").map(s => s.trim()).filter(Boolean), msDone: +v[10] || 0, why: v[11] || "", habit: v[12] || "" })).filter(x => x.title);
   GOALS.habits = h.map(v => ({ id: v[0], emoji: v[1] || "✅", name: v[2] || v[0], covers: v[3] || "", color: /^#[0-9a-f]{6}$/i.test(v[5] || "") ? v[5] : "#7C5CFF" })).filter(x => x.id);
@@ -151,7 +154,7 @@ function gParse(r) {
   GOALS.journal = j.map(v => ({ day: gParseDay(v[0]), mood: +v[1] || 0, good: [v[2], v[3], v[4]].filter(Boolean), note: v[5] || "" })).filter(x => x.day);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D", "NAMAAZ!A2:E"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -231,6 +234,7 @@ function gRenderNow() {
   GOALS.habits.forEach(h => { const on = gDone(today, h.id); hc.append(gh("button", { class: on ? "on" : "", style: on ? "background:" + h.color : "", title: h.covers, "aria-pressed": on ? "true" : "false", onclick: () => gTick(h.id, !on) }, (on ? "✓ " : "") + h.emoji + " " + h.name.split(/ [&,]/)[0])); });
   box.append(gh("div", { class: "gnl", text: "Habits · " + done + " of " + GOALS.habits.length + " done · tap when finished" }), hc);
   box.append(gh("div", { class: "gnl", text: "📝 To do today" }), gTodoList(today));
+  const nz = gNamaazBox(today); if (nz) box.append(gh("div", { class: "gnl", text: "🕌 Pending Namaaz" }), nz);
   const active = GOALS.goals.filter(g => g.list === "Active"), dayN = Math.floor(t0 / 864e5);
   const three = active.length <= 3 ? active : [0, 1, 2].map(k => active[(dayN + k) % active.length]);
   const g3 = gh("div", { class: "g3" });
@@ -259,6 +263,31 @@ function gTodoList(today) {
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
   box.append(gh("div", { class: "gaddrow" }, inp, add));
   return box;
+}
+/* Only the next Namaaz in the list can be ticked; the last one ticked can be undone. */
+function gNamaazBox(today) {
+  const all = GOALS.namaaz; if (!all.length) return null;
+  const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done), left = all.filter(x => !x.done).length;
+  const label = x => x.name + (x.qasr ? " (Qasr)" : "");
+  const box = gh("div", { class: "gtodo" });
+  if (next) {
+    const after = all.slice(all.indexOf(next) + 1).filter(x => !x.done).slice(0, 2).map(label);
+    box.append(gh("button", { "aria-label": "Mark prayed: " + label(next) + ", " + next.n + " of " + all.length, onclick: () => gNamaazSet(next, true, today) },
+      gh("span", { class: "gbx", text: "" }), gh("span", { class: "gtt", text: "Next: " + label(next) + " · " + next.n + " of " + all.length })));
+    box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.8", text: left + " left" + (after.length ? " · then " + after.join(", ") : "") }));
+  } else box.append(gh("div", { class: "gsub", style: "color:#fff", text: "All " + all.length + " prayed. Alhamdulillah." }));
+  if (last) box.append(gh("button", { class: "gundo", "aria-label": "Undo: " + label(last) + ", " + last.n, onclick: () => gNamaazSet(last, false, today) },
+    gh("span", { class: "gbx", text: "↶" }), gh("span", { class: "gtt", text: "Undo " + label(last) + " · " + last.n })));
+  return box;
+}
+function gNamaazSet(x, on, today) {
+  if (GOALS.busy) return;
+  const was = { done: x.done, on: x.on };
+  x.done = on; x.on = on ? today : ""; gRender();
+  GOALS.busy = true;
+  gCall("update_values", { range: "NAMAAZ!D" + x.row + ":E" + x.row, values: [[on ? 1 : 0, on ? today : ""]] })
+    .catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
+    .finally(() => { GOALS.busy = false; gRender(); });
 }
 async function gTodoTick(t) {
   if (GOALS.busy) return;
