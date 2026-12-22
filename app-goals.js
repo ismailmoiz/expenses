@@ -2,7 +2,7 @@
    All data lives in the owner's separate PRIVATE goals sheet, whose id comes from
    GOALS_SHEET in APP_CONFIG. Nothing personal is in this file. If the signed-in
    Google account can't read that sheet (anyone but the owner), the tab never appears. */
-const GOALS = { todo: [], namaaz: [], catchup: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", busy: false };
+const GOALS = { todo: [], namaaz: [], catchup: [], hifz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", busy: false };
 const MAX_ACTIVE = 7;
 
 (function goalsCss() {
@@ -140,8 +140,10 @@ const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.
 
 /* ---------- data ---------- */
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz, cu, hz] = r.map(x => x?.payload?.values || []);
   /* Pending Namaaz: a fixed order (pray top to bottom, one by one). Column D: 1 = prayed. */
+  /* Hifz: Juz 29 back to 25, each from its last surah backwards. Column F: 1 = memorised. */
+  GOALS.hifz = hz.map((v, i) => ({ row: i + 2, n: +v[0] || i + 1, juz: +v[1] || 0, no: +v[2] || 0, name: String(v[3] || "").trim(), part: String(v[4] || "").trim(), done: String(v[5] ?? "").trim() === "1", on: gParseDay(v[6]) || "", due: gParseDay(v[7]) || "" })).filter(x => x.name);
   GOALS.catchup = cu.map((v, i) => ({ row: i + 2, id: v[0], emoji: v[1] || "⏳", what: String(v[2] || "").trim(), total: String(v[3] ?? "").trim() === "" ? null : +v[3], done: +v[4] || 0, per: +v[6] || 0 })).filter(x => x.id);
   GOALS.namaaz = nz.map((v, i) => ({ row: i + 2, n: +v[0] || i + 1, name: String(v[1] || "").trim(), qasr: /qasr/i.test(String(v[2] || "")), done: String(v[3] ?? "").trim() === "1", on: gParseDay(v[4]) || "" })).filter(x => x.name);
   GOALS.todo = td.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), task: String(v[1] || "").trim(), done: String(v[2] ?? "").trim() === "1" || /^true$/i.test(String(v[2] ?? "")) })).filter(x => x.task);
@@ -155,7 +157,7 @@ function gParse(r) {
   GOALS.journal = j.map(v => ({ day: gParseDay(v[0]), mood: +v[1] || 0, good: [v[2], v[3], v[4]].filter(Boolean), note: v[5] || "" })).filter(x => x.day);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -230,6 +232,7 @@ function gRenderNow() {
   let sub = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " day " + fast.day : "");
   if (tt) { const ev = [["Sihori ends", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD); if (ev) sub += " · " + ev[0] + " " + gHM(ev[1]) + " (in " + gLeft(ev[1] - nowD) + ")"; }
   box.append(gh("div", { class: "gnh" }, gh("div", {}, gh("b", { text: "🌄 Today" }), gh("small", { text: sub })), gh("button", { text: "Open My day ›", onclick: () => gOpen() })));
+  const hz = gHifzBox(today); if (hz) box.append(gh("div", { class: "gnl", text: "📖 Hifz · Juz 29 to 25 by 30 Apr" }), hz);
   const nz = gNamaazBox(today); if (nz) box.append(gh("div", { class: "gnl", text: "🕌 Pending Namaaz" }), nz);
   const sb = gSabakBox(); if (sb) box.append(gh("div", { class: "gnl", text: "🎧 Pending sabaks" }), sb);
   const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
@@ -305,6 +308,34 @@ function gSabakBox() {
   if (c.done > 0) box.append(gh("button", { class: "gundo", "aria-label": "Undo the last sabak", onclick: () => { if (GOALS.busy) return; c.done--; gRender(); gWrite("CATCHUP!E" + c.row, c.done, () => { c.done++; }); } },
     gh("span", { class: "gbx", text: "↶" }), gh("span", { class: "gtt", text: "Undo last · " + c.done + " done" })));
   return box;
+}
+/* Hifz: only the next surah in his order can be marked done; the last one can be undone. No percentages. */
+function gHifzBox(today) {
+  const all = GOALS.hifz; if (!all.length) return null;
+  const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done);
+  const days = d => Math.round((new Date(d + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5);
+  const dm = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const box = gh("div", { class: "gtodo" });
+  if (next) {
+    const inJuz = all.filter(x => x.juz === next.juz), leftJuz = inJuz.filter(x => !x.done).length;
+    box.append(gh("button", { "aria-label": "Memorised: " + next.name, onclick: () => gHifzSet(next, true, today) },
+      gh("span", { class: "gbx", text: "" }), gh("span", { class: "gtt", text: "Surah " + next.name + " (" + next.no + (next.part ? ", " + next.part : "") + ") · Juz " + next.juz })));
+    box.append(gh("div", { class: "gsub", style: "color:#fff;font-weight:600", text: "Juz " + next.juz + " by " + dm(next.due) + " (" + days(next.due) + " days) · " + leftJuz + " of " + inJuz.length + " surahs left in it" }));
+  } else box.append(gh("div", { class: "gsub", style: "color:#fff", text: "Juz 25 to 29 memorised. Alhamdulillah." }));
+  const steps = [30, 29, 28, 27, 26, 25].map(j => j === 30 || (all.some(x => x.juz === j) && all.filter(x => x.juz === j).every(x => x.done)) ? "✓ " + j : String(j));
+  box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.85", text: "Juz " + steps.join(" · ") + " · " + days("2027-04-30") + " days to 30 Apr" }));
+  if (last) box.append(gh("button", { class: "gundo", "aria-label": "Undo: " + last.name, onclick: () => gHifzSet(last, false, today) },
+    gh("span", { class: "gbx", text: "↶" }), gh("span", { class: "gtt", text: "Undo " + last.name })));
+  return box;
+}
+function gHifzSet(x, on, today) {
+  if (GOALS.busy) return;
+  const was = { done: x.done, on: x.on };
+  x.done = on; x.on = on ? today : ""; gRender();
+  GOALS.busy = true;
+  gCall("update_values", { range: "HIFZ!F" + x.row + ":G" + x.row, values: [[on ? 1 : 0, on ? today : ""]] })
+    .then(() => gLoad().catch(() => {})).catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
+    .finally(() => { GOALS.busy = false; gRender(); });
 }
 function gNamaazSet(x, on, today) {
   if (GOALS.busy) return;
@@ -537,7 +568,8 @@ async function gWrite(range, value, undo) {
   catch { undo(); if (typeof banner === "function") banner("err", "Couldn't save to your goals sheet. Try again."); }
   finally { GOALS.busy = false; gRender(); }
 }
-function gSetMs(g, n) { const old = g.msDone; g.msDone = n; gRender(); gWrite("GOALS!K" + g.row, n, () => { g.msDone = old; }); }
+function gSetMs(g, n) { if (g.id === "g03" && GOALS.hifz.length) return; gSetMs2(g, n); }
+function gSetMs2(g, n) { const old = g.msDone; g.msDone = n; gRender(); gWrite("GOALS!K" + g.row, n, () => { g.msDone = old; }); }
 function gSetList(g, list) {
   if (list === "Active" && GOALS.goals.filter(x => x.list === "Active").length >= MAX_ACTIVE) {
     if (typeof banner === "function") banner("warn", "You already have " + MAX_ACTIVE + " active goals. Move one to Someday or mark it achieved first.");
