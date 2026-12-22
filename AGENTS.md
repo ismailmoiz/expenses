@@ -16,7 +16,8 @@ This repository is a **public** website. It must never contain personal data.
   sheet other people can view (a hidden or protected tab is still readable by viewers).
   Goals sheet tabs: GOALS, HABITS, HABIT LOG (append-only; last row for a date and habit wins), TODO
   (DATE | TASK | DONE 0/1 | NOTE), DUAS, JOURNAL, TIMES (Mumineen Sihori/Sunrise/Maghrib per day, never
-  estimated), and WIDGET (formulas only, read in one range `WIDGET!A1:F38` by the owner's Claude "My Day"
+  estimated), CATCHUP (things to catch up on, with private lists behind them; calm wording, never red or
+  "overdue"), and WIDGET (formulas only, read in one range `WIDGET!A1:M52` by the owner's Claude "My Day"
   Android widget; don't move its rows or columns without updating that widget).
 - On the page, the top section mixes money and the day: balances + daily strip beside the Today card
   (Mumineen time, habit ticks, to-dos, Today's 3, major goals). On a phone the Today card comes first, and
@@ -43,5 +44,7 @@ This repository is a **public** website. It must never contain personal data.
    and app-goals.js is uploaded as a separate file `goals.js` loaded by a script tag. After changing code or
    APP_CONFIG, rebuild that artifact too, and re-upload goals.js when app-goals.js changes.
 8. The "My Day" Android widget lives only in Claude (no repo files). It reads the goals sheet through the
-   Google Sheets connector and shows no money data.
+   Google Sheets connector READ-ONLY (get_values only; a widget that writes did not load on his phone).
+   Its ticks and typed to-dos stay on the widget for that day; real ticks are made on the website. It shows
+   no money data: Claude widgets may not read money, so never copy spending into the goals sheet for it.
 9. Before every edit, pull the latest main. Make changes on a branch with a pull request, never directly on main.
