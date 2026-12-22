@@ -1,7 +1,8 @@
-/* Loader: Google sign-in, then loads the private settings from ledger-config.js in the
-   owner's Google Drive and starts the app. No personal data lives in this repository:
-   names, balances, plans and dates are in that Drive file, which only the
-   signed-in owner (and people he shares it with) can read. See AGENTS.md. */
+/* Loader: Google sign-in, then loads the private settings from the hidden APP_CONFIG tab of the
+   owner's main sheet and starts the app. No personal data lives in this repository:
+   names, balances, plans and dates are in that tab, which only the signed-in owner
+   (and people the sheet is shared with) can read. The old Drive file ledger-config.js is retired.
+   See AGENTS.md. */
 (() => {
   const CLIENT_ID = "222044860162-vg3p5mdbqn7ftje7b1jtpebrkko451vc.apps.googleusercontent.com";
   /* The private settings live in the hidden, protected APP_CONFIG tab of the owner's main sheet
