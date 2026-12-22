@@ -107,6 +107,15 @@ button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:
 .gdua button{justify-self:start;border-radius:999px;background:transparent;color:#fbe7b5;border-color:#8a6d2a;font-size:12px}
 .gwall{display:flex;flex-wrap:wrap;gap:10px}
 .gwall span{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:6px 12px;background:linear-gradient(135deg,#ffd16633,#06d6a033);border:1px solid #ffd16666;font-size:13px}
+.gseg{display:flex;background:var(--sunk,#1a1730);border-radius:12px;padding:4px;gap:4px;margin:4px 0 10px}.gseg button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-weight:600;min-height:40px}.gseg button.on{background:#2e2760;color:#fff}
+.gdiary input,.gdiary textarea{width:100%}.gdiary textarea{border-radius:12px;padding:10px;font:inherit;background:var(--sunk);color:inherit;border:1px solid var(--line,#333)}
+.gmore{margin:8px 0;border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.04)}.gmore summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.gwins{display:grid;gap:6px;margin:6px 0}.gwin{display:flex;gap:8px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#1f3b2f,#16302a);border:1px solid #2f6b52;color:#eafff3;border-radius:12px;padding:8px 10px;font-weight:600;margin-bottom:6px}.gwin span{min-width:0;overflow-wrap:anywhere}.gwin .gx{border:0;background:none;color:inherit;min-width:36px;min-height:36px}
+.gideas{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.gidea{border:1px dashed #6d64b8;background:none;border-radius:999px;padding:6px 10px;font-size:13px;min-height:36px}
+.gdays{display:grid;gap:14px;margin-top:10px}.gday{border-left:3px solid #6c5ce7;padding-left:12px}.gdh{display:flex;justify-content:space-between;gap:8px;font-size:14px;opacity:.95}.gday p{margin:4px 0;line-height:1.45;overflow-wrap:anywhere}.gday .gdl1{font-weight:600}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}.gchips span{font-size:13px;background:#1f3b2f;border:1px solid #2f6b52;color:#eafff3;border-radius:999px;padding:4px 9px;max-width:100%;overflow-wrap:anywhere}.gchips span.s{background:#3a2a10;border-color:#8a6a20;color:#fff3d6}
+.gstat2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}.gstat2>div{background:var(--sunk);border-radius:14px;padding:12px;text-align:center}.gstat2 b{display:block;font-size:30px}.gstat2 span{font-size:13px;opacity:.85}
+.gmgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 12px}.gmgrid div{aspect-ratio:1;border-radius:9px;background:var(--sunk);display:grid;place-items:center;font-size:16px}.gmgrid div.w{box-shadow:inset 0 0 0 2px #2fbf71}.gmgrid div.f{opacity:.35}
 .gmood{display:flex;gap:8px;flex-wrap:wrap}
 .gmood button{font-size:26px;border-radius:14px;padding:4px 10px}
 .gmood button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
@@ -208,10 +217,13 @@ function gParse(r) {
   l.forEach(v => { const day = gParseDay(v[0]); if (day && v[1]) m.set(day + "|" + v[1], String(v[2]).trim() !== "0"); });
   GOALS.log = m;
   GOALS.duas = d.map((v, i) => ({ row: i + 2, emoji: v[0] || "🤲", title: v[1] || "", words: v[2] || "", status: (v[3] || "Dua").trim() })).filter(x => x.title);
-  GOALS.journal = j.map(v => ({ day: gParseDay(v[0]), mood: +v[1] || 0, good: [v[2], v[3], v[4]].filter(Boolean), note: v[5] || "" })).filter(x => x.day);
+  /* JOURNAL only grows: the last row for a day is that night's page. G = wins (";"), H = free thoughts. */
+  const jm = new Map();
+  j.forEach(v => { const day = gParseDay(v[0]); if (day) jm.set(day, { day, mood: +v[1] || 0, good: [v[2], v[3], v[4]].map(x => String(x || "").trim()).filter(Boolean), note: String(v[5] || "").trim(), wins: String(v[6] || "").split(";").map(x => x.trim()).filter(Boolean), thoughts: String(v[7] || "").trim() }); });
+  GOALS.journal = [...jm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -322,6 +334,8 @@ function gRenderNow() {
   const sb = gSabakBox(); if (sb) box.append(gh("div", { class: "gnl", text: "🎧 Catch-up sabaks" }), sb);
   const gl = GOALS.grocery.filter(x => !x.done).length;
   if (gl) box.append(gh("button", { class: "glink", onclick: () => typeof showView === "function" && showView("add") }, "🛒 Grocery list · " + gl + " to buy ›"));
+  const wrote = GOALS.journal.some(j => j.day === gIso(gToday()));
+  box.append(gh("button", { class: "glink", onclick: () => { GOALS.diaryTab = "tonight"; if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); } }, wrote ? "📔 Diary · tonight's page saved ✓" : "📔 Diary · write tonight's line ›"));
 }
 /* Do now: the first open to-do as a warm gold card, one "next up" line, and a quick add. */
 function gDoNow(today) {
@@ -453,7 +467,7 @@ function gRender() {
   if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet: " + GOALS.err + ". Trying again every minute." }))); return; }
   /* Goals view (audit 22 Dec): 2 focus goals open, the other active goals as slim rows, to-dos, the week, Duas, Close the day last.
      The 24h dial is gone (Today's sky shows the next time); on phones a 4-week view replaces the year in pixels. */
-  p.append(gFocus(), gOthers(), gTodoCard(), gScore(), gWeeks4(), gPixels(), gShelf(), gDuas(), gWall(), gClose());
+  p.append(gFocus(), gOthers(), gTodoCard(), gScore(), gWeeks4(), gPixels(), gShelf(), gDuas(), gWall(), gDiary());
   gGrocery();
 }
 function gFocus() {
@@ -784,26 +798,98 @@ function gWall() {
   return gh("div", { class: "gcard" }, gh("h2", { text: "🏆 Achieved & fulfilled" }), wall);
 }
 
-function gClose() {
-  const day = gIso(gToday()), done = GOALS.journal.find(j => j.day === day);
-  const card = gh("div", { class: "gcard" }, gh("h2", { text: "🌙 Close the day" }));
-  if (done) {
-    card.append(gh("div", { text: ["", "😞", "😕", "😐", "🙂", "😄"][done.mood] + " Saved for today." }), ...done.good.map(g => gh("div", { class: "gsub", text: "🙏 " + g })));
-    return card;
-  }
-  let mood = 0;
+const G_MOODS = ["", "😞", "😕", "😐", "🙂", "😄"];
+function gWinIdeas(day) {
+  /* Suggestions only from what was ticked today; nothing is saved until he taps one. */
+  const out = [];
+  GOALS.todo.filter(t => t.done && t.day === day).forEach(t => out.push("✅ " + t.task.replace(/\s*\(by [^)]*\)\s*$/, "")));
+  GOALS.hifz.filter(h => h.done && h.on === day).forEach(h => out.push("📖 " + h.name + " memorised"));
+  const nz = GOALS.namaaz.filter(n => n.done && n.on === day).length;
+  if (nz) out.push("🕌 " + nz + " catch-up Namaaz prayed");
+  const H = GOALS.habits.length, c = GOALS.habits.filter(h => gDone(day, h.id)).length;
+  if (H && c === H) out.push("🌟 All " + H + " habits done");
+  return out;
+}
+function gDiary() {
+  const tab = GOALS.diaryTab || "tonight", day = gIso(gToday()), page = GOALS.journal.find(j => j.day === day);
+  const card = gh("div", { class: "gcard gdiary", id: "gDiary" }, gh("h2", { text: "📔 Diary" }));
+  const seg = gh("div", { class: "gseg", role: "tablist" });
+  [["tonight", "Tonight"], ["all", "All days"], ["wins", "Wins"]].forEach(([k, t]) => seg.append(gh("button", { role: "tab", "aria-selected": String(k === tab), class: k === tab ? "on" : "", text: t, onclick: () => { GOALS.diaryTab = k; card.replaceWith(gDiary()); } })));
+  card.append(seg);
+  if (tab === "all") return card.append(...gDiaryAll()), card;
+  if (tab === "wins") return card.append(...gDiaryWins()), card;
+  /* Tonight: mood + one short line is enough to save. Shukr, wins and free thoughts sit behind "More". */
+  let mood = page?.mood || 0;
   const moods = gh("div", { class: "gmood" });
-  ["😞", "😕", "😐", "🙂", "😄"].forEach((e, i) => { const b = gh("button", { text: e, "aria-pressed": "false", "aria-label": "Mood " + (i + 1) + " of 5" }); b.onclick = () => { mood = i + 1; moods.querySelectorAll("button").forEach((x, k) => x.setAttribute("aria-pressed", k === i ? "true" : "false")); }; moods.append(b); });
-  const inputs = [1, 2, 3].map(n => gh("input", { type: "text", placeholder: "Shukr for… (" + n + ")", "aria-label": "Good thing " + n }));
-  const note = gh("input", { type: "text", placeholder: "A line about today (optional)", "aria-label": "Note" });
-  const save = gh("button", { class: "primary", text: "Save the day" });
+  G_MOODS.slice(1).forEach((e, i) => { const b = gh("button", { text: e, "aria-pressed": String(mood === i + 1), "aria-label": "Mood " + (i + 1) + " of 5" }); b.onclick = () => { mood = i + 1; [...moods.children].forEach((x, k) => x.setAttribute("aria-pressed", String(k === i))); }; moods.append(b); });
+  const line = gh("input", { type: "text", placeholder: "Today in a few words", "aria-label": "Today in a few words", value: page?.note || "" });
+  const shukr = [0, 1, 2].map(n => gh("input", { type: "text", placeholder: "Shukr for… (" + (n + 1) + ")", "aria-label": "Shukr " + (n + 1), value: page?.good[n] || "" }));
+  const wins = [...(page?.wins || [])];
+  const winList = gh("div", { class: "gwins" }), ideas = gh("div", { class: "gideas" });
+  const winIn = gh("input", { type: "text", placeholder: "Add a win…", "aria-label": "Add a win" });
+  const drawWins = () => {
+    winList.replaceChildren(...wins.map((w, i) => gh("div", { class: "gwin" }, gh("span", { text: w }), gh("button", { class: "gx", "aria-label": "Remove " + w, text: "✕", onclick: () => { wins.splice(i, 1); drawWins(); } }))));
+    ideas.replaceChildren(...gWinIdeas(day).filter(x => !wins.includes(x)).map(x => gh("button", { class: "gidea", text: "＋ " + x, onclick: () => { wins.push(x); drawWins(); } })));
+  };
+  drawWins();
+  winIn.onkeydown = e => { if (e.key === "Enter" && winIn.value.trim()) { wins.push(winIn.value.trim().replace(/;/g, ",")); winIn.value = ""; drawWins(); } };
+  const thoughts = gh("textarea", { rows: 4, placeholder: "Write freely, as much or as little as you like", "aria-label": "Thoughts" });
+  thoughts.value = page?.thoughts || "";
+  const more = gh("details", { class: "gmore" }, gh("summary", { text: "More: shukr, wins, thoughts (optional)" }),
+    gh("div", { class: "gsub", text: "🙏 Shukr" }), gh("div", { class: "gform" }, ...shukr),
+    gh("div", { class: "gsub", text: "🏆 Wins today" }), winList, ideas, winIn,
+    gh("div", { class: "gsub", text: "💭 Thoughts" }), thoughts);
+  if (page && (page.good.length || page.wins.length || page.thoughts)) more.open = true;
+  const save = gh("button", { class: "primary", text: page ? "Update tonight's page" : "Save tonight's page" });
   save.onclick = async () => {
     if (!mood) { save.textContent = "Pick a mood first"; return; }
+    if (!line.value.trim()) { save.textContent = "Add a few words first"; line.focus(); return; }
+    if (winIn.value.trim()) { wins.push(winIn.value.trim().replace(/;/g, ",")); winIn.value = ""; }
     save.disabled = true;
-    const row = [day, mood, ...inputs.map(i => i.value.trim()), note.value.trim()];
-    try { await gCall("append_values", { range: "JOURNAL!A1", values: [row] }); GOALS.journal.push({ day, mood, good: row.slice(2, 5).filter(Boolean), note: row[5] }); gRender(); }
-    catch { save.disabled = false; if (typeof banner === "function") banner("err", "Couldn't save the day. Try again."); }
+    const good = shukr.map(i => i.value.trim()), row = [day, mood, ...good, line.value.trim(), wins.join("; "), thoughts.value.trim()];
+    try {
+      await gEnqueue(() => gCall("append_values", { range: "JOURNAL!A1", values: [row] }));
+      GOALS.journal = GOALS.journal.filter(j => j.day !== day).concat({ day, mood, good: good.filter(Boolean), note: row[5], wins: [...wins], thoughts: row[7] });
+      GOALS.diaryTab = "tonight"; gRender();
+    } catch { save.disabled = false; if (typeof banner === "function") banner("err", "Couldn't save tonight's page. Try again."); }
   };
-  card.append(gh("div", { class: "gsub", text: "How was today? Three things you're grateful for." }), moods, gh("div", { class: "gform" }, ...inputs, note), save);
+  card.append(gh("div", { class: "gsub", text: page ? "Saved for tonight " + G_MOODS[page.mood] + ". You can still change it." : "How was today? A mood and a few words are enough." }), moods, gh("div", { class: "gform" }, line), more, save);
   return card;
+}
+function gDiaryAll() {
+  const q = gh("input", { type: "search", placeholder: "🔎 Search your diary", "aria-label": "Search your diary", value: GOALS.diaryQ || "" });
+  const list = gh("div", { class: "gdays" });
+  const fmt = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const draw = () => {
+    const t = q.value.trim().toLowerCase(); GOALS.diaryQ = q.value;
+    const days = GOALS.journal.slice().reverse().filter(j => !t || [j.note, j.thoughts, ...j.good, ...j.wins].join(" ").toLowerCase().includes(t));
+    list.replaceChildren(...(days.length ? days.slice(0, 60).map(j => {
+      const [yy, mm, dd] = j.day.split("-").map(Number), f = gFastToday(new Date(yy, mm - 1, dd));
+      return gh("div", { class: "gday" },
+        gh("div", { class: "gdh" }, gh("b", { text: (G_MOODS[j.mood] || "") + " " + fmt(j.day) }), f ? gh("span", { text: f.f.name.split(" ")[0] + " " + f.day }) : null),
+        j.note ? gh("p", { class: "gdl1", text: j.note }) : null,
+        j.thoughts ? gh("p", { text: j.thoughts }) : null,
+        j.wins.length || j.good.length ? gh("div", { class: "gchips" }, ...j.wins.map(w => gh("span", { text: w })), j.good.length ? gh("span", { class: "s", text: "🙏 " + j.good.join(" · ") }) : null) : null);
+    }) : [gh("div", { class: "gsub", text: t ? "Nothing found for that." : "Your pages will show here, newest first." })]));
+  };
+  q.oninput = draw; draw();
+  return [q, list];
+}
+function gDiaryWins() {
+  const now = gToday(), y = now.getFullYear(), m = now.getMonth(), key = gIso(now).slice(0, 7);
+  const month = GOALS.journal.filter(j => j.day.startsWith(key));
+  const nWins = month.reduce((a, j) => a + j.wins.length, 0);
+  const jm = new Map(GOALS.journal.map(j => [j.day, j]));
+  const grid = gh("div", { class: "gmgrid", role: "img", "aria-label": "Mood for each day this month; a green ring marks a day with a win" });
+  const dim = new Date(y, m + 1, 0).getDate();
+  for (let d = 1; d <= dim; d++) {
+    const k = gIso(new Date(y, m, d)), j = jm.get(k);
+    grid.append(gh("div", { class: (j?.wins.length ? "w" : "") + (k > gIso(now) ? " f" : ""), text: j ? G_MOODS[j.mood] || "·" : String(d) }));
+  }
+  const all = GOALS.journal.slice().reverse().flatMap(j => j.wins.map(w => ({ w, day: j.day }))).slice(0, 30);
+  const mname = now.toLocaleDateString("en-GB", { month: "long" });
+  return [gh("div", { class: "gstat2" }, gh("div", {}, gh("b", { text: String(nWins) }), gh("span", { text: "wins in " + mname })), gh("div", {}, gh("b", { text: String(month.length) }), gh("span", { text: "days written" }))),
+    gh("div", { class: "gsub", text: mname + " · mood each day" }), grid,
+    gh("div", { class: "gsub", text: "🏆 Recent wins" }),
+    ...(all.length ? all.map(x => gh("div", { class: "gwin" }, gh("span", { text: x.w + " · " + new Date(x.day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }))) : [gh("div", { class: "gsub", text: "Wins you add at night show here." })])];
 }
