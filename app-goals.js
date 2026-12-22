@@ -2,7 +2,7 @@
    All data lives in the owner's separate PRIVATE goals sheet, whose id comes from
    GOALS_SHEET in APP_CONFIG. Nothing personal is in this file. If the signed-in
    Google account can't read that sheet (anyone but the owner), the tab never appears. */
-const GOALS = { id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", busy: false };
+const GOALS = { todo: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", busy: false };
 const MAX_ACTIVE = 7;
 
 (function goalsCss() {
@@ -26,6 +26,16 @@ const MAX_ACTIVE = 7;
 .gnow .g3{display:grid;gap:6px}
 .gnow .g3 button{border:0;border-radius:12px;padding:8px 10px;color:#fff;text-align:left;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;background:rgba(0,0,0,.25)}
 .gnow .g3 small{display:block;font-weight:400;opacity:.8;font-size:11.5px}
+.gnow .gtodo{display:grid;gap:6px}
+.gnow .gtodo>button{border:0;border-radius:12px;padding:8px 10px;color:#fff;text-align:left;display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;background:rgba(255,209,102,.16)}
+.gnow .gtodo>button.on{background:rgba(255,255,255,.06);font-weight:400;opacity:.75}
+.gnow .gtodo>button.on .gtt{text-decoration:line-through}
+.gnow .gbx{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #ffd166;display:grid;place-items:center;font-size:13px;color:#111}
+.gnow .gtodo>button.on .gbx{background:#ffd166}
+.gnow .gaddrow{display:flex;gap:6px}
+.gnow .gaddrow input{flex:1;min-width:0;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:7px 10px}
+.gnow .gaddrow input::placeholder{color:rgba(255,255,255,.6)}
+.gnow .gadd{border-radius:10px;border:0;background:#ffd166;color:#111;font-weight:700;padding:7px 14px}
 .gnow .gal{display:grid;gap:5px}
 .gnow .gal button{border:0;background:none;color:#fff;padding:0;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;font-size:13px}
 .gnow .gal .gtl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -129,7 +139,8 @@ const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.
 
 /* ---------- data ---------- */
 function gParse(r) {
-  const [g, h, l, d, j] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td] = r.map(x => x?.payload?.values || []);
+  GOALS.todo = td.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), task: String(v[1] || "").trim(), done: String(v[2] ?? "").trim() === "1" || /^true$/i.test(String(v[2] ?? "")) })).filter(x => x.task);
   GOALS.goals = g.map((v, i) => ({ row: i + 2, id: v[0], emoji: v[1] || "🎯", title: v[2] || "", area: v[3] || "other", list: (v[4] || "Someday").trim(), target: v[5] || "", deadline: v[6] || "", now: v[7] || "", next: v[8] || "", ms: String(v[9] || "").split(";").map(s => s.trim()).filter(Boolean), msDone: +v[10] || 0, why: v[11] || "", habit: v[12] || "" })).filter(x => x.title);
   GOALS.habits = h.map(v => ({ id: v[0], emoji: v[1] || "✅", name: v[2] || v[0], covers: v[3] || "", color: /^#[0-9a-f]{6}$/i.test(v[5] || "") ? v[5] : "#7C5CFF" })).filter(x => x.id);
   /* The log only ever grows: the last row for a day and habit wins (1 = done, 0 = undone). */
@@ -140,7 +151,7 @@ function gParse(r) {
   GOALS.journal = j.map(v => ({ day: gParseDay(v[0]), mood: +v[1] || 0, good: [v[2], v[3], v[4]].filter(Boolean), note: v[5] || "" })).filter(x => x.day);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:F", "TODO!A2:D"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -219,6 +230,7 @@ function gRenderNow() {
   const hc = gh("div", { class: "ghc" });
   GOALS.habits.forEach(h => { const on = gDone(today, h.id); hc.append(gh("button", { class: on ? "on" : "", style: on ? "background:" + h.color : "", title: h.covers, "aria-pressed": on ? "true" : "false", onclick: () => gTick(h.id, !on) }, (on ? "✓ " : "") + h.emoji + " " + h.name.split(/ [&,]/)[0])); });
   box.append(gh("div", { class: "gnl", text: "Habits · " + done + " of " + GOALS.habits.length + " done · tap when finished" }), hc);
+  box.append(gh("div", { class: "gnl", text: "📝 To do today" }), gTodoList(today));
   const active = GOALS.goals.filter(g => g.list === "Active"), dayN = Math.floor(t0 / 864e5);
   const three = active.length <= 3 ? active : [0, 1, 2].map(k => active[(dayN + k) % active.length]);
   const g3 = gh("div", { class: "g3" });
@@ -227,6 +239,31 @@ function gRenderNow() {
   const al = gh("div", { class: "gal" });
   active.forEach(g => { const dots = gh("span", { class: "gdots" }); g.ms.forEach((m, i) => dots.append(gh("i", { class: i < g.msDone ? "on" : "" }))); al.append(gh("button", { onclick: () => gOpen(g.id), title: g.ms[g.msDone] ? "Next flag: " + g.ms[g.msDone] : g.title }, gh("span", { text: g.emoji }), gh("span", { class: "gtl", text: g.title }), dots)); });
   box.append(gh("div", { class: "gnl", text: "🏔️ Major goals · " + active.length }), al);
+}
+/* To-dos: today's, plus older ones not done yet (they carry over), plus what was ticked today. */
+function gTodoList(today) {
+  const list = GOALS.todo.filter(t => (!t.done && (!t.day || t.day <= today)) || (t.day === today)).sort((a, b) => a.done - b.done || (a.day || "").localeCompare(b.day || ""));
+  const box = gh("div", { class: "gtodo" });
+  list.forEach(t => box.append(gh("button", { class: t.done ? "on" : "", "aria-pressed": t.done ? "true" : "false", onclick: () => gTodoTick(t) },
+    gh("span", { class: "gbx", text: t.done ? "✓" : "" }), gh("span", { class: "gtt", text: t.task + (t.day && t.day < today && !t.done ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "") }))));
+  if (!list.length) box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.8", text: "Nothing planned yet." }));
+  const inp = gh("input", { type: "text", placeholder: "Add a to-do for today", "aria-label": "Add a to-do for today", maxlength: 200 });
+  const add = gh("button", { class: "gadd", text: "Add" });
+  const go = async () => {
+    const task = inp.value.trim(); if (!task || GOALS.busy) return;
+    GOALS.busy = true; add.disabled = true;
+    try { await gCall("append_values", { range: "TODO!A1", values: [[today, task, 0, ""]] }); GOALS.todo.push({ row: GOALS.todo.length ? Math.max(...GOALS.todo.map(x => x.row)) + 1 : 2, day: today, task, done: false }); }
+    catch { if (typeof banner === "function") banner("err", "Couldn't save that to-do. Try again."); }
+    finally { GOALS.busy = false; gRender(); }
+  };
+  add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  box.append(gh("div", { class: "gaddrow" }, inp, add));
+  return box;
+}
+async function gTodoTick(t) {
+  if (GOALS.busy) return;
+  t.done = !t.done; gRender();
+  gWrite("TODO!C" + t.row, t.done ? 1 : 0, () => { t.done = !t.done; });
 }
 function gRender() {
   gRenderNow();
