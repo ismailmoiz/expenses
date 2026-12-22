@@ -116,6 +116,8 @@ button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:
 .gchips{display:flex;flex-wrap:wrap;gap:6px}.gchips span{font-size:13px;background:#1f3b2f;border:1px solid #2f6b52;color:#eafff3;border-radius:999px;padding:4px 9px;max-width:100%;overflow-wrap:anywhere}.gchips span.s{background:#3a2a10;border-color:#8a6a20;color:#fff3d6}
 .gstat2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}.gstat2>div{background:var(--sunk);border-radius:14px;padding:12px;text-align:center}.gstat2 b{display:block;font-size:30px}.gstat2 span{font-size:13px;opacity:.85}
 .gmgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 12px}.gmgrid div{aspect-ratio:1;border-radius:9px;background:var(--sunk);display:grid;place-items:center;font-size:16px}.gmgrid div.w{box-shadow:inset 0 0 0 2px #2fbf71}.gmgrid div.f{opacity:.35}
+.gsoon{border-radius:12px;background:rgba(255,255,255,.06);padding:8px 12px}.gsoon summary{font-weight:700;min-height:32px;display:flex;align-items:center;cursor:pointer}.gsoon .gsub{margin-top:6px}
+.gflash{animation:gflash 1.2s ease 2}@keyframes gflash{50%{box-shadow:0 0 0 3px #ffd166}}
 .gmood{display:flex;gap:8px;flex-wrap:wrap}
 .gmood button{font-size:26px;border-radius:14px;padding:4px 10px}
 .gmood button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
@@ -285,6 +287,18 @@ function gMount() {
   let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
   if (typeof showView === "function") showView(v || "today");
   gRender();
+  gJump(); addEventListener("hashchange", gJump);
+}
+/* Links from the My Day widget: #namaaz, #sabak, #hifz open Today on that box, ready for one tap; #diary opens tonight's page. */
+function gJump() {
+  const to = { "#namaaz": ["today", "gNz"], "#sabak": ["today", "gSb"], "#hifz": ["today", "gHz"], "#diary": ["goals", "gDiary"] }[location.hash];
+  if (!to) return;
+  if (to[1] === "gDiary") GOALS.diaryTab = "tonight";
+  if (typeof showView === "function") showView(to[0]);
+  gRender();
+  const go = (n = 0) => { const el = document.getElementById(to[1]); if (!el) return n < 20 && setTimeout(() => go(n + 1), 300);
+    el.scrollIntoView({ block: "center" }); el.classList.add("gflash"); setTimeout(() => el.classList.remove("gflash"), 2400); };
+  go();
 }
 
 /* ---------- rendering ---------- */
@@ -328,12 +342,16 @@ function gRenderNow() {
     hg.append(gh("button", { class: on ? "on" : "", style: "--c:" + h.color, title: h.covers, "aria-pressed": on ? "true" : "false", "aria-label": h.name + (on ? ", done today" : ", not done yet") + ", " + wk + " of 7 this week", onclick: () => gTick(h.id, !on) },
       gh("span", { class: "ghn" }, gh("span", { text: (on ? "✓ " : "") + h.emoji }), gh("b", { text: gShort[h.id] || h.name.split(/ [&,]/)[0] })), gh("span", { class: "gwk" }, pips, gh("small", { text: wk + "/7 wk" })))); });
   /* 5. catch-up (his ask: in the main area, not a footer) and Hifz, one line */
-  const nz = gNamaazBox(today); if (nz) box.append(nz);
-  const hz = gHifzBox(today, true); if (hz) box.append(hz);
+  const nz = gNamaazBox(today); if (nz) { nz.id = "gNz"; box.append(nz); }
+  const hz = gHifzBox(today, true); if (hz) { hz.id = "gHz"; box.append(hz); }
   box.append(gh("div", { class: "gnl", text: "Habits · " + done + " of " + GOALS.habits.length + " today" }), hg);
-  const sb = gSabakBox(); if (sb) box.append(gh("div", { class: "gnl", text: "🎧 Catch-up sabaks" }), sb);
+  const sb = gSabakBox(); if (sb) { sb.id = "gSb"; box.append(gh("div", { class: "gnl", text: "🎧 Catch-up sabaks" }), sb); }
   const gl = GOALS.grocery.filter(x => !x.done).length;
   if (gl) box.append(gh("button", { class: "glink", onclick: () => typeof showView === "function" && showView("add") }, "🛒 Grocery list · " + gl + " to buy ›"));
+  /* Coming days stay quiet at the bottom: today first (his ask, 22 Dec). */
+  const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(t0, 6))).sort((x, y) => x.day.localeCompare(y.day));
+  if (soon.length) box.append(gh("details", { class: "gsoon" }, gh("summary", { text: "📅 Coming days · " + soon.length }),
+    ...soon.map(t => gh("div", { class: "gsub", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }))));
   const wrote = GOALS.journal.some(j => j.day === gIso(gToday()));
   box.append(gh("button", { class: "glink", onclick: () => { GOALS.diaryTab = "tonight"; if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); } }, wrote ? "📔 Diary · tonight's page saved ✓" : "📔 Diary · write tonight's line ›"));
 }
