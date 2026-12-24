@@ -2,7 +2,7 @@
    All data lives in the owner's separate PRIVATE goals sheet, whose id comes from
    GOALS_SHEET in APP_CONFIG. Nothing personal is in this file. If the signed-in
    Google account can't read that sheet (anyone but the owner), the tab never appears. */
-const GOALS = { todo: [], grocery: [], namaaz: [], catchup: [], hifz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", pending: 0 };
+const GOALS = { food: [], todo: [], grocery: [], namaaz: [], catchup: [], hifz: [], id: typeof GOALS_SHEET !== "undefined" ? GOALS_SHEET : "", goals: [], habits: [], log: [], duas: [], journal: [], sel: null, shelf: "Someday", pending: 0 };
 const MAX_ACTIVE = 7;
 /* Writes run one after another, so quick taps on a phone are all saved, in order (none is dropped). */
 let gQ = Promise.resolve();
@@ -65,6 +65,9 @@ function gEnqueue(job) {
 .gnextstep{display:grid;gap:6px}.gsmall{justify-self:start;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;min-height:32px}
 .gthisw .gwkl{display:flex;flex-wrap:wrap;gap:6px}.gthisw .gwkl span{background:rgba(255,255,255,.08);border-radius:999px;padding:6px 10px;font-size:13px}
 .gduaadd{margin-top:10px}
+.gfood .gfchips>button{border-color:rgba(255,255,255,.3);color:inherit}.gfood .gfchips>.on{background:#FFD166;color:#1B1540;border-color:#FFD166}
+.gfood .gaddrow{display:flex;gap:8px}.gfood .gaddrow input{flex:1;min-width:0}.gflist{display:grid;gap:6px}
+.gfrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;align-items:baseline}.gfrow b{font-size:13px;opacity:.85}
 .gtopgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
 .gtopgrid>.gleft{min-width:0}
 .gtopgrid .bals{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}.gtopgrid .bal.b-tot{grid-column:1/-1}
@@ -249,7 +252,9 @@ const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.
 
 /* ---------- data ---------- */
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu, hz, gr] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz, cu, hz, gr, fd] = r.map(x => x?.payload?.values || []);
+  /* Food diary: DATE | MEAL | WHAT | HOW MUCH | NOTE. What he ate, never money and never "waste". */
+  GOALS.food = fd.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), meal: String(v[1] || "").trim(), what: String(v[2] || "").trim(), qty: String(v[3] || "").trim() })).filter(x => x.day && x.what);
   /* Grocery list: ITEM | ADDED | BOUGHT 0/1 | BOUGHT ON | NOTE. A tick here never records an expense; receipts do that. */
   GOALS.grocery = gr.map((v, i) => ({ row: i + 2, item: String(v[0] || "").trim(), added: gParseDay(v[1]), done: String(v[2] ?? "").trim() === "1", on: gParseDay(v[3]) })).filter(x => x.item);
   /* Pending Namaaz: a fixed order (pray top to bottom, one by one). Column D: 1 = prayed. */
@@ -272,7 +277,7 @@ function gParse(r) {
   GOALS.journal = [...jm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:E"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -635,7 +640,7 @@ const gRender = gKept(function gRender0() {
   if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet: " + GOALS.err + ". Trying again every minute." }))); return; }
   /* Goals view (audit 22 Dec): 2 focus goals open, the other active goals as slim rows, to-dos, the week, Duas, Close the day last.
      The 24h dial is gone (Today's sky shows the next time); on phones a 4-week view replaces the year in pixels. */
-  p.append(gThisWeek(), gFocus(), gOthers(), gDiary(), gScore(), gWeeks4(), gPixels(), gShelf(), gDuas(), gWall());
+  p.append(gThisWeek(), gFocus(), gOthers(), gDiary(), gFoodCard(), gScore(), gWeeks4(), gPixels(), gShelf(), gDuas(), gWall());
   gGrocery();
 });
 function gFocus() {
@@ -929,6 +934,54 @@ function gDiary() {
     } catch { save.disabled = false; if (typeof banner === "function") banner("err", "Couldn't save tonight's page. Try again."); }
   };
   card.append(gh("div", { class: "gsub", text: page ? "Saved for tonight " + G_MOODS[page.mood] + ". You can still change it." : "How was today? A mood and a few words are enough." }), moods, gh("div", { class: "gform" }, line), more, save);
+  return card;
+}
+/* Food diary (24 Dec, his ask): what he ate, by meal. Fasting days (Mumineen dates in FASTS) use Sihori / Iftar / Dinner.
+   One-tap ideas come only from what he logged before and his grocery list. It never records an expense. */
+function gFoodCard() {
+  const t0 = gToday(), day = gIso(t0), fast = !!gFastToday(t0);
+  const meals = fast ? ["Sihori", "Iftar", "Dinner", "Snack"] : ["Breakfast", "Lunch", "Dinner", "Snack"];
+  const h = new Date().getHours(), guess = fast ? (h < 9 ? "Sihori" : h < 19 ? "Iftar" : "Dinner") : (h < 11 ? "Breakfast" : h < 17 ? "Lunch" : "Dinner");
+  let meal = GOALS.foodMeal && meals.includes(GOALS.foodMeal) ? GOALS.foodMeal : guess;
+  const card = gh("div", { class: "gcard gfood", id: "gFood" }, gh("h2", { text: "🍽️ Food diary" }),
+    gh("div", { class: "gsub", text: (fast ? "Fasting day · " : "") + "What you ate today. A few words are enough." }));
+  const chips = gh("div", { class: "gchips gfchips" });
+  const what = gh("input", { type: "text", "data-k": "food-what", placeholder: "What did you eat?", "aria-label": "What did you eat", maxlength: 120 });
+  const qty = gh("input", { type: "text", "data-k": "food-qty", placeholder: "How much (optional)", "aria-label": "How much", maxlength: 40 });
+  const add = gh("button", { class: "gadd", text: "Add" });
+  const drawChips = () => chips.replaceChildren(...meals.map(m => gh("button", { class: m === meal ? "on" : "", "aria-pressed": String(m === meal), text: m, onclick: () => { meal = GOALS.foodMeal = m; drawChips(); } })));
+  drawChips();
+  const save = (w, q) => {
+    w = String(w || "").trim(); if (!w) return;
+    const x = { row: 0, day, meal, what: w, qty: String(q || "").trim() };
+    GOALS.food.push(x); gClean(what, qty); what.value = qty.value = ""; gRender();
+    gEnqueue(async () => {
+      const res = await gCall("append_values", { range: "FOOD!A1", values: [[day, x.meal, x.what, x.qty, ""]] });
+      const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
+      if (m) x.row = +m[1];
+    }).catch(() => { GOALS.food.splice(GOALS.food.indexOf(x), 1); gRender(); if (typeof banner === "function") banner("err", "Couldn't save that. Try again."); });
+  };
+  add.onclick = () => save(what.value, qty.value);
+  what.onkeydown = e => { if (e.key === "Enter") add.click(); };
+  /* ideas: what he logs most, then grocery items; nothing typed in the public code */
+  const count = new Map(); GOALS.food.forEach(f => count.set(f.what, (count.get(f.what) || 0) + 1));
+  const ideas = [...[...count.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]), ...GOALS.grocery.map(g => g.item)]
+    .filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 8);
+  const todays = GOALS.food.filter(f => f.day === day);
+  const list = gh("div", { class: "gflist" });
+  meals.concat(todays.map(f => f.meal).filter(m => !meals.includes(m))).filter((v, i, a) => a.indexOf(v) === i).forEach(m => {
+    const items = todays.filter(f => f.meal === m);
+    if (items.length) list.append(gh("div", { class: "gfrow" }, gh("b", { text: m }), gh("span", { dir: "auto", text: items.map(f => f.what + (f.qty ? " (" + f.qty + ")" : "")).join(", ") })));
+  });
+  if (!todays.length) list.append(gh("div", { class: "gsub", text: "Nothing logged yet today." }));
+  card.append(list, chips, gh("div", { class: "gaddrow" }, what, add), qty,
+    ideas.length ? gh("div", { class: "gideas" }, ...ideas.map(w => gh("button", { class: "gidea", dir: "auto", text: "＋ " + w, onclick: () => save(w, "") }))) : null);
+  /* the last 7 days, read-only, newest first */
+  const past = [];
+  for (let k = 1; k <= 7; k++) { const d = gIso(gDayAdd(t0, -k)), f = GOALS.food.filter(x => x.day === d); if (f.length) past.push([d, f]); }
+  if (past.length) card.append(gh("details", { class: "gmore" }, gh("summary", { text: "Last 7 days" }),
+    ...past.map(([d, f]) => gh("div", { class: "gfrow" }, gh("b", { text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) }),
+      gh("span", { dir: "auto", text: f.map(x => x.meal + ": " + x.what).join(" · ") })))));
   return card;
 }
 function gDiaryAll() {
