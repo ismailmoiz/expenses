@@ -429,7 +429,6 @@ const gRenderNow = gKept(function gRenderNow0() {
   /* 5. catch-up (his ask: in the main area, not a footer) and Hifz, one line */
   const nz = gNamaazBox(today); if (nz) { nz.id = "gNz"; box.append(nz); }
   const hz = gHifzBox(today, true); if (hz) { hz.id = "gHz"; box.append(hz); }
-  box.append(gh("div", { class: "gnl", text: "Habits · " + done + " of " + GOALS.habits.length + " today" }), hg);
   const sb = gSabakBox(); if (sb) { sb.id = "gSb"; box.append(gh("div", { class: "gnl", text: "🎧 Catch-up sabaks" }), sb); }
   const gl = GOALS.grocery.filter(x => !x.done).length;
   if (gl) box.append(gh("button", { class: "glink", onclick: () => typeof showView === "function" && showView("add") }, "🛒 Grocery list · " + gl + " to buy ›"));
@@ -437,6 +436,10 @@ const gRenderNow = gKept(function gRenderNow0() {
   const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(t0, 6))).sort((x, y) => x.day.localeCompare(y.day));
   if (soon.length) box.append(gh("details", { class: "gsoon" }, gh("summary", { text: "📅 Coming days · " + soon.length }),
     ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))));
+  /* Daily habits sit low (24 Dec, his ask): they have no goal or timeline yet, so they come after what he acts on. */
+  box.append(gh("div", { class: "gnl", text: "Daily habits · " + done + " of " + GOALS.habits.length + " ticked today" }), hg,
+    gh("details", { class: "gsoon ghcov" }, gh("summary", { text: "What each habit covers" }),
+      ...GOALS.habits.map(h => gh("div", { class: "gsub", dir: "auto", text: h.emoji + " " + h.name + (h.covers ? ": " + h.covers : "") }))));
   const wrote = GOALS.journal.some(j => j.day === gIso(gToday()));
   box.append(gh("button", { class: "glink", onclick: () => { GOALS.diaryTab = "tonight"; if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); } }, wrote ? "📔 Diary · tonight's page saved ✓" : "📔 Diary · write tonight's line ›"));
 });
