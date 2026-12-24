@@ -217,7 +217,7 @@ function calDay() {
   if (tt) out.push(gh("div", { class: "csky" }, gh("div", {}, gh("small", { text: "🌙 Sihori ends" }), gh("b", { text: gHM(tt.sehri) })), gh("span", { style: "font-size:26px", text: "☀️" }), gh("div", { style: "text-align:right" }, gh("small", { text: "Maghrib 🌇" }), gh("b", { text: gHM(tt.maghrib) }))));
   const past = gIso(d) < gIso(gToday());
   out.push(gh("div", { class: "clab", text: "Any time" }), any.length ? gh("div", { class: "clist" }, ...any.map(x => calEv(x))) : gh("div", { class: "cnone", text: past ? "Nothing was planned." : "Nothing planned." }));
-  if (!past) { const row = gTodoAdd(gIso(d)), inp = row.querySelector("input"), w = gIso(d) === gIso(gToday()) ? "Add a to-do for today" : "Add a to-do for " + calFmt(d, { weekday: "short", day: "numeric", month: "short" }); inp.placeholder = w; inp.setAttribute("aria-label", w); inp.id = "calAdd"; out.push(row); }
+  if (!past) { const row = gTodoAdd(gIso(d), "cal"), inp = row.querySelector("input.gaddtxt"), w = gIso(d) === gIso(gToday()) ? "Add a to-do for today" : "Add a to-do for " + calFmt(d, { weekday: "short", day: "numeric", month: "short" }); inp.placeholder = w; inp.setAttribute("aria-label", w); inp.id = "calAdd"; out.push(row); }
   const tl = calTimeline(d, timed);
   if (tl) out.push(gh("div", { class: "clab", text: "By the clock" }), tl);
   return out;

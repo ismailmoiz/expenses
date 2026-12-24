@@ -332,6 +332,9 @@ try {
 
 function banner(kind, msg, action) {
   const b = $("#banner");
+  /* The minute refresh calls banner() with nothing: it clears sync messages but leaves an Undo or a goals message up (#7). */
+  if (!arguments.length && +(b.dataset.keepUntil || 0) > Date.now()) return;
+  b.dataset.keepUntil = "";
   b.textContent = "";
   if (!msg) return;
   const box = el("div", {
@@ -457,6 +460,12 @@ function inMonth(y, m) {
 
 function spendInMonth(y, m) {
   return inMonth(y, m).filter((r => !isContrib(r) && !isTransfer(r)));
+}
+
+/* Payouts still to arrive from month k to PAY_LAST: a month whose payout is marked done in DUE (APP_CONFIG) is already in the balance (#19, audit 24 Dec). */
+function payoutsToCome(k) {
+  const done = m => typeof DUE !== "undefined" && DUE.some(d => d.amt < 0 && (d.done || []).includes(m));
+  let n = 0; for (let m = k; m <= PAY_LAST; m++) if (!done(m)) n++; return n;
 }
 
 function renderAll() {
@@ -743,7 +752,7 @@ function renderRunway() {
   const home = spend.filter(isHome).reduce(((s, r) => s + r.amt), 0) / RATE;
   const living = spend.filter((r => !isHome(r))).reduce(((s, r) => s + r.amt), 0) / RATE;
   const out = living + home, left = PAYOUT - out;
-  const left_n = Math.max(0, PAY_LAST - nowKey), toCome = left_n * PAYOUT;
+  const left_n = payoutsToCome(nowKey), toCome = left_n * PAYOUT;
   const days = Math.max(0, Math.ceil((DECIDE - now) / 864e5));
   const safeHome = Math.max(0, PAYOUT - Math.max(living, CORE) - CUSHION);
   const max = Math.max(PAYOUT, out + giving) * 1.04, pct = v => (v / max * 100).toFixed(2) + "%";
@@ -842,7 +851,7 @@ function renderHero() {
   }, el("span", {}, "Spent ", el("b", {
     text: eur(out)
   }), " of " + eur(PAYOUT)), el("span", {}, el("b", {
-    text: String(Math.max(0, PAY_LAST - mkey(now.getFullYear(), now.getMonth())))
+    text: String(payoutsToCome(mkey(now.getFullYear(), now.getMonth())))
   }), " payouts left"), el("span", {}, el("b", {
     text: String(Math.max(0, Math.ceil((DECIDE - now) / 864e5)))
   }), " days to exit date")));

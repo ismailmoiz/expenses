@@ -153,7 +153,7 @@
         if (started) { gate.hidden = true; const w = waiters; waiters = []; w.forEach(x => x.res(token)); return; }  // pass renewed: waiting saves carry on
         await start();
       }
-      catch (e) { if (started) { const w = waiters; waiters = []; w.forEach(x => x.rej(e)); } say(e?.code === "forbidden" ? "This Google account can't open the expense sheets." : "Sign-in didn't finish: " + (e?.message || e?.error || e?.type || "unknown error")); }
+      catch (e) { /* #6: waiting saves stay queued until a sign-in works (before, one closed pop-up threw them all away) */ if (started && waiters.length) { say("Sign-in didn't finish. " + waiters.length + " change" + (waiters.length === 1 ? " is" : "s are") + " waiting and will save when you sign in."); return; } say(e?.code === "forbidden" ? "This Google account can't open the expense sheets." : "Sign-in didn't finish: " + (e?.message || e?.error || e?.type || "unknown error")); }
     };
   });
 })();

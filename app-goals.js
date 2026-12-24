@@ -7,15 +7,17 @@ const MAX_ACTIVE = 7;
 /* Writes run one after another, so quick taps on a phone are all saved, in order (none is dropped). */
 let gQ = Promise.resolve();
 /* Redraws rebuild the cards, so text typed into a box (data-k) and not yet saved is carried over, with its focus. */
+/* Typed text whose box is off screen for now (another Diary tab, a closed card) waits here (#8, audit 24 Dec). */
+const gStash = new Map();
 function gKeep() {
-  const out = new Map(), a = document.activeElement;
+  const out = new Map(gStash), a = document.activeElement; gStash.clear();
   document.querySelectorAll("[data-k]").forEach(e => { if (e.dataset.dirty === "1") out.set(e.dataset.k, { v: e.value, f: e === a, s: e === a ? e.selectionStart : null }); });
   return out;
 }
 function gRestore(kept) {
   kept.forEach((x, k) => {
     const e = document.querySelector('[data-k="' + k + '"]');
-    if (!e) return;
+    if (!e) { gStash.set(k, { ...x, f: false }); return; }
     if (e.value !== x.v) e.value = x.v;
     e.dataset.dirty = "1";
     const d = e.closest("details"); if (d && x.v) d.open = true;
@@ -23,7 +25,9 @@ function gRestore(kept) {
   });
 }
 const gKept = fn => (...a) => { const k = gKeep(); const r = fn(...a); gRestore(k); return r; };
-const gClean = (...els) => els.forEach(e => e && (e.dataset.dirty = ""));
+const gClean = (...els) => els.forEach(e => { if (!e) return; e.dataset.dirty = ""; gStash.delete(e.dataset.k); });
+/* Goals' own messages stay up through the minute refresh (#7). */
+const gBanner = (k, m, a) => { if (typeof banner !== "function") return; banner(k, m, a); const b = document.getElementById("banner"); if (b && m) b.dataset.keepUntil = String(Date.now() + 120000); };
 /* A background reload waits while he is typing or a sheet is open. */
 const gTyping = () => { const a = document.activeElement; return !!document.querySelector(".gsheet") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest("main, #gNow, .gsheet")); };
 function gReload() {
@@ -476,19 +480,20 @@ function gTodoList(today, noAdd) {
   if (!noAdd) box.append(gTodoAdd(today));
   return box;
 }
-function gTodoAdd(today) {
-  /* Today / Tomorrow / Pick date, so a later to-do can be added right here. */
-  const tmr = gIso(gDayAdd(gToday(), 1));
+function gTodoAdd(today, key) {
+  /* Today / Tomorrow / Pick date, so a later to-do can be added right here. On a later Calendar day the chips are that day and the day after (#3). */
+  const real = gIso(gToday()), realTmr = gIso(gDayAdd(gToday(), 1)), isNow = today === real;
+  const tmr = gIso(gDayAdd(new Date(today + "T12:00"), 1));
   let day = GOALS.addDay && GOALS.addDay >= today ? GOALS.addDay : today;
-  const nice = d => d === today ? "today" : d === tmr ? "tomorrow" : new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  const inp = gh("input", { type: "text", "data-k": "todo-add", placeholder: "Add a to-do for " + nice(day), "aria-label": "Add a to-do", maxlength: 200 });
+  const nice = d => d === real ? "today" : d === realTmr ? "tomorrow" : new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const inp = gh("input", { type: "text", "data-k": key ? "todo-add-" + key : "todo-add", class: "gaddtxt", placeholder: "Add a to-do for " + nice(day), "aria-label": "Add a to-do", maxlength: 200 });
   const add = gh("button", { class: "gadd", text: "Add" });
   const pick = gh("input", { type: "date", class: "gpick", "aria-label": "Pick a date", min: today, value: day !== today && day !== tmr ? day : "" });
   const chips = gh("div", { class: "gchips" });
   const set = d => { day = d; GOALS.addDay = d === today ? "" : d; inp.placeholder = "Add a to-do for " + nice(d); draw(); };
   const draw = () => chips.replaceChildren(
-    gh("button", { class: day === today ? "on" : "", "aria-pressed": String(day === today), text: "Today", onclick: () => set(today) }),
-    gh("button", { class: day === tmr ? "on" : "", "aria-pressed": String(day === tmr), text: "Tomorrow", onclick: () => set(tmr) }),
+    gh("button", { class: day === today ? "on" : "", "aria-pressed": String(day === today), text: isNow ? "Today" : new Date(today + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }), onclick: () => set(today) }),
+    gh("button", { class: day === tmr ? "on" : "", "aria-pressed": String(day === tmr), text: isNow ? "Tomorrow" : "Day after", onclick: () => set(tmr) }),
     gh("label", { class: "gpickl" + (day !== today && day !== tmr ? " on" : "") }, gh("span", { text: day !== today && day !== tmr ? "📅 " + nice(day) : "📅 Pick date" }), pick));
   pick.onchange = () => { if (pick.value && pick.value >= today) set(pick.value); };
   draw();
@@ -503,7 +508,7 @@ function gTodoAdd(today) {
       else { const r = await gCall("get_values", { range: "TODO!A2:B" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][1] || "").trim() === task) { t.row = i + 2; break; } }
       if (!t.row) throw new Error("row not found");
       if (t.done) await gCall("update_values", { range: "TODO!C" + t.row, values: [[1]] });
-    }).catch(() => { if (!t.row) GOALS.todo.splice(GOALS.todo.indexOf(t), 1); if (typeof banner === "function") banner("err", "Couldn't save that to-do. Try again."); }).finally(gRender);
+    }).catch(() => { if (!t.row) GOALS.todo.splice(GOALS.todo.indexOf(t), 1); if (typeof banner === "function") gBanner("err", "Couldn't save that to-do. Try again."); }).finally(gRender);
   };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
   return gh("div", { class: "gaddwrap" }, chips, gh("div", { class: "gaddrow" }, inp, add));
@@ -526,7 +531,7 @@ function gTodoSheet(t) {
     const old = { day: t.day, task: t.task };
     t.day = day; t.task = task; wrap.remove(); gRender();
     try { await write("TODO!A" + t.row + ":B" + t.row, [[day, task]]); }
-    catch { t.day = old.day; t.task = old.task; gRender(); if (typeof banner === "function") banner("err", "Couldn't change that to-do. Try again."); }
+    catch { t.day = old.day; t.task = old.task; gRender(); if (typeof banner === "function") gBanner("err", "Couldn't change that to-do. Try again."); }
   };
   const cancel = async () => {
     if (!needRow()) return;
@@ -534,12 +539,12 @@ function gTodoSheet(t) {
     GOALS.todo.splice(i, 1); wrap.remove(); gRender();
     try {
       await write("TODO!C" + t.row + ":D" + t.row, [[1, note]]);
-      if (typeof banner === "function") banner("", "To-do cancelled: " + t.task, { label: "Undo", fn: async () => {
-        banner("", "");
+      if (typeof banner === "function") gBanner("", "To-do cancelled: " + t.task, { label: "Undo", fn: async () => {
+        gBanner("", "");
         try { await write("TODO!C" + t.row + ":D" + t.row, [[t.done ? 1 : 0, oldNote]]); GOALS.todo.splice(Math.min(i, GOALS.todo.length), 0, t); gRender(); }
-        catch { banner("err", "Couldn't undo that. Try again."); }
+        catch { gBanner("err", "Couldn't undo that. Try again."); }
       } });
-    } catch { GOALS.todo.splice(i, 0, t); gRender(); if (typeof banner === "function") banner("err", "Couldn't cancel that to-do. Try again."); }
+    } catch { GOALS.todo.splice(i, 0, t); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't cancel that to-do. Try again."); }
   };
   const wrap = gh("div", { class: "gsheet", role: "dialog", "aria-modal": "true", "aria-label": "Change this to-do", onclick: e => { if (e.target === wrap) close(); } },
     gh("div", { class: "gsheetp" },
@@ -547,7 +552,7 @@ function gTodoSheet(t) {
       txt, gh("label", { class: "gsub" }, "Date ", date),
       gh("div", { class: "gsheetb" },
         gh("button", { class: "primary", text: "Save", onclick: () => save() }),
-        gh("button", { text: "Move to tomorrow", onclick: () => save(tmr, t.task) })),
+        gh("button", { text: "Move to tomorrow", onclick: () => save(tmr, txt.value) })),
       gh("button", { class: "gcancel", text: "Cancel this to-do", onclick: cancel }),
       gh("div", { class: "gsub", text: "Cancelled to-dos stay in your sheet, marked \"cancelled\" in NOTE. Undo comes up right after." }), msg));
   document.body.append(wrap); txt.focus({ preventScroll: true });
@@ -626,7 +631,7 @@ function gHifzSet(x, on, today) {
   const was = { done: x.done, on: x.on };
   x.done = on; x.on = on ? today : ""; gRender();
   gEnqueue(() => gCall("update_values", { range: "HIFZ!F" + x.row + ":G" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
-    .then(() => { if (!GOALS.pending) return gLoad().catch(() => {}); }).catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
+    .then(() => { if (!GOALS.pending) return gLoad().catch(() => {}); }).catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") gBanner("err", "Couldn't save that to your goals sheet. Try again."); })
     .finally(gRender);
 }
 function gNamaazSet(x, on, today) {
@@ -636,7 +641,7 @@ function gNamaazSet(x, on, today) {
   gEnqueue(() => gCall("update_values", { range: "NAMAAZ!D" + x.row + ":E" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
     .then(() => { GOALS.nzMsg = { ok: true, text: on ? "✓ " + name + " saved as prayed." : "↶ " + name + " is open again." }; })
     .catch(() => { x.done = was.done; x.on = was.on; GOALS.nzMsg = { ok: false, text: "Not saved: " + name + ". Check your connection or sign in, then tap again." };
-      if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
+      if (typeof banner === "function") gBanner("err", "Couldn't save that to your goals sheet. Try again."); })
     .finally(() => { GOALS.nzBusy = false; gRender(); });
 }
 async function gTodoTick(t) {
@@ -691,7 +696,7 @@ function gThisWeek() {
   const parts = [["✅", "Habits " + Math.round(100 * ticks / (H * days)) + "%"]];
   if (GOALS.namaaz.length) parts.push(["🕌", "Catch-up Namaaz " + nz + " prayed"]);
   if (GOALS.hifz.length) parts.push(["📖", "Hifz " + hz + " surah" + (hz === 1 ? "" : "s")]);
-  try { if (typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(), f = foodSpent(n.getFullYear(), n.getMonth() + 1);
+  try { if (typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(), f = foodSpent(n.getFullYear(), n.getMonth()) /* months count 0-11 here, like app-main (#1) */;
     if (isFinite(f)) parts.push(["🍽️", "Food this month €" + Math.round(f) + " of €" + Math.round(foodTarget())]); } } catch {}
   parts.push(["📔", "Diary " + nights + " night" + (nights === 1 ? "" : "s")]);
   return gh("div", { class: "gcard gthisw" }, gh("h2", { text: "🗓️ This week" }), gh("div", { class: "gsub", text: "Monday to today" }),
@@ -721,7 +726,7 @@ const gGrocery = gKept(function gGrocery0() {
       if (m) x.row = +m[1]; else { const r = await gCall("get_values", { range: "GROCERY!A2:A" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0] || "").trim() === item) { x.row = i + 2; break; } }
       if (!x.row) throw new Error("row not found");
       if (x.done) await gCall("update_values", { range: "GROCERY!C" + x.row + ":D" + x.row, values: [[1, today]] });
-    }).catch(() => { if (!x.row) GOALS.grocery.splice(GOALS.grocery.indexOf(x), 1); if (typeof banner === "function") banner("err", "Couldn't save that item. Try again."); }).finally(gGrocery); };
+    }).catch(() => { if (!x.row) GOALS.grocery.splice(GOALS.grocery.indexOf(x), 1); if (typeof banner === "function") gBanner("err", "Couldn't save that item. Try again."); }).finally(gGrocery); };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
   box.append(gh("div", { class: "gnl", text: "🛒 Grocery list · " + GOALS.grocery.filter(x => !x.done).length + " to buy" }), ul, gh("div", { class: "gaddrow" }, inp, add),
     gh("div", { class: "gsub", style: "color:#fff;opacity:.75", text: "Ticking an item only marks it bought. The expense comes from your receipt." }));
@@ -731,7 +736,7 @@ function gGroTick(x, today) {
   if (!x.row) return;
   const v = x.done;
   gEnqueue(() => gCall("update_values", { range: "GROCERY!C" + x.row + ":D" + x.row, values: [[v ? 1 : 0, v ? today : ""]] }))
-    .catch(() => { x.done = !v; x.on = x.done ? today : ""; if (typeof banner === "function") banner("err", "Couldn't save that. Try again."); }).finally(gGrocery);
+    .catch(() => { x.done = !v; x.on = x.done ? today : ""; if (typeof banner === "function") gBanner("err", "Couldn't save that. Try again."); }).finally(gGrocery);
 }
 
 function gTimes(day) {
@@ -755,7 +760,7 @@ async function gTick(id, on) {
   GOALS.log.set(day + "|" + id, on);
   gRender();
   return gEnqueue(() => gCall("append_values", { range: "'HABIT LOG'!A1", values: [[day, id, on ? 1 : 0]] }))
-    .catch(() => { GOALS.log.set(day + "|" + id, !on); gRender(); if (typeof banner === "function") banner("err", "Couldn't save that tick to your goals sheet. Try again."); });
+    .catch(() => { GOALS.log.set(day + "|" + id, !on); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that tick to your goals sheet. Try again."); });
 }
 
 function gScore() {
@@ -788,7 +793,7 @@ function gNextStep(g) {
       if (v === old) return show();
       g.next = v; gRender();
       try { await gEnqueue(() => gCall("update_values", { range: "GOALS!I" + g.row, values: [[v]] })); }
-      catch { g.next = old; gRender(); if (typeof banner === "function") banner("err", "Couldn't save the next step. Try again."); }
+      catch { g.next = old; gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save the next step. Try again."); }
     };
     inp.onkeydown = e => { if (e.key === "Enter") ok.click(); };
     box.replaceChildren(gh("div", { class: "gaddrow" }, inp, ok), no); inp.focus({ preventScroll: true });
@@ -811,14 +816,14 @@ function gDetail(g) {
 }
 async function gWrite(range, value, undo) {
   return gEnqueue(() => gCall("update_values", { range, values: [[value]] }))
-    .catch(() => { undo(); if (typeof banner === "function") banner("err", "Couldn't save to your goals sheet. Try again."); })
+    .catch(() => { undo(); if (typeof banner === "function") gBanner("err", "Couldn't save to your goals sheet. Try again."); })
     .finally(gRender);
 }
 function gSetMs(g, n) { if (g.id === "g03" && GOALS.hifz.length) return; gSetMs2(g, n); }
 function gSetMs2(g, n) { const old = g.msDone; g.msDone = n; gRender(); gWrite("GOALS!K" + g.row, n, () => { g.msDone = old; }); }
 function gSetList(g, list) {
   if (list === "Active" && GOALS.goals.filter(x => x.list === "Active").length >= MAX_ACTIVE) {
-    if (typeof banner === "function") banner("warn", "You already have " + MAX_ACTIVE + " active goals. Move one to Someday or mark it achieved first.");
+    if (typeof banner === "function") gBanner("warn", "You already have " + MAX_ACTIVE + " active goals. Move one to Someday or mark it achieved first.");
     return;
   }
   const old = g.list; g.list = list; if (list !== "Active" && GOALS.sel === g.id && list === "Done") GOALS.sel = null;
@@ -864,7 +869,7 @@ function gShelf() {
 function gDuas() {
   const grid = gh("div", { class: "gduas" });
   GOALS.duas.filter(d => d.status !== "Fulfilled").forEach(d => grid.append(gh("div", { class: "gdua" }, gh("span", { class: "gde", text: d.emoji }), gh("b", { text: d.title }), d.words ? gh("small", { text: d.words }) : null,
-    gh("button", { text: "Fulfilled · Alhamdulillah", onclick: () => { if (!d.row) return; const old = d.status; d.status = "Fulfilled"; gRender(); gWrite("DUAS!D" + d.row, "Fulfilled", () => { d.status = old; }); } }))));
+    gh("button", { text: "Fulfilled · Alhamdulillah", onclick: () => { if (!d.row) { gBanner("warn", "Still saving that Dua. Try again in a moment."); return; } const old = d.status; d.status = "Fulfilled"; gRender(); gWrite("DUAS!D" + d.row, "Fulfilled", () => { d.status = old; }); } }))));
   const dua = gh("input", { type: "text", "data-k": "dua-add", placeholder: "＋ Add a Dua", "aria-label": "Add a Dua", maxlength: 160 });
   const words = gh("input", { type: "text", "data-k": "dua-words", placeholder: "Your words (optional)", "aria-label": "Your words for this Dua", maxlength: 300 });
   const add = gh("button", { class: "gadd", text: "Add" });
@@ -876,7 +881,9 @@ function gDuas() {
       const res = await gCall("append_values", { range: "DUAS!A1", values: [[d.emoji, d.title, d.words, "Dua"]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
       if (m) d.row = +m[1];
-    }).catch(() => { GOALS.duas.splice(GOALS.duas.indexOf(d), 1); gRender(); if (typeof banner === "function") banner("err", "Couldn't save that Dua. Try again."); });
+      else { const r = await gCall("get_values", { range: "DUAS!A2:B" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][1] || "").trim() === d.title) { d.row = i + 2; break; } }
+      if (!d.row) throw new Error("row not found");
+    }).catch(() => { GOALS.duas.splice(GOALS.duas.indexOf(d), 1); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that Dua. Try again."); });
   };
   dua.onkeydown = e => { if (e.key === "Enter") add.click(); };
   return gh("div", { class: "gcard" }, gh("h2", { text: "🤲 My Duas" }), gh("div", { class: "gsub", text: "Held in Dua, with no deadline and no score." }), grid,
@@ -905,7 +912,7 @@ function gDiary() {
   const tab = GOALS.diaryTab || "tonight", day = gIso(gToday()), page = GOALS.journal.find(j => j.day === day);
   const card = gh("div", { class: "gcard gdiary", id: "gDiary" }, gh("h2", { text: "📔 Diary" }));
   const seg = gh("div", { class: "gseg", role: "tablist" });
-  [["tonight", "Tonight"], ["all", "All days"], ["wins", "Wins"]].forEach(([k, t]) => seg.append(gh("button", { role: "tab", "aria-selected": String(k === tab), class: k === tab ? "on" : "", text: t, onclick: () => { GOALS.diaryTab = k; card.replaceWith(gDiary()); } })));
+  [["tonight", "Tonight"], ["all", "All days"], ["wins", "Wins"]].forEach(([k, t]) => seg.append(gh("button", { role: "tab", "aria-selected": String(k === tab), class: k === tab ? "on" : "", text: t, onclick: () => { GOALS.diaryTab = k; const kept = gKeep(); card.replaceWith(gDiary()); gRestore(kept); } })));
   card.append(seg);
   if (tab === "all") return card.append(...gDiaryAll()), card;
   if (tab === "wins") return card.append(...gDiaryWins()), card;
@@ -944,7 +951,7 @@ function gDiary() {
       await gEnqueue(() => gCall("append_values", { range: "JOURNAL!A1", values: [row] }));
       GOALS.journal = GOALS.journal.filter(j => j.day !== day).concat({ day, mood, good: good.filter(Boolean), note: row[5], wins: [...wins], thoughts: row[7] });
       GOALS.dDraft = null; gClean(line, winIn, thoughts, ...shukr); GOALS.diaryTab = "tonight"; gRender();
-    } catch { save.disabled = false; if (typeof banner === "function") banner("err", "Couldn't save tonight's page. Try again."); }
+    } catch { save.disabled = false; if (typeof banner === "function") gBanner("err", "Couldn't save tonight's page. Try again."); }
   };
   card.append(gh("div", { class: "gsub", text: page ? "Saved for tonight " + G_MOODS[page.mood] + ". You can still change it." : "How was today? A mood and a few words are enough." }), moods, gh("div", { class: "gform" }, line), more, save);
   return card;
@@ -972,7 +979,7 @@ function gFoodCard() {
       const res = await gCall("append_values", { range: "FOOD!A1", values: [[day, x.meal, x.what, x.qty, ""]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
       if (m) x.row = +m[1];
-    }).catch(() => { GOALS.food.splice(GOALS.food.indexOf(x), 1); gRender(); if (typeof banner === "function") banner("err", "Couldn't save that. Try again."); });
+    }).catch(() => { GOALS.food.splice(GOALS.food.indexOf(x), 1); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that. Try again."); });
   };
   add.onclick = () => save(what.value, qty.value);
   what.onkeydown = e => { if (e.key === "Enter") add.click(); };
@@ -1002,7 +1009,7 @@ function gFoodCard() {
 function gMuhasaba() {
   const card = gh("div", { class: "gcard gmu", id: "gMu" });
   if (!GOALS.muOpen) {
-    card.append(gh("button", { class: "gmulock", "aria-expanded": "false", onclick: () => { GOALS.muOpen = true; card.replaceWith(gMuhasaba()); } }, gh("span", { text: "🤍 Muhasaba · private" }), gh("span", { text: "Open ›" })));
+    card.append(gh("button", { class: "gmulock", "aria-expanded": "false", onclick: () => { GOALS.muOpen = true; const kept = gKeep(); card.replaceWith(gMuhasaba()); gRestore(kept); } }, gh("span", { text: "🤍 Muhasaba · private" }), gh("span", { text: "Open ›" })));
     return card;
   }
   const day = gIso(gToday()), page = GOALS.mu.find(m => m.day === day);
@@ -1027,10 +1034,10 @@ function gMuhasaba() {
       await gEnqueue(() => gCall("append_values", { range: "MUHASABA!A1", values: [row] }));
       GOALS.mu = GOALS.mu.filter(m => m.day !== day).concat({ day, how, tawba, next: row[3], det: row[4] });
       GOALS.muDraft = null; gClean(next, det); gRender();
-    } catch { save.disabled = false; if (typeof banner === "function") banner("err", "Couldn't save. Try again."); }
+    } catch { save.disabled = false; if (typeof banner === "function") gBanner("err", "Couldn't save. Try again."); }
   };
   const past = GOALS.mu.filter(m => m.day < day).slice(-14).reverse();
-  card.append(gh("div", { class: "gmuhead" }, gh("h2", { text: "🤍 Tonight's muhasaba" }), gh("button", { class: "gsmall", text: "Close", onclick: () => { GOALS.muOpen = false; card.replaceWith(gMuhasaba()); } })),
+  card.append(gh("div", { class: "gmuhead" }, gh("h2", { text: "🤍 Tonight's muhasaba" }), gh("button", { class: "gsmall", text: "Close", onclick: () => { GOALS.muOpen = false; const kept = gKeep(); card.replaceWith(gMuhasaba()); gRestore(kept); } })),
     gh("div", { class: "gsub", text: page ? "Saved for tonight. You can still change it." : "Just between you and Allah. One tap is enough." }),
     gh("div", { class: "gsub", text: "How was today?" }), opts, tw, next, more, save,
     past.length ? gh("details", { class: "gmore" }, gh("summary", { text: "Past nights" }),
