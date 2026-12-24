@@ -285,8 +285,8 @@ function gMount() {
   }
   try { if (localStorage.getItem("tab") === "myday") showTab("myday"); } catch {}
   if (typeof calMount === "function") calMount();
-  let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
-  if (typeof showView === "function") showView(v || "today");
+  /* The app opens on Today (his ask, 24 Dec), unless he already tapped a button while it was loading. */
+  if (typeof showView === "function") showView(window.viewPicked ? document.body.dataset.view : "today");
   gRender();
   gJump(); addEventListener("hashchange", gJump);
 }

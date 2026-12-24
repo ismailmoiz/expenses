@@ -3564,7 +3564,7 @@ body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,640px);justify-
 :root[data-look="light"] .dock{background:#fff}`;
   document.head.append(css);
   const dock = el("nav", { class: "dock", "aria-label": "Views" });
-  VIEWS.forEach((([v, ic, name]) => { const b = el("button", { "data-go": v, "aria-current": "false" }, el("b", { text: ic }), el("span", { text: name })); b.onclick = () => showView(v); dock.append(b); }));
+  VIEWS.forEach((([v, ic, name]) => { const b = el("button", { "data-go": v, "aria-current": "false" }, el("b", { text: ic }), el("span", { text: name })); b.onclick = () => { window.viewPicked = true; showView(v); }; dock.append(b); }));
   const main = document.querySelector("main.wrap");
   if (main) main.prepend(dock); else document.body.append(dock);
   let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
