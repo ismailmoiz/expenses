@@ -732,6 +732,7 @@ const eur = v => "€" + fmt(v);
 
 function renderRunway() {
   const box = $("#runway");
+  if ($("#runwayTitle")) $("#runwayTitle").textContent = (typeof WHO !== "undefined" && WHO.runwayTitle) || "Runway";
   if (!box) return;
   box.textContent = "";
   const key = mkey(selYear, selMon), nowKey = mkey(now.getFullYear(), now.getMonth());
@@ -762,7 +763,7 @@ function renderRunway() {
     style: `left:${pct(PAYOUT)}`,
     title: "Monthly payout " + eur(PAYOUT)
   }));
-  const status = !inMonths ? [ "", "Outside the blocked-account months (" + monLabel(PAY_FIRST) + " – " + monLabel(PAY_LAST) + ")" ] : left >= CUSHION ? [ "good", "✓ " + eur(left) + " left from this month's €" + fmt(PAYOUT) ] : left >= 0 ? [ "warn", "⚠ Only " + eur(left) + " left this month" ] : [ "bad", "✕ " + eur(-left) + " more than this month's " + eur(PAYOUT) ];
+  const status = !inMonths ? [ "", "Outside the payout months (" + monLabel(PAY_FIRST) + " – " + monLabel(PAY_LAST) + ")" ] : left >= CUSHION ? [ "good", "✓ " + eur(left) + " left from this month's €" + fmt(PAYOUT) ] : left >= 0 ? [ "warn", "⚠ Only " + eur(left) + " left this month" ] : [ "bad", "✕ " + eur(-left) + " more than this month's " + eur(PAYOUT) ];
   box.append(el("div", {
     class: "rhead"
   }, el("div", {}, el("div", {
@@ -1262,11 +1263,13 @@ function renderParents() {
 
 const TRIP_TARGET = 8, WEEK_CAP = 50;
 
-const STORES = [ "ALDI", "LIDL", "ERDEMLI", "KAUFLAND", "NETTO", "PENNY", "REWE", "NURI", "EDEKA", "DM", "ROSSMANN", "IKEA", "ACTION", "TEDI", "WOOLWORTHS" ];
+/* Shop names live in APP_CONFIG (STORE_NAMES, GROCERY_STORES), not in this public file. */
+const storeNames = () => (typeof STORE_NAMES !== "undefined" && Array.isArray(STORE_NAMES) ? STORE_NAMES : []);
+const groceryRe = () => new RegExp([...(typeof GROCERY_STORES !== "undefined" && Array.isArray(GROCERY_STORES) ? GROCERY_STORES : []), "GROCERY", "SUPERMARKT", "MILK", "EGG", "BANANA", "YOG", "WATER", "VEG", "FRUIT", "MEAT", "CHICKEN"].join("|"));
 
 function storeOf(r) {
   const d = up(r.desc);
-  const hits = STORES.filter((s => d.includes(s)));
+  const hits = storeNames().filter((s => d.includes(s)));
   if (hits.length) return hits.map((s => s === "NURI" ? "Nuri Markt" : s.charAt(0) + s.slice(1).toLowerCase())).join(" + ");
   return r.cat === "FOOD-SUPERMARKET" ? "Other shops" : "Eating out";
 }
@@ -1391,7 +1394,6 @@ const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
 
 const QUICK_CATS = [ [ /DONER|DÖNER|LUNCH|DINNER|PIZZA|BURGER|KEBAB|CAFE|COFFEE|RESTAURANT|SHAWARMA|BREAKFAST/, "FOOD-LUNCH" ], [ /TICKET|BUS|TRAIN|\bDB\b|UBER|TAXI|BOLT|FLIXBUS/, "TRANSPORT" ], [ /PHARMACY|APOTHEKE|DOCTOR|ARZT|MEDIC/, "MEDICAL" ], [ /INDIA WELFARE|WELFARE|FEES|SCHOOL/, "RENT" ], [ /SADAQA|SALAAM|NIYAZ|FMB|WAJEBAAT|MUWASAAT|NAZARAL/, "GIVING" ], [ /MOBILE|RECHARGE|SIM/, "PERSONAL" ], [ /CHATGPT|CLAUDE|GEMINI|NETFLIX|SPOTIFY/, "UTILITIES" ], [ /IKEA|ACTION|TEDI|WOOLWORTHS|DM\b|ROSSMANN/, "UTILITIES" ] ];
 
-const GROCERY_RE = /ALDI|LIDL|ERDEMLI|KAUFLAND|NETTO|PENNY|REWE|NURI|EDEKA|GROCERY|MILK|EGG|BANANA|YOG|WATER|VEG|FRUIT|MEAT|CHICKEN/;
 
 let qParsed = null;
 
@@ -1405,7 +1407,7 @@ function parseQuick(s) {
   const cur = (m[1] || m[3] || "").toLowerCase();
   const currency = /₹|rs|inr/.test(cur) ? "INR" : /aed/.test(cur) ? "AED" : "EUR";
   const words = up(t.replace(m[0], " ").replace(/\s+/g, " ")).trim();
-  const st = STORES.find((x => words.includes(x)));
+  const st = storeNames().find((x => words.includes(x)));
   const store = st ? st === "NURI" ? "NURI MARKT" : st : words.split(" ")[0] || "MISC";
   const rest = words.replace(st || store, "").trim();
   let cat = "PERSONAL";
@@ -1413,7 +1415,7 @@ function parseQuick(s) {
     cat = c;
     break;
   }
-  if (cat === "PERSONAL" && GROCERY_RE.test(words)) cat = "FOOD-SUPERMARKET";
+  if (cat === "PERSONAL" && groceryRe().test(words)) cat = "FOOD-SUPERMARKET";
   if (/INDIA WELFARE|WELFARE/.test(words)) {
     return {
       amt: amt,
@@ -3068,7 +3070,7 @@ $("#btnManual").onclick = () => openReview({
 
 $("#btnStop").onclick = () => readCtl?.abort();
 
-const PROMPT = cats => `These photos show ONE shopping receipt (possibly several pages), most likely from a shop in Germany. Read it carefully.\nReply with only this JSON object, no other text:\n{"store": "short store name in capitals, e.g. ALDI, LIDL, REWE, DM, KAUFLAND, NETTO, PENNY, ERDEMLI",\n "city": "city if printed, else empty string",\n "date": "YYYY-MM-DD (receipt date)",\n "currency": "EUR",\n "total": number (the amount actually paid, after discounts and deposit returns),\n "payment": "card" or "cash",\n "main_category": one of ${JSON.stringify(cats)} (supermarket groceries = FOOD-SUPERMARKET; drugstore or household = UTILITIES; pharmacy = MEDICAL),\n "items": [{"name_en": "plain English name, e.g. Whole milk 1L", "name_original": "text as printed", "item_key": "lowercase generic English key without brand or size, e.g. milk, eggs, toilet paper, bananas", "qty": number, "unit": "pcs|kg|g|l|ml|pack", "line_total": number (EUR for this line after any line discount), "type": one of ${JSON.stringify(ITEM_TYPES)}}]}\nRules: include every purchased line; merge a line discount into its item's line_total; a deposit (Pfand) line becomes its own item with item_key "bottle deposit"; numbers use a dot as decimal separator; if something is unreadable, make your best guess and add " (?)" to name_en.`;
+const PROMPT = cats => `These photos show ONE shopping receipt (possibly several pages), most likely from a shop in Germany. Read it carefully.\nReply with only this JSON object, no other text:\n{"store": "short store name in capitals, as printed on the receipt",\n "city": "city if printed, else empty string",\n "date": "YYYY-MM-DD (receipt date)",\n "currency": "EUR",\n "total": number (the amount actually paid, after discounts and deposit returns),\n "payment": "card" or "cash",\n "main_category": one of ${JSON.stringify(cats)} (supermarket groceries = FOOD-SUPERMARKET; drugstore or household = UTILITIES; pharmacy = MEDICAL),\n "items": [{"name_en": "plain English name, e.g. Whole milk 1L", "name_original": "text as printed", "item_key": "lowercase generic English key without brand or size, e.g. milk, eggs, toilet paper, bananas", "qty": number, "unit": "pcs|kg|g|l|ml|pack", "line_total": number (EUR for this line after any line discount), "type": one of ${JSON.stringify(ITEM_TYPES)}}]}\nRules: include every purchased line; merge a line discount into its item's line_total; a deposit (Pfand) line becomes its own item with item_key "bottle deposit"; numbers use a dot as decimal separator; if something is unreadable, make your best guess and add " (?)" to name_en.`;
 
 $("#btnRead").onclick = async () => {
   if (!sample || !files.length) return;
