@@ -117,6 +117,9 @@ button.gjump{border:0;border-radius:999px;font-weight:700;color:#fff;background:
 .gstat2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}.gstat2>div{background:var(--sunk);border-radius:14px;padding:12px;text-align:center}.gstat2 b{display:block;font-size:30px}.gstat2 span{font-size:13px;opacity:.85}
 .gmgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 12px}.gmgrid div{aspect-ratio:1;border-radius:9px;background:var(--sunk);display:grid;place-items:center;font-size:16px}.gmgrid div.w{box-shadow:inset 0 0 0 2px #2fbf71}.gmgrid div.f{opacity:.35}
 .gsoon{border-radius:12px;background:rgba(255,255,255,.06);padding:8px 12px}.gsoon summary{font-weight:700;min-height:32px;display:flex;align-items:center;cursor:pointer}.gsoon .gsub{margin-top:6px}
+.gnzs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.gnzs span{font-size:13px;border-radius:999px;padding:4px 9px;background:rgba(255,255,255,.10);color:#fff}.gnzs span.d{background:#1f3b2f;color:#bdf5d4;text-decoration:line-through}.gnzs span.n{background:#ffd166;color:#1B1540;font-weight:800}
+.gnz .gnzb .gtt small{font-weight:500;opacity:.85}
+.gnzm{font-size:14px;font-weight:600;border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.10);color:#fff}.gnzm.ok{background:#1f3b2f;color:#c9f7dc}.gnzm.bad{background:#4a1f2a;color:#ffd6de}
 .gflash{animation:gflash 1.2s ease 2}@keyframes gflash{50%{box-shadow:0 0 0 3px #ffd166}}
 .gmood{display:flex;gap:8px;flex-wrap:wrap}
 .gmood button{font-size:26px;border-radius:14px;padding:4px 10px}
@@ -398,23 +401,30 @@ function gTodoAdd(today) {
 }
 /* Only the next Namaaz in the list can be ticked; the last one ticked can be undone. */
 function gNamaazBox(today) {
+  /* His list is prayed strictly top to bottom, so every prayer is shown with its place: "#2 of 67 · Fajr".
+     Several in a row can share a name (#1-#6 are all Fajr): the number is what moves on after a tick. */
   const all = GOALS.namaaz; if (!all.length) return null;
   const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done), left = all.filter(x => !x.done).length;
   const label = x => x.name + (x.qasr ? " (Qasr)" : "");
-  const box = gh("div", { class: "gtodo" });
+  const tag = x => "#" + x.n + " " + label(x);
+  const box = gh("div", { class: "gtodo gnz" });
+  box.append(gh("div", { class: "gsub", style: "color:#fff;font-weight:700", text: "🕌 Catch-up Namaaz · in your order" }));
+  /* the line of the list around where he is: the last one done, the next, and the 3 after it */
+  const at = next ? all.indexOf(next) : all.length;
+  const strip = gh("div", { class: "gnzs", role: "list" });
+  all.slice(Math.max(0, at - 1), at + 4).forEach(x => strip.append(gh("span", { role: "listitem", class: x.done ? "d" : x === next ? "n" : "", text: (x.done ? "✓ " : "") + tag(x) })));
+  box.append(strip);
   if (next) {
-    const after = all.slice(all.indexOf(next) + 1).filter(x => !x.done).slice(0, 2).map(label);
-    box.append(gh("button", { "aria-label": "Mark prayed: " + label(next) + ", " + next.n + " of " + all.length, onclick: () => gNamaazSet(next, true, today) },
-      gh("span", { class: "gbx", text: "" }), gh("span", { class: "gtt", text: "🕌 Catch-up Namaaz: " + label(next) + " (" + next.n + "/" + all.length + ")" })));
+    box.append(gh("button", { class: "gnzb", "aria-label": "Mark prayed: " + tag(next) + ", " + next.n + " of " + all.length, disabled: !!GOALS.nzBusy, onclick: () => gNamaazSet(next, true, today) },
+      gh("span", { class: "gbx", text: "" }), gh("span", { class: "gtt" }, gh("b", { text: "Next: " + tag(next) }), gh("small", { text: " · " + next.n + " of " + all.length + " · tap when prayed" }))));
     const per = GOALS.catchup.find(c => c.id === "c01")?.per || 0, doneToday = all.filter(x => x.done && x.on === today).length;
-    let plan = "";
     if (per > 0) { const rest = left - Math.max(0, per - doneToday), d = new Date(today + "T12:00:00"); d.setDate(d.getDate() + Math.max(0, Math.ceil(rest / per)));
-      plan = (doneToday >= per ? "✓ " : "") + "Today " + doneToday + " of " + per + " · all done by " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " at " + per + " a day"; }
-    if (plan) box.append(gh("div", { class: "gsub", style: "color:#fff;font-weight:600", text: plan }));
-    box.append(gh("div", { class: "gsub", style: "color:#fff;opacity:.8", text: left + " left" + (after.length ? " · then " + after.join(", ") : "") }));
+      box.append(gh("div", { class: "gsub", style: "color:#fff;font-weight:600", text: (doneToday >= per ? "✓ " : "") + "Today " + doneToday + " of " + per + " · all done by " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " · " + left + " left" })); }
   } else box.append(gh("div", { class: "gsub", style: "color:#fff", text: "All " + all.length + " prayed. Alhamdulillah." }));
-  if (last) box.append(gh("button", { class: "gundo", "aria-label": "Undo: " + label(last) + ", " + last.n, onclick: () => gNamaazSet(last, false, today) },
-    gh("span", { class: "gbx", text: "↶" }), gh("span", { class: "gtt", text: "Undo " + label(last) + " · " + last.n })));
+  /* what happened to the last tap, so a list of same-named prayers never looks unchanged */
+  if (GOALS.nzMsg) box.append(gh("div", { class: "gnzm " + (GOALS.nzMsg.ok === false ? "bad" : GOALS.nzMsg.ok ? "ok" : ""), role: "status", text: GOALS.nzMsg.text }));
+  if (last) box.append(gh("button", { class: "gundo", "aria-label": "Undo " + tag(last), disabled: !!GOALS.nzBusy, onclick: () => gNamaazSet(last, false, today) },
+    gh("span", { class: "gbx", text: "↶" }), gh("span", { class: "gtt", text: "Undo " + tag(last) })));
   return box;
 }
 /* Pending sabaks: a count. Until he gives the total, a box to enter it; then +1 when one is listened to, and undo. */
@@ -467,11 +477,14 @@ function gHifzSet(x, on, today) {
     .finally(gRender);
 }
 function gNamaazSet(x, on, today) {
-  const was = { done: x.done, on: x.on };
-  x.done = on; x.on = on ? today : ""; gRender();
+  const was = { done: x.done, on: x.on }, name = "#" + x.n + " " + x.name + (x.qasr ? " (Qasr)" : "");
+  x.done = on; x.on = on ? today : ""; GOALS.nzBusy = true;
+  GOALS.nzMsg = { text: (on ? "Saving " + name + " as prayed…" : "Taking back " + name + "…") }; gRender();
   gEnqueue(() => gCall("update_values", { range: "NAMAAZ!D" + x.row + ":E" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
-    .catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
-    .finally(gRender);
+    .then(() => { GOALS.nzMsg = { ok: true, text: on ? "✓ " + name + " saved as prayed." : "↶ " + name + " is open again." }; })
+    .catch(() => { x.done = was.done; x.on = was.on; GOALS.nzMsg = { ok: false, text: "Not saved: " + name + ". Check your connection or sign in, then tap again." };
+      if (typeof banner === "function") banner("err", "Couldn't save that to your goals sheet. Try again."); })
+    .finally(() => { GOALS.nzBusy = false; gRender(); });
 }
 async function gTodoTick(t) {
   t.done = !t.done; gRender();
