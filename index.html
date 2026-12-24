@@ -39,6 +39,9 @@ h2{font:700 17px/1.25 var(--f-display);margin:0;text-wrap:balance}
 h3{font:600 13px/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sync{font:12px var(--f-mono);color:var(--muted)}
+header.top .icob{min-width:40px;min-height:40px;padding:0;font-size:18px;line-height:1}
+/* Phones (24 Dec, his ask): no title, one slim row (theme, refresh, sync status), so Today starts at the top. */
+@media (max-width:760px){header.top h1{display:none}header.top .wrap{padding-block:6px;justify-content:flex-end;gap:8px}header.top .row{gap:8px;justify-content:flex-end;width:100%}header.top .icob{min-width:36px;min-height:36px;font-size:16px}.sync{font-size:11px}body[data-view]:not([data-view="money"]) header.top label[for="selMonth"]{display:none}}
 select,input,button{font:inherit;color:inherit}
 select,input[type=text],input[type=number],input[type=date]{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
 button{cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--surface);padding:7px 12px;font-weight:500}
@@ -382,8 +385,8 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     <label class="note" for="selMonth">Month</label>
     <select id="selMonth"></select>
     <select id="selYear" aria-label="Year"></select>
-    <button id="btnTheme" title="Switch light / dark" aria-label="Switch light or dark">☀︎</button>
-    <button id="btnRefresh" title="Reload from Google Sheets">Refresh</button>
+    <button id="btnTheme" class="icob" title="Switch light / dark" aria-label="Switch light or dark">☀︎</button>
+    <button id="btnRefresh" class="icob" title="Reload from Google Sheets" aria-label="Refresh">↻</button>
     <span class="sync" id="syncLabel">Connecting…</span>
   </div>
 </div></header>

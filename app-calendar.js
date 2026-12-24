@@ -136,7 +136,7 @@ function calBills(d) {
   if (ahead < 0 || ahead > CAL_BILL_DAYS) return [];
   return DUE.filter(x => {
     if (x.every28) { const n = Math.round((d - x.every28) / 864e5); return n >= 0 && n % 28 === 0 && !(x.until && d > x.until); }
-    return x.day === d.getDate() && !(x.skip || []).includes(mk) && !(x.only !== undefined && x.only !== mk) && !(x.from !== undefined && mk < x.from);
+    return x.day === d.getDate() && !(x.skip || []).includes(mk) && !(x.done || []).includes(mk) && !(x.only !== undefined && x.only !== mk) && !(x.from !== undefined && mk < x.from);
   }).map(x => ({ kind: "bill", icon: x.amt < 0 ? "💰" : "💳", title: (x.sure ? "" : "≈ ") + x.name.split(/ [·(]|: /)[0], side: (x.amt < 0 ? "+" : "") + (x.cur === "EUR" ? "€" : "AED ") + Math.abs(x.amt).toLocaleString("en-US", { maximumFractionDigits: 2 }) }));
 }
 function calItems(d) {
