@@ -284,6 +284,7 @@ function gMount() {
     grid.append(left, gh("div", { class: "gnow", id: "gNow" }));
   }
   try { if (localStorage.getItem("tab") === "myday") showTab("myday"); } catch {}
+  if (typeof calMount === "function") calMount();
   let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
   if (typeof showView === "function") showView(v || "today");
   gRender();
@@ -479,6 +480,7 @@ async function gTodoTick(t) {
 }
 function gRender() {
   gRenderNow();
+  if (typeof calRender === "function") calRender();
   const p = document.querySelector('section[data-panel="myday"]');
   if (!p) return;
   p.textContent = "";
