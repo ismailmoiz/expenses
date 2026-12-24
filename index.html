@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Expense ledger</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b1020"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -472,7 +473,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     <div class="card"><h3>Warnings · tap an icon</h3><div class="chips" id="chips"></div><div id="chipText" class="alerts"></div><div class="alerts" id="alerts" hidden></div></div>
     <div class="card"><h3>Money in vs money out, payout months</h3><p class="note q" id="burnQ"></p><div id="burn"></div><div class="legend" id="burnLegend"></div></div>
     <div class="card"><h3 id="bubblesTitle">Where it went this month</h3><p class="note q">Ring = this month against your usual (last 3 months). Green ring = normal, amber = higher, red = much higher. Tap a bubble for its entries.</p><div class="bubbles" id="bubbles"></div></div>
-    <div class="card"><h3>Blocked-account runway</h3><p class="note q">Your payout comes in each month. This is what went out.</p><div id="runway"></div></div>
+    <div class="card"><h3 id="runwayTitle">Runway</h3><p class="note q">Your payout comes in each month. This is what went out.</p><div id="runway"></div></div>
 
     <div class="card"><h3>Month against month</h3><p class="note q" id="compareQ"></p><div id="compare"></div></div>
     <div class="card"><h3>Where your money flowed</h3><p class="note q" id="riverQ"></p><div id="river"></div><div class="legend" id="riverLegend"></div></div>
