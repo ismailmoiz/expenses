@@ -18,6 +18,15 @@
   const PHOTO_FOLDER_NAME = "Ledger receipt photos";
   const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets/";
   let token = null, tokenExp = 0, tokenClient = null, pending = null, started = false;
+  /* Google gives a website without a server a pass that lasts about an hour, never longer. Keep it on this
+     device for that hour, so opening the site again (or from the widget) needs no new sign-in. When it runs
+     out, one tap gets a new one: no consent screen once the account has agreed before. */
+  const KEEP = "ledger.tok";
+  const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ t: token, e: tokenExp, s: scopes() })); } catch {} };
+  try { const k = JSON.parse(localStorage.getItem(KEEP) || "null"); if (k && k.t && k.s === scopes() && Date.now() < k.e - 120000) { token = k.t; tokenExp = k.e; } } catch {}
+  /* Calls that need a new pass wait here until he taps Sign in, then carry on: a tick made after the hour still saves. */
+  let waiters = [];
+  const waitForSignIn = () => new Promise((res, rej) => { waiters.push({ res, rej }); showGate("Your Google pass ran out (they last about an hour). Tap Sign in with Google: what you just did will save."); });
 
   const gate = document.getElementById("gate");
   const gateMsg = document.getElementById("gateMsg");
@@ -29,17 +38,19 @@
     if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
     if (pending) return pending;
     pending = new Promise((res, rej) => {
-      tokenClient.callback = r => { pending = null; if (r.error) return rej(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; res(token); };
+      tokenClient.callback = r => { pending = null; if (r.error) return rej(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); res(token); };
       tokenClient.error_callback = e => { pending = null; rej(e); };
       tokenClient.requestAccessToken({ prompt: prompt ?? "", scope: scopes() });
     });
     return pending;
   }
+  /* Without a tap the browser blocks Google's sign-in window, so once the app runs an expired pass waits for one. */
+  const tokenForCall = () => (token && Date.now() < tokenExp - 60000) ? Promise.resolve(token) : started ? waitForSignIn() : getToken();
 
   async function api(url, opt = {}, retry = true) {
-    const t = await getToken();
+    const t = await tokenForCall();
     const r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: "Bearer " + t } });
-    if (r.status === 401 && retry) { token = null; return api(url, opt, false); }
+    if (r.status === 401 && retry) { token = null; tokenExp = 0; try { localStorage.removeItem(KEEP); } catch {} return api(url, opt, false); }
     if (r.status === 401) { token = null; showGate("Your sign-in ran out. Tap Sign in with Google to carry on."); }
     if (!r.ok) { let msg = r.status + ""; try { msg = (await r.json()).error?.message || msg; } catch {} const e = new Error(msg); e.code = r.status === 403 ? "forbidden" : "http_" + r.status; throw e; }
     return r.json();
@@ -57,7 +68,7 @@
       return new Promise((res, rej) => {
         const fail = e => { setCal(false); if (!token) [token, tokenExp] = old; rej(e); };
         const p = pending = new Promise((ok, no) => {
-          tokenClient.callback = r => { pending = null; if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; ok(r); };
+          tokenClient.callback = r => { pending = null; if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); ok(r); };
           tokenClient.error_callback = e => { pending = null; no(e); };
           tokenClient.requestAccessToken({ prompt: "", scope: scopes() });
         });
@@ -132,13 +143,17 @@
   window.addEventListener("load", () => {
     if (!window.google?.accounts?.oauth2) { say("Couldn't load Google sign-in. Check your connection and reload."); return; }
     tokenClient = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: scopes(), callback: () => {} });
+    /* A pass from the last hour is still good: open straight away, no tap. */
+    if (token) start().catch(e => { token = null; try { localStorage.removeItem(KEEP); } catch {} started = false; showGate(e?.code === "forbidden" ? "This Google account can't open the expense sheets." : "Tap Sign in with Google to open your ledger."); });
     document.getElementById("btnSignIn").onclick = async () => {
       try {
-        say("Signing in…"); await getToken(started ? "" : "consent");
-        if (started) { gate.hidden = true; return; }  // sign-in ran out: the app is already running, just carry on
+        /* "consent" only showed Google's full permission screen again on every visit; "" lets an account
+           that already agreed through in one tap. */
+        say("Signing in…"); token = null; await getToken("");
+        if (started) { gate.hidden = true; const w = waiters; waiters = []; w.forEach(x => x.res(token)); return; }  // pass renewed: waiting saves carry on
         await start();
       }
-      catch (e) { say(e?.code === "forbidden" ? "This Google account can't open the expense sheets." : "Sign-in didn't finish: " + (e?.message || e?.error || e?.type || "unknown error")); }
+      catch (e) { if (started) { const w = waiters; waiters = []; w.forEach(x => x.rej(e)); } say(e?.code === "forbidden" ? "This Google account can't open the expense sheets." : "Sign-in didn't finish: " + (e?.message || e?.error || e?.type || "unknown error")); }
     };
   });
 })();
