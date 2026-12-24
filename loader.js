@@ -11,6 +11,10 @@
   const CONFIG_SHEET = "1OG4N0UGaRzoUiUy5KHP2wyGmHBrmqrfu174_SHsVRnY";
   /* No full-Drive access: Sheets, plus drive.file (only files this app creates, i.e. receipt photos). */
   const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file";
+  /* Google Calendar is optional and view only. It is asked for only when the owner taps "Connect Google Calendar". */
+  const CAL_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+  let calOn = false; try { calOn = localStorage.getItem("cal.on") === "1"; } catch {}
+  const scopes = () => calOn ? SCOPES + " " + CAL_SCOPE : SCOPES;
   const PHOTO_FOLDER_NAME = "Ledger receipt photos";
   const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets/";
   let token = null, tokenExp = 0, tokenClient = null, pending = null, started = false;
@@ -27,7 +31,7 @@
     pending = new Promise((res, rej) => {
       tokenClient.callback = r => { pending = null; if (r.error) return rej(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; res(token); };
       tokenClient.error_callback = e => { pending = null; rej(e); };
-      tokenClient.requestAccessToken({ prompt: prompt ?? "" });
+      tokenClient.requestAccessToken({ prompt: prompt ?? "", scope: scopes() });
     });
     return pending;
   }
@@ -40,6 +44,27 @@
     if (!r.ok) { let msg = r.status + ""; try { msg = (await r.json()).error?.message || msg; } catch {} const e = new Error(msg); e.code = r.status === 403 ? "forbidden" : "http_" + r.status; throw e; }
     return r.json();
   }
+  /* The Calendar page's switch: connect() must run straight from a tap, because Google opens a small window. */
+  const setCal = on => { calOn = on; try { on ? localStorage.setItem("cal.on", "1") : localStorage.removeItem("cal.on"); } catch {} };
+  window.ledgerCalendar = {
+    on: () => calOn,
+    forget: () => setCal(false),
+    apiPage: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=" + CLIENT_ID.split("-")[0],
+    connect() {
+      if (pending) return Promise.reject(new Error("busy"));
+      const old = [token, tokenExp];
+      token = null; calOn = true;
+      return new Promise((res, rej) => {
+        const fail = e => { setCal(false); if (!token) [token, tokenExp] = old; rej(e); };
+        const p = pending = new Promise((ok, no) => {
+          tokenClient.callback = r => { pending = null; if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; ok(r); };
+          tokenClient.error_callback = e => { pending = null; no(e); };
+          tokenClient.requestAccessToken({ prompt: "", scope: scopes() });
+        });
+        p.then(r => { if (!String(r.scope || "").split(" ").includes(CAL_SCOPE)) return fail(Object.assign(new Error("Calendar not allowed"), { code: "cal_denied" })); setCal(true); res(); }, fail);
+      });
+    }
+  };
   const enc = s => encodeURIComponent(s);
   let photoFolderId = null;
   async function photoFolder() {
@@ -56,6 +81,10 @@
     get_values: a => api(SHEETS + a.spreadsheetId + "/values/" + enc(a.range)).then(j => ({ values: j.values || [] })),
     append_values: a => api(SHEETS + a.spreadsheetId + "/values/" + enc(a.range) + ":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: a.values }) }),
     update_values: a => api(SHEETS + a.spreadsheetId + "/values/" + enc(a.range) + "?valueInputOption=USER_ENTERED", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: a.values }) }),
+    /* Google Calendar, read only. Times go out with this device's own offset; repeating events come back one by one. */
+    list_events: a => api("https://www.googleapis.com/calendar/v3/calendars/" + enc(a.calendarId || "primary") + "/events?singleEvents=true&orderBy=startTime&maxResults=" + (a.pageSize || 250)
+      + "&timeMin=" + enc(new Date(a.startTime).toISOString()) + "&timeMax=" + enc(new Date(a.endTime).toISOString()) + "&fields=" + enc("nextPageToken,items(summary,status,start,end)") + (a.pageToken ? "&pageToken=" + enc(a.pageToken) : ""))
+      .then(j => ({ events: j.items || [], nextPageToken: j.nextPageToken })),
     create_file: async a => {
       /* drive.file can't see the owner's older folders, so photos go to a folder this app made itself. */
       const meta = { name: a.title, mimeType: a.contentMimeType, parents: [await photoFolder()] };
@@ -94,15 +123,15 @@
     const lines = (cfg.values || []).map(r => String(r[0] ?? ""));
     if (!lines.length || lines.some(l => l && l[0] !== "|")) throw new Error("The APP_CONFIG settings tab is missing or damaged (every line must start with |).");
     const cfgText = lines.map(l => l.slice(1)).join("\n");
-    const [main, goals, boot] = await Promise.all(["app-main.js", "app-goals.js", "app-start.js"].map(f => fetch(f, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("Couldn't load " + f + " (" + r.status + ")"); return r.text(); })));
-    new Function("claude", main + "\n;\n" + cfgText + "\n;\n" + goals + "\n;\n" + boot)(claudeShim);
+    const [main, goals, cal, boot] = await Promise.all(["app-main.js", "app-goals.js", "app-calendar.js", "app-start.js"].map(f => fetch(f, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("Couldn't load " + f + " (" + r.status + ")"); return r.text(); })));
+    new Function("claude", main + "\n;\n" + cfgText + "\n;\n" + goals + "\n;\n" + cal + "\n;\n" + boot)(claudeShim);
     started = true;
     gate.hidden = true;
   }
 
   window.addEventListener("load", () => {
     if (!window.google?.accounts?.oauth2) { say("Couldn't load Google sign-in. Check your connection and reload."); return; }
-    tokenClient = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPES, callback: () => {} });
+    tokenClient = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: scopes(), callback: () => {} });
     document.getElementById("btnSignIn").onclick = async () => {
       try {
         say("Signing in…"); await getToken(started ? "" : "consent");

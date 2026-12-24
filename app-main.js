@@ -3505,10 +3505,10 @@ window.addEventListener("resize", (() => {
   rsz = setTimeout(renderSpend, 200);
 }));
 
-/* ---------- Phone layout (audit 22 Dec): 4 views and a tab bar, at the bottom on phones, at the top on wider screens ----------
-   Today = the day at a glance (only for the owner of the goals sheet), Money = balances, food, budgets, burn, coming charges
+/* ---------- Phone layout (audit 22 Dec): 5 views and a tab bar, at the bottom on phones, at the top on wider screens ----------
+   Today = the day at a glance (only for the owner of the goals sheet), Calendar = day, week and month (same owner only), Money = balances, food, budgets, burn, coming charges
    (other charts behind "More analytics"), Goals = the My day page, Add = Quick add and receipt photos. */
-const VIEWS = [ [ "today", "🌄", "Today" ], [ "money", "💶", "Money" ], [ "goals", "🏔", "Goals" ], [ "add", "＋", "Add" ] ];
+const VIEWS = [ [ "today", "🌄", "Today" ], [ "calendar", "📅", "Calendar" ], [ "money", "💶", "Money" ], [ "goals", "🏔", "Goals" ], [ "add", "＋", "Add" ] ];
 function layoutTag() {
   const tag = (sel, v) => document.querySelectorAll(sel).forEach((e => { e.dataset.v = v; }));
   tag(".vlegend", "money");
@@ -3533,7 +3533,7 @@ function layoutTag() {
 }
 function showView(v) {
   if (!VIEWS.some((x => x[0] === v))) v = "money";
-  if ((v === "today" || v === "goals") && !document.body.dataset.goals) v = "money";
+  if ((v === "today" || v === "goals" || v === "calendar") && !document.body.dataset.goals) v = "money";
   layoutTag();
   document.body.dataset.view = v;
   document.querySelectorAll(".dock button").forEach((b => b.setAttribute("aria-current", b.dataset.go === v ? "page" : "false")));
@@ -3541,6 +3541,7 @@ function showView(v) {
   if (v === "add") document.querySelectorAll("section[data-panel=add]").forEach((p => { p.hidden = false; }));
   if (v === "goals") document.querySelectorAll("section[data-panel=myday]").forEach((p => { p.hidden = false; }));
   try { localStorage.setItem("view", v); } catch {}
+  if (v === "calendar" && typeof calOpen === "function") calOpen();
   window.scrollTo({ top: 0 });
 }
 function layoutDock() {
@@ -3549,7 +3550,7 @@ function layoutDock() {
   css.textContent = VIEWS.map((([v]) => `body[data-view="${v}"] main [data-v]:not([data-v~="${v}"])`)).join(",") + `{display:none!important}
 body[data-view] #tab-myday,body[data-view] #tab-add,body[data-view] #btnMyDay{display:none}
 body[data-view]:not([data-view="money"]) header.top label[for=selMonth],body[data-view]:not([data-view="money"]) #selMonth,body[data-view]:not([data-view="money"]) #selYear{display:none}
-body:not([data-goals]) .dock [data-go=today],body:not([data-goals]) .dock [data-go=goals]{display:none}
+body:not([data-goals]) .dock [data-go=today],body:not([data-goals]) .dock [data-go=calendar],body:not([data-goals]) .dock [data-go=goals]{display:none}
 body:not([data-more]) main .xtra{display:none!important}
 body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,640px);justify-content:center}
 .moreA{display:block;margin:14px auto 4px;border-radius:999px;padding:10px 18px;font-weight:700}
@@ -3563,7 +3564,7 @@ body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,640px);justify-
 :root[data-look="light"] .dock{background:#fff}`;
   document.head.append(css);
   const dock = el("nav", { class: "dock", "aria-label": "Views" });
-  VIEWS.forEach((([v, ic, name]) => { const b = el("button", { "data-go": v, "aria-current": "false" }, el("b", { text: ic }), el("span", { text: name })); b.onclick = () => showView(v); dock.append(b); }));
+  VIEWS.forEach((([v, ic, name]) => { const b = el("button", { "data-go": v, "aria-current": "false" }, el("b", { text: ic }), el("span", { text: name })); b.onclick = () => { window.viewPicked = true; showView(v); }; dock.append(b); }));
   const main = document.querySelector("main.wrap");
   if (main) main.prepend(dock); else document.body.append(dock);
   let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
