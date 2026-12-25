@@ -60,6 +60,18 @@ function gEnqueue(job) {
 .gchips .gpick{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .gstrip{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;border:0;border-radius:14px;padding:9px 12px;margin:6px 0;background:rgba(143,227,192,.16);color:#fff;font-size:13px;font-weight:600;text-align:left}
 .gstrip span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gnow .gsky[data-tone="night"]{background:linear-gradient(180deg,#15123A,#2B1B6B)}.gnow .gsky[data-tone="dawn"]{background:linear-gradient(180deg,#3B2A7A,#B4527A 70%,#E2775A)}
+.gnow .gsky[data-tone="day"]{background:linear-gradient(180deg,#1E4AA0,#3366C4 70%,#5B4FB8)}.gnow .gsky[data-tone="dusk"]{background:linear-gradient(180deg,#4A2580,#8C3F8F 60%,#B5475E)}
+.gnow .garc{width:100%;height:auto;max-height:76px;display:block;margin-top:4px}.gnow .garcl{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+.grings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.gring{border:0;background:none;color:#fff;display:grid;justify-items:center;gap:2px;padding:4px 0;min-height:48px;cursor:pointer}
+.gringv{position:relative;width:min(92px,100%);aspect-ratio:1;display:grid;place-items:center}.gringv svg{position:absolute;inset:0;width:100%;height:100%}
+.gringv b{position:relative;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gring small{font-size:12px;opacity:.85}
+.gdeck{margin:8px 0;display:grid;gap:8px}.gdeckt{flex-wrap:nowrap;overflow:hidden}.gdeckt button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:36px}
+.gnow .ghg.ghg3{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gnow .ghg.ghg3 button{min-height:44px;padding:6px 8px;display:flex;gap:6px;align-items:center;font-size:13px}
+.gnow .ghg.ghg3 button b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gring-sheet .gsheetp{max-height:86vh;overflow:auto}.gring-sheet .gfood{background:none;box-shadow:none;padding:0;margin:0}
 .gsheet{position:fixed;inset:0;z-index:99;background:rgba(5,6,20,.6);display:flex;align-items:flex-end;justify-content:center}
 .gsheetp{width:min(520px,100%);background:#1B1540;color:#fff;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
 .gsheetp input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff}
@@ -393,6 +405,7 @@ function gJump() {
   const to = { "#namaaz": ["today", "gNz"], "#sabak": ["today", "gSb"], "#hifz": ["today", "gHz"], "#diary": ["goals", "gDiary"] }[location.hash];
   if (!to) return;
   if (to[1] === "gDiary") GOALS.diaryTab = "tonight";
+  const dk = { gNz: "nz", gHz: "hz", gSb: "sb" }[to[1]]; if (dk) GOALS.deck = dk;
   if (typeof showView === "function") showView(to[0]);
   gRender();
   const go = (n = 0) => { const el = document.getElementById(to[1]); if (!el) return n < 20 && setTimeout(() => go(n + 1), 300);
@@ -412,6 +425,28 @@ const gShort = { fajr: "Fajr", namaaz: "Namaaz", quran: "Qur'an", study: "German
 const gWeek = id => { let n = 0; for (let k = 0; k < 7; k++) if (gDone(gIso(gDayAdd(gToday(), -k)), id)) n++; return n; };
 const FOCUS = ["g02", "g03"]; /* his two focus goals (22 Dec); Hifz gets no bar or percentage */
 /* Today: a 5-second glance. Sky (next Mumineen time), one line of money, Do now, habits, catch-up, Hifz. */
+/* Style A (his pick, 25 Dec): where the sun is between Sihori and Maghrib, 0..1, and the sky colour for that hour. */
+function gSkyPos(nowD, tt) {
+  if (!tt) return { f: null, tone: "night" };
+  const a = +tt.sehri, b = +tt.maghrib, t = +nowD, f = t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a);
+  const tone = t < a || t > b + 36e5 ? "night" : t < +tt.rise + 36e5 ? "dawn" : t > b - 36e5 ? "dusk" : "day";
+  return { f, tone, up: t > a && t < b };
+}
+const gArcPt = f => { const x = 10 + 334 * f, u = (x - 177) / 167; return [x, 64 - 47 * (1 - u * u)]; };
+function gSkyArc(tt) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), mk = (n, at) => { const e = document.createElementNS(ns, n); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  svg.setAttribute("viewBox", "0 0 354 70"); svg.setAttribute("class", "garc"); svg.setAttribute("aria-hidden", "true");
+  svg.append(mk("path", { d: "M10 64 Q177 -30 344 64", stroke: "rgba(255,255,255,.4)", "stroke-width": 2, fill: "none", "stroke-dasharray": "4 5" }),
+    mk("circle", { cx: 10, cy: 64, r: 4, fill: "#BFD7FF" }), mk("circle", { cx: 344, cy: 64, r: 4, fill: "#FFB38A" }),
+    mk("circle", { id: "gSkyDot", r: 9, fill: "#FFD166", stroke: "rgba(255,255,255,.7)", "stroke-width": 2 }));
+  gSkyMove(svg, tt);
+  return svg;
+}
+function gSkyMove(root, tt) {
+  const dot = root.querySelector ? root.querySelector("#gSkyDot") : null; if (!dot) return;
+  const { f, up } = gSkyPos(new Date(), tt), [x, y] = gArcPt(f ?? 0);
+  dot.setAttribute("cx", x.toFixed(1)); dot.setAttribute("cy", y.toFixed(1)); dot.setAttribute("fill", up ? "#FFD166" : "#E8E4FF");
+}
 function gSkyNow() {
   const nowD = new Date(), t0 = gToday(), tt = gTimes(t0);
   let next = tt ? [["Sihori", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD) : null;
@@ -427,6 +462,8 @@ function gSkyTick() {
   const { next, big } = gSkyNow();
   b.textContent = big;
   const n = document.getElementById("gSkyNext"); if (n) n.textContent = next ? next[0] + " · " + gHM(next[1]) : "";
+  const sky = document.getElementById("gSky"), tt = gTimes(gToday());
+  if (sky) { gSkyMove(sky, tt); sky.dataset.tone = gSkyPos(new Date(), tt).tone; }
 }
 const gRenderNow = gKept(function gRenderNow0() {
   const box = document.getElementById("gNow");
@@ -438,42 +475,92 @@ const gRenderNow = gKept(function gRenderNow0() {
   const { next, big } = gSkyNow();
   const date = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " " + fast.day : "");
   const up = typeof FASTS !== "undefined" ? FASTS.find(f => f.start > t0) : null, upDays = up ? Math.round((up.start - t0) / 864e5) : 0;
-  box.append(gh("div", { class: "gsky" }, gh("small", { text: date }), gh("div", { class: "gbig2", id: "gSkyBig", text: big }),
+  const tt = gTimes(t0);
+  box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, tt).tone }, gh("small", { text: date }), gh("div", { class: "gbig2", id: "gSkyBig", text: big }),
     gh("div", { class: "gnext", id: "gSkyNext", text: next ? next[0] + " · " + gHM(next[1]) : "" }),
+    tt ? gSkyArc(tt) : null,
+    tt ? gh("div", { class: "garcl" }, gh("span", { text: "Sihori " + gHM(tt.sehri) }), gh("span", { text: "Maghrib " + gHM(tt.maghrib) })) : null,
     up ? gh("span", { class: "gpill", text: (up.ic || "🌙") + " " + up.name.split(" ")[0] + " in " + upDays + " days" }) : null));
   GOALS.skyDay = today;
-  /* 2. money pulse (drawn by the ledger code) */
-  box.append(gh("button", { class: "pulse", id: "pulse", "aria-label": "Money: open the Money view" }));
-  if (typeof renderPulse === "function") try { renderPulse(); } catch {}
+  /* 2. three rings: food money left, steps, calories. Never red. Tap opens a sheet. */
+  box.append(gRings(today));
   /* 2b. today's Miqaats, Google events and bills, one slim line; tap opens the Calendar on today */
   const strip = gTodayStrip(t0); if (strip) box.append(strip);
-  /* 3. do now */
-  box.append(gDoNow(today));
-  /* 4. habits, 2 x 3, with this week's days */
-  const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
-  const hg = gh("div", { class: "ghg" });
-  GOALS.habits.forEach(h => { const on = gDone(today, h.id), wk = gWeek(h.id), pips = gh("span", { class: "gpips" });
-    for (let k = 6; k >= 0; k--) pips.append(gh("i", { class: gDone(gIso(gDayAdd(t0, -k)), h.id) ? "on" : "", style: "--c:" + h.color }));
-    hg.append(gh("button", { class: on ? "on" : "", style: "--c:" + h.color, title: h.covers, "aria-pressed": on ? "true" : "false", "aria-label": h.name + (on ? ", done today" : ", not done yet") + ", " + wk + " of 7 this week", onclick: () => gTick(h.id, !on) },
-      gh("span", { class: "ghn" }, gh("span", { text: (on ? "✓ " : "") + h.emoji }), gh("b", { text: gShort[h.id] || h.name.split(/ [&,]/)[0] })), gh("span", { class: "gwk" }, pips, gh("small", { text: wk + "/7 wk" })))); });
-  /* 5. catch-up (his ask: in the main area, not a footer) and Hifz, one line */
-  const nz = gNamaazBox(today); if (nz) { nz.id = "gNz"; box.append(nz); }
-  const hz = gHifzBox(today, true); if (hz) { hz.id = "gHz"; box.append(hz); }
-  const sb = gSabakBox(); if (sb) { sb.id = "gSb"; box.append(gh("div", { class: "gnl", text: "🎧 Catch-up sabaks" }), sb); }
+  /* 3. one deck: Do now / catch-up Namaaz (its number stays on the switch) / Hifz / sabaks */
+  box.append(gDeck(today));
   const gl = GOALS.grocery.filter(x => !x.done).length;
   if (gl) box.append(gh("button", { class: "glink", onclick: () => typeof showView === "function" && showView("add") }, "🛒 Grocery list · " + gl + " to buy ›"));
   /* Coming days stay quiet at the bottom: today first (his ask, 22 Dec). */
   const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(t0, 6))).sort((x, y) => x.day.localeCompare(y.day));
   if (soon.length) box.append(gh("details", { class: "gsoon" }, gh("summary", { text: "📅 Coming days · " + soon.length }),
     ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))));
-  box.append(gStepsBox(today));
+  const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
+  const hg = gh("div", { class: "ghg ghg3" });
+  GOALS.habits.forEach(h => { const on = gDone(today, h.id), wk = gWeek(h.id);
+    hg.append(gh("button", { class: on ? "on" : "", style: "--c:" + h.color, title: h.covers, "aria-pressed": on ? "true" : "false", "aria-label": h.name + (on ? ", done today" : ", not done yet") + ", " + wk + " of 7 this week", onclick: () => gTick(h.id, !on) },
+      gh("span", { text: (on ? "✓ " : "") + h.emoji }), gh("b", { text: gShort[h.id] || h.name.split(/ [&,]/)[0] }))); });
   /* Daily habits sit low (24 Dec, his ask): they have no goal or timeline yet, so they come after what he acts on. */
-  box.append(gh("div", { class: "gnl", text: "Daily habits · " + done + " of " + GOALS.habits.length + " ticked today" }), hg,
+  box.append(gh("div", { class: "gnl", text: "Daily habits · " + done + " of " + GOALS.habits.length + " today (goals still to set)" }), hg,
     gh("details", { class: "gsoon ghcov" }, gh("summary", { text: "What each habit covers" }),
       ...GOALS.habits.map(h => gh("div", { class: "gsub", dir: "auto", text: h.emoji + " " + h.name + (h.covers ? ": " + h.covers : "") }))));
   const wrote = GOALS.journal.some(j => j.day === gIso(gToday()));
   box.append(gh("button", { class: "glink", onclick: () => { GOALS.diaryTab = "tonight"; if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); } }, wrote ? "📔 Diary · tonight's page saved ✓" : "📔 Diary · write tonight's line ›"));
 });
+/* ---------- Today, Style A (his pick 25 Dec) ---------- */
+function gRingSvg(p, color) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), C = 2 * Math.PI * 38;
+  svg.setAttribute("viewBox", "0 0 96 96"); svg.setAttribute("aria-hidden", "true");
+  const c = (st, dash) => { const e = document.createElementNS(ns, "circle"); e.setAttribute("cx", 48); e.setAttribute("cy", 48); e.setAttribute("r", 38); e.setAttribute("fill", "none"); e.setAttribute("stroke-width", 10); e.setAttribute("stroke", st);
+    if (dash) { e.setAttribute("stroke-linecap", "round"); e.setAttribute("stroke-dasharray", C.toFixed(1)); e.setAttribute("stroke-dashoffset", (C * (1 - Math.max(0, Math.min(1, p)))).toFixed(1)); e.setAttribute("transform", "rotate(-90 48 48)"); } return e; };
+  svg.append(c("rgba(255,255,255,.1)"), p > 0 ? c(color, true) : "");
+  return svg;
+}
+function gRing(p, color, big, label, aria, onclick) {
+  return gh("button", { class: "gring", "aria-label": aria, onclick }, gh("span", { class: "gringv" }, gRingSvg(p, color), gh("b", { text: big })), gh("small", { text: label }));
+}
+function gRings(today) {
+  const fmt = v => Math.round(v).toLocaleString("en-GB"), row = gh("div", { class: "grings", id: "gRings" });
+  /* food money: drawn from the ledger's own food rule */
+  let fl = null, ft = 0;
+  try { if (typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(); ft = foodTarget(); fl = ft - foodSpent(n.getFullYear(), n.getMonth()); } } catch {}
+  row.append(fl != null && isFinite(fl)
+    ? gRing(ft ? Math.max(0, fl) / ft : 0, "#4ADE80", (fl < 0 ? "+" : "") + "€" + fmt(Math.abs(fl)), fl < 0 ? "food over" : "food left", "Food money: " + (fl < 0 ? "€" + fmt(-fl) + " over" : "€" + fmt(fl) + " left") + " this month. Opens Money.", () => typeof showView === "function" && showView("money"))
+    : gRing(0, "#4ADE80", "€ –", "food left", "Food money. Opens Money.", () => typeof showView === "function" && showView("money")));
+  const auto = GOALS.autoSteps || {}, st = GOALS.steps.get(today) ?? auto[today], stT = GOALS.stepsTarget || 10000;
+  row.append(gRing(st ? st / stT : 0, "#38BDF8", st != null ? fmt(st) : "–", "steps", "Steps today: " + (st != null ? fmt(st) + " of " + fmt(stT) : "none yet") + ". Opens steps.", () => gSheet("👣 Steps today", () => gStepsBox(today))));
+  const kd = gKcalDay(today), kT = GOALS.kcalTarget || 2000;
+  row.append(gRing(kd.est ? kd.sum / kT : 0, "#F59E0B", kd.est ? "≈" + fmt(kd.sum) : kd.n ? kd.n + " ate" : "–", "kcal", "Calories today: " + (kd.est ? "about " + fmt(kd.sum) + " of " + fmt(kT) : "none logged") + ". Opens the food diary.", () => gSheet("🍽️ Food today", () => { const c = gFoodCard(); c.id = "gFoodSheet"; c.querySelector("h2")?.remove(); return c; })));
+  return row;
+}
+function gDeck(today) {
+  const nz = gNamaazBox(today), hz = gHifzBox(today, true), sb = gSabakBox();
+  const nzNext = (GOALS.namaaz || []).find(x => !x.done);
+  const tabs = [["do", "Do now", () => gDoNow(today)], nz && ["nz", "Namaaz" + (nzNext ? " #" + nzNext.n : ""), () => nz], hz && ["hz", "Hifz", () => hz], sb && ["sb", "Sabaks", () => sb]].filter(Boolean);
+  let cur = tabs.find(t => t[0] === GOALS.deck) ? GOALS.deck : "do";
+  const body = gh("div", { class: "gdeckb" }), bar = gh("div", { class: "gchips gdeckt", role: "tablist" });
+  const draw = () => {
+    bar.replaceChildren(...tabs.map(t => gh("button", { class: t[0] === cur ? "on" : "", role: "tab", "aria-selected": String(t[0] === cur), text: t[1], onclick: () => { cur = GOALS.deck = t[0]; draw(); } })));
+    const t = tabs.find(x => x[0] === cur), el = t[2](); if (t[0] !== "do") el.id = { nz: "gNz", hz: "gHz", sb: "gSb" }[t[0]];
+    body.replaceChildren(el);
+  };
+  draw();
+  return gh("div", { class: "gdeck" }, bar, body);
+}
+/* One bottom sheet at a time; it redraws with Today after a save, unless he is typing in it. */
+function gSheet(title, build) {
+  document.querySelector(".gsheet.gring-sheet")?.remove();
+  const body = gh("div", { class: "gsheetbody" }, build());
+  const close = () => { GOALS.sheet = null; wrap.remove(); gRender(); };
+  const wrap = gh("div", { class: "gsheet gring-sheet", role: "dialog", "aria-modal": "true", "aria-label": title, onclick: e => { if (e.target === wrap) close(); } },
+    gh("div", { class: "gsheetp" }, gh("div", { class: "gsheeth" }, gh("b", { text: title }), gh("button", { class: "gx", "aria-label": "Close", text: "✕", onclick: close })), body));
+  GOALS.sheet = { body, build };
+  document.body.append(wrap);
+}
+function gSheetRedraw() {
+  const sh = GOALS.sheet; if (!sh || !sh.body.isConnected) return;
+  const a = document.activeElement; if (sh.body.contains(a) && /^(INPUT|TEXTAREA)$/.test(a?.tagName || "") && a.value) return;
+  sh.body.replaceChildren(sh.build());
+}
 /* Steps (25 Dec): one box, typed from his phone's step count; no health permission. */
 function gStepsBox(today) {
   const auto = GOALS.autoSteps || {}, typed = GOALS.steps.get(today), fromH = typed == null && auto[today] != null;
@@ -703,6 +790,7 @@ async function gTodoTick(t) {
 }
 const gRender = gKept(function gRender0() {
   gRenderNow();
+  gSheetRedraw();
   if (typeof calRender === "function") calRender();
   const p = document.querySelector('section[data-panel="myday"]');
   if (!p) return;
