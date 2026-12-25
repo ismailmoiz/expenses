@@ -619,7 +619,8 @@ function gTodayStrip(t0) {
 }
 /* Do now: the first open to-do as a warm gold card, one "next up" line, and a quick add. */
 function gDoNow(today) {
-  const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => (a.day || "").localeCompare(b.day || ""));
+  const top = t => /^TOP\b/i.test(t.note || "") ? 0 : 1; /* NOTE starting "TOP" = his urgent ones, first (25 Dec) */
+  const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => top(a) - top(b) || (a.day || "").localeCompare(b.day || ""));
   const doneN = GOALS.todo.filter(t => t.done && t.day === today).length, first = open[0], second = open[1];
   const card = gh("div", { class: "gdo" }, gh("div", { class: "gdl", text: "Do now" + (doneN ? " · " + doneN + " done today" : "") }));
   if (first) card.append(gh("div", { class: "gdor" }, gh("button", { class: "gdob", "aria-label": "Done: " + first.task, onclick: () => gTodoTick(first) }, gh("span", { class: "gbx" }), gh("span", { dir: "auto", text: first.task + (first.day && first.day < today ? " · from " + first.day.slice(8) + "/" + first.day.slice(5, 7) : "") })), gEditBtn(first)));
