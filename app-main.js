@@ -33,14 +33,8 @@ function renderDaily() {
   chip(left < 0 ? "over" : "ok", "💶 Left this month", (left < 0 ? "−" : "") + e2(left), left > 0 ? e2(left / restDays) + "/day for " + restDays + " days" : "over the €" + TGT);
   const isSmallGive = r => r.cat === "GIVING" && /SADAQA|NAZAR|QARD/.test(up(r.desc));
   const given = rows.filter((r => r.year === y && r.mon === m && isFinite(r.amt) && isSmallGive(r))).reduce(((s, r) => s + r.amt), 0) / RATE;
-  const aside = 1 * d, pct = Math.min(100, aside ? given / aside * 100 : 0);
-  chip("give", "🤲 Giving · €1/day", e2(given) + " / " + e2(aside), given >= aside ? "✓ giving up to date · " + e2(dim) + " this month" : e2(aside - given) + " set aside, still to give");
-  const bar = document.createElement("div");
-  bar.className = "gbar";
-  const fill = document.createElement("i");
-  fill.style.width = pct.toFixed(0) + "%";
-  bar.append(fill);
-  box.lastChild.append(bar);
+  /* No giving target (Moiz, 25 Dec): he gives when he finds someone and notes it. Show only what was given. */
+  chip("give", "🤲 Giving this month", e2(given), given > 0 ? "✓ given and noted, thank you" : "nothing noted yet this month");
 }
 
 function renderBalances() {
