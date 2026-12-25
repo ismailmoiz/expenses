@@ -297,7 +297,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 .cmp .cell .cm2 + em{color:var(--ink)}
 .chg{font:600 12px var(--f-mono);text-align:right;color:var(--muted)}
 .chg.up{color:var(--bad)}.chg.down{color:var(--good)}
-@media (max-width:560px){.cmp{grid-template-columns:86px repeat(3,1fr) 64px;gap:4px;font-size:12px}.cmp .cell em{font-size:10px;padding-left:3px}.rhead .big{font-size:26px}}
+@media (max-width:560px){.cmp{grid-template-columns:minmax(0,76px) repeat(3,minmax(0,1fr)) minmax(0,56px);gap:4px;font-size:12px}.cmp>*{min-width:0;overflow:hidden;text-overflow:ellipsis}.cmp .cell em{font-size:10px;padding-left:3px}.rhead .big{font-size:26px}}
 
 .viz{--c0:#7d8a94;--c1:#4c9cf0;--c2:#ff8a4f;--c3:#2fd1ab;--c4:#ffc02e;--c5:#ff9bc1;--c6:#3fb950;--c7:#8f76f2;--c8:#ff6b66}
 @media (prefers-color-scheme:dark){:root:not([data-look="light"]) .viz{--c0:#7d8a94;--c1:#4c9cf0;--c2:#ff8a4f;--c3:#2fd1ab;--c4:#ffc02e;--c5:#ff9bc1;--c6:#3fb950;--c7:#8f76f2;--c8:#ff6b66}}
@@ -387,6 +387,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     <select id="selYear" aria-label="Year"></select>
     <button id="btnTheme" class="icob" title="Switch light / dark" aria-label="Switch light or dark">☀︎</button>
     <button id="btnRefresh" class="icob" title="Reload from Google Sheets" aria-label="Refresh">↻</button>
+    <button id="btnSignOut" class="icob" title="Sign out on this device" aria-label="Sign out" onclick="window.ledgerSignOut && window.ledgerSignOut()">⎋</button>
     <span class="sync" id="syncLabel">Connecting…</span>
   </div>
 </div></header>
@@ -398,10 +399,10 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
   <button class="minbar" data-for="hh" aria-expanded="true"><span>🔥 All our money · burn rate</span><span class="mi">–</span></button><div class="hh" id="hh"></div>
   <div class="cdown" id="cdown"></div>
   <button class="minbar" data-for="quick" aria-expanded="true"><span>＋ Quick add</span><span class="mi">–</span></button><div class="quick" id="quick">
-    <div class="qrow"><span class="qplus">＋</span><input id="qIn" type="text" autocomplete="off" placeholder="Quick add: 2.49 aldi eggs   ·   12 aed doner   ·   ₹70000 india welfare" aria-label="Quick add a purchase"><select id="qCat" aria-label="Category"></select><select id="qPay" aria-label="Paid with"><option value="card">card</option><option value="wallet">wallet card</option><option value="cash">cash</option></select><button class="primary" id="qSave" disabled>Save</button><button id="qClear" class="clr" title="Clear" aria-label="Clear quick add">✕</button></div>
+    <div class="qrow"><span class="qplus">＋</span><input id="qIn" type="text" autocomplete="off" placeholder="Quick add: 2.49 shop milk   ·   12 lunch" aria-label="Quick add a purchase"><select id="qCat" aria-label="Category"></select><select id="qPay" aria-label="Paid with"><option value="card">card</option><option value="wallet">wallet card</option><option value="cash">cash</option></select><button class="primary" id="qSave" disabled>Save</button><button id="qClear" class="clr" title="Clear" aria-label="Clear quick add">✕</button></div>
     <div class="qprev" id="qPrev">Type the amount and the store the moment you pay. It saves with today's date. On a phone, tap the 🎤 on your keyboard to speak it.</div>
   </div>
-  <button class="minbar" data-for="plan" aria-expanded="true"><span>🎯 My plan · Dec – Mar</span><span class="mi">–</span></button><div class="plan" id="plan"></div>
+  <button class="minbar" data-for="plan" aria-expanded="true"><span id="planTitle">🎯 My plan</span><span class="mi">–</span></button><div class="plan" id="plan"></div>
   <button class="minbar" data-for="kpis" aria-expanded="true"><span>📊 This month at a glance</span><span class="mi">–</span></button><div class="kpis" id="kpis">
     <div class="kpi"><div class="lab">This month</div><div class="val">—</div><div class="sub">Loading your sheet</div></div>
     <div class="kpi"><div class="lab">Baseline (12-month avg)</div><div class="val">—</div><div class="sub">&nbsp;</div></div>
@@ -470,9 +471,9 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
       <div class="dform" id="dForm" hidden><input id="dPerson" type="text" placeholder="Person" aria-label="Person"><select id="dType" aria-label="Type"><option>BORROWED</option><option>REPAID</option><option>LENT</option><option>GOT BACK</option></select><input id="dAmt" type="number" step="0.01" placeholder="Amount" aria-label="Amount"><select id="dCur" aria-label="Currency"><option>AED</option><option>EUR</option><option>INR</option></select><input id="dNote" type="text" placeholder="Note (optional)" aria-label="Note"><button id="dSave">Add</button><button id="dClear" class="clr" title="Clear the form">Clear</button></div>
       <div class="note" id="dStatus"></div></div>
     <div class="card" id="parentsCard"><h3>👴👵 Parents</h3><p class="note q">Every row where RESPONSIBLE names a parent, but not your own household. Kept apart from India home money.</p><div id="parents"></div></div>
-    <div class="card" id="sinceCard"><h3>🧭 Family &amp; kids since…</h3><p class="note q">Everything for the family from the month you pick until today: INDIA WELFARE, SCHOOL FEES, the kids’ trips, and any other row where RESPONSIBLE names one of the kids (without you) or the category is KIDS. Giving rows are left out. It starts from the month saved in your settings.</p>
+    <div class="card" id="sinceCard"><h3 id="sinceTitle">🧭 Family since…</h3><p class="note q">Everything for the family from the month you pick until today: INDIA WELFARE, SCHOOL FEES, the kids’ trips, and any other row where RESPONSIBLE names one of the kids (without you) or the category is KIDS. Giving rows are left out. It starts from the month saved in your settings.</p>
       <div class="sincepick"><label>From <select id="sinceMon" aria-label="Start month"></select></label><select id="sinceYear" aria-label="Start year"></select></div><div id="since"></div></div>
-    <div class="card" id="indiaCard"><h3>🏡 India Welfare + kids' fees</h3><p class="note q">Every row whose description says INDIA WELFARE or FEES. Averages count every calendar month, including months with nothing sent.</p><div id="india"></div></div>
+    <div class="card" id="indiaCard"><h3 id="indiaTitle">🏡 Home money + fees</h3><p class="note q">Every row whose description says INDIA WELFARE or FEES. Averages count every calendar month, including months with nothing sent.</p><div id="india"></div></div>
     <div class="card"><h3>Warnings · tap an icon</h3><div class="chips" id="chips"></div><div id="chipText" class="alerts"></div><div class="alerts" id="alerts" hidden></div></div>
     <div class="card"><h3>Money in vs money out, payout months</h3><p class="note q" id="burnQ"></p><div id="burn"></div><div class="legend" id="burnLegend"></div></div>
     <div class="card"><h3 id="bubblesTitle">Where it went this month</h3><p class="note q">Ring = this month against your usual (last 3 months). Green ring = normal, amber = higher, red = much higher. Tap a bubble for its entries.</p><div class="bubbles" id="bubbles"></div></div>
