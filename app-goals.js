@@ -149,6 +149,9 @@ button.gx{display:inline-grid;place-items:center;gap:0;min-width:38px;min-height
 .gdwd{text-align:center;color:var(--muted)}.gdwd.on{color:var(--accent);font-weight:800}.gdwt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gdwc{height:28px;border-radius:8px;border:0;background:var(--tint2);padding:0;font-size:12px;font-weight:700;color:var(--ink)}.gdwc.has{background:color-mix(in srgb,var(--c) var(--n),transparent)}
 .gdwc.nolog{background:none;border:1px dashed var(--edge)}.gdwc.fut{background:none}
+.gdwc.pend{background:none;border:1.5px solid var(--accent)}
+.gmusth{font-size:14px;margin:4px 0 0}.gmust .gdwc{display:grid;place-items:center}
+.gdwg.gmust{grid-template-columns:112px repeat(7,minmax(0,1fr))}
 .gdwsel{background:var(--tint2);border-radius:12px;padding:8px 11px}
 .gdwl{display:grid;gap:8px}.gdwday{background:var(--tint);border-radius:14px;padding:9px 11px}.gdwday.nolog{background:none;border:1px dashed var(--edge)}
 .gdwchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gdwchips span{font-size:12.5px;border-radius:999px;padding:4px 10px;border:1px solid color-mix(in srgb,var(--c) 42%,transparent);background:color-mix(in srgb,var(--c) 13%,transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -251,9 +254,11 @@ function gNumber(v) {
   return parseFloat(t);
 }
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp, dl] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp, dl, md] = r.map(x => x?.payload?.values || []);
   /* DONE LOG (25 Dec, his way to rebuild goals from real days): DATE | TIME | WHAT HE DID | NOTE | TYPE, one item a row. */
-  GOALS.doneLog = (dl || []).map(v => ({ day: gParseDay(v[0]), time: String(v[1] || "").trim(), what: String(v[2] || "").trim(), type: String(v[4] || "").trim() || "Other" })).filter(x => x.day && x.what);
+  GOALS.doneLog = (dl || []).map(v => ({ day: gParseDay(v[0]), time: String(v[1] || "").trim(), what: String(v[2] || "").trim(), type: String(v[4] || "").trim() || "Other", must: String(v[5] || "").trim().toLowerCase() })).filter(x => x.day && x.what);
+  /* MUST DO (his non-negotiables, 25 Dec): ID | EMOJI | HABIT | DAYS A WEEK (blank = not set) | NOTE | ORDER. A day counts only from a DONE LOG row whose column F names the ID. */
+  GOALS.must = (md || []).map(v => ({ id: String(v[0] || "").trim().toLowerCase(), e: v[1] || "•", name: String(v[2] || "").trim(), per: String(v[3] ?? "").trim() === "" ? null : +v[3] || 0, ord: +v[5] || 99 })).filter(x => x.id && x.name).sort((a, b) => a.ord - b.ord);
   /* Muhasaba (Gunaah diary): DATE | HOW | TAWBA 0/1 | TOMORROW | DETAILS. The last row for a day wins. Shown only in its own closed card. */
   const mm = new Map(); mu.forEach(v => { const day = gParseDay(v[0]); if (day) mm.set(day, { day, how: String(v[1] || "").trim(), tawba: String(v[2] ?? "").trim() === "1", next: String(v[3] || "").trim(), det: String(v[4] || "") }); });
   GOALS.mu = [...mm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
@@ -286,7 +291,7 @@ function gParse(r) {
   GOALS.journal = [...jm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C", "STEPS!A2:C", "'DONE LOG'!A2:E"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C", "STEPS!A2:C", "'DONE LOG'!A2:F", "'MUST DO'!A2:F"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -874,6 +879,17 @@ function gDoneWeek() {
   card.append(gh("div", { class: "gdwh" }, gh("button", { class: "gx", "aria-label": "Earlier week", text: "‹", onclick: () => { GOALS.wkOff = off - 1; GOALS.wkSel = null; redraw(); } }),
     gh("div", {}, gh("h2", { text: "✅ What I did · " + fmtD(days[0]) + " – " + fmtD(days[6]) }), gh("div", { class: "gsub", text: log.length ? log.length + " thing" + (log.length === 1 ? "" : "s") + " logged" : "Tell Claude what you did; it lands here." })),
     gh("button", { class: "gx", "aria-label": "Later week", text: "›", disabled: off >= 0, onclick: () => { GOALS.wkOff = Math.min(0, off + 1); GOALS.wkSel = null; redraw(); } })));
+  const must = GOALS.must || [];
+  if (must.length) { const short = m => ({ fajr: "Fajr", adiyat: "Adiyat", khazaain: "Khazaain", hifz: "Hifz", tasbeeh: "Tasbeeh", duakamil: "Dua Kamil", tajweed: "Tajweed", walk: "Walk" }[m.id] || m.name.split(" ")[0]);
+    const mg = gh("div", { class: "gdwg gmust" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
+    const did = (d, m) => log.some(x => x.day === d && x.must === m.id), left = [];
+    must.forEach(m => { const n = days.filter(d => d <= today && did(d, m)).length;
+      mg.append(gh("span", { class: "gdwt", title: m.name, text: m.e + " " + short(m) + (m.per ? " " + n + "/" + m.per : n ? " " + n : "") }));
+      days.forEach(d => { if (d > today) return mg.append(gh("span", { class: "gdwc fut" }));
+        const ok = did(d, m); if (d === today && !ok) left.push(m.e + " " + short(m));
+        mg.append(gh("span", { class: "gdwc" + (ok ? " has" : d === today ? " pend" : ""), style: ok ? "--c:var(--accent);--n:55%" : "", text: ok ? "✓" : "", role: "img", "aria-label": m.name + ", " + d + ": " + (ok ? "done" : d === today ? "still to do" : "not logged") })); }); });
+    card.append(gh("h3", { class: "gmusth", text: "🔒 Must-do" }), mg);
+    if (off === 0) card.append(gh("div", { class: "gsub gdwsel", text: left.length ? "Still to do today: " + left.join(" · ") : "✓ All must-dos done today" })); }
   const logged = new Set(log.map(x => x.day));
   const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
   types.forEach(t => { const [e, c] = gTc(t);
