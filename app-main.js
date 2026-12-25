@@ -480,6 +480,7 @@ function renderAll() {
   safe("quick add", () => { fillQuickCats(); showQuick(); });
   [ renderKpis, renderSpend, renderEntries, renderItems, fillCats ].forEach((f => safe(f.name, f)));
   safe("renderPulse", renderPulse);
+  safe("rings", () => typeof window.gRenderRings === "function" && window.gRenderRings()); /* Style A: the food ring replaced the pulse line */
   if (failed.length) banner("err", "Part of the page couldn't be drawn (" + failed.join(", ") + "). Tap refresh; if it stays, tell Claude.");
   const unread = rows.filter((r => String(r.raw?.[0] ?? "").trim() !== "" && !isFinite(r.amt)));
   if (unread.length) banner("warn", unread.length + " EXPENSES row(s) have an amount the app can't read and are left out of totals (first: row " + unread[0].r + ", \"" + unread[0].raw[0] + "\"). Fix the amount in the sheet.");

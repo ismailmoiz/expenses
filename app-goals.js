@@ -62,13 +62,13 @@ function gEnqueue(job) {
 .gstrip span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gnow .gsky[data-tone="night"]{background:linear-gradient(180deg,#15123A,#2B1B6B)}.gnow .gsky[data-tone="dawn"]{background:linear-gradient(180deg,#3B2A7A,#B4527A 70%,#E2775A)}
 .gnow .gsky[data-tone="day"]{background:linear-gradient(180deg,#1E4AA0,#3366C4 70%,#5B4FB8)}.gnow .gsky[data-tone="dusk"]{background:linear-gradient(180deg,#4A2580,#8C3F8F 60%,#B5475E)}
-.gnow .garc{width:100%;height:auto;max-height:76px;display:block;margin-top:4px}.gnow .garcl{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+.gnow .garc{width:100%;height:auto;max-height:84px;display:block;margin-top:4px}.gnow .garcl{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
 .grings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px}
 .gring{border:0;background:none;color:#fff;display:grid;justify-items:center;gap:2px;padding:4px 0;min-height:48px;cursor:pointer}
 .gringv{position:relative;width:min(92px,100%);aspect-ratio:1;display:grid;place-items:center}.gringv svg{position:absolute;inset:0;width:100%;height:100%}
 .gringv b{position:relative;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gring small{font-size:12px;opacity:.85}
-.gdeck{margin:8px 0;display:grid;gap:8px}.gdeckt{flex-wrap:nowrap;overflow:hidden}.gdeckt button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:36px}
+.gdeck{margin:8px 0;display:grid;gap:8px}.gdeckt{flex-wrap:nowrap;overflow:hidden}.gdeckt{gap:6px}.gdeckt>button{flex:1 0 auto;min-width:0;padding:4px 8px;justify-content:center;white-space:nowrap;min-height:42px}
 .gnow .ghg.ghg3{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gnow .ghg.ghg3 button{min-height:44px;padding:6px 8px;display:flex;gap:6px;align-items:center;font-size:13px}
 .gnow .ghg.ghg3 button b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gring-sheet .gsheetp{max-height:86vh;overflow:auto}.gring-sheet .gfood{background:none;box-shadow:none;padding:0;margin:0}
@@ -303,8 +303,8 @@ function gParse(r) {
   /* Food diary: DATE | MEAL | WHAT | HOW MUCH | NOTE. What he ate, never money and never "waste". */
   GOALS.food = fd.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), meal: String(v[1] || "").trim(), what: String(v[2] || "").trim(), qty: String(v[3] || "").trim(), kcal: Math.round(gNumber(v[5])) || 0 })).filter(x => x.day && x.what);
   /* SETTINGS tab (25 Dec): kcal_target is his own number; empty means no target is shown. */
-  const kt = (st || []).find(v => String(v[0] || "").trim() === "kcal_target"); GOALS.kcalTarget = kt ? Math.round(parseFloat(kt[1])) || 0 : 0;
-  const stt = (st || []).find(v => String(v[0] || "").trim() === "steps_target"); GOALS.stepsTarget = stt ? Math.round(parseFloat(stt[1])) || 0 : 0;
+  const kt = (st || []).find(v => String(v[0] || "").trim() === "kcal_target"); GOALS.kcalTarget = kt ? Math.round(gNumber(kt[1])) || 0 : 0;
+  const stt = (st || []).find(v => String(v[0] || "").trim() === "steps_target"); GOALS.stepsTarget = stt ? Math.round(gNumber(stt[1])) || 0 : 0;
   /* STEPS: DATE | STEPS | NOTE, typed by him. Only grows; the last row for a day wins. */
   GOALS.steps = new Map(); (sp || []).forEach(v => { const day = gParseDay(v[0]), n = Math.round(gNumber(v[1])); if (day && n >= 0) GOALS.steps.set(day, n); });
   /* Grocery list: ITEM | ADDED | BOUGHT 0/1 | BOUGHT ON | NOTE. A tick here never records an expense; receipts do that. */
@@ -344,7 +344,7 @@ function gHealthSteps() {
 const gStepsWhy = e => /disabled|not been used|SERVICE_DISABLED/i.test(e?.message || "") ? "api"
   : /profile|not found|NOT_FOUND|ACCOUNT_NOT_LINKED|not linked/i.test(e?.message || "") ? "profile"
   : e?.code === "denied" ? "denied" : e?.message === "busy" ? "" : "other";
-function gRenderSteps() { const old = document.getElementById("gSteps"); if (!old) return; const a = document.activeElement; if (old.contains(a) && a?.tagName === "INPUT" && a.value) return; old.replaceWith(gStepsBox(gIso(gToday()))); }
+function gRenderSteps() { gRenderRings(); const old = document.getElementById("gSteps"); if (!old) return; const a = document.activeElement; if (old.contains(a) && a?.tagName === "INPUT" && a.value) return; old.replaceWith(gStepsBox(gIso(gToday()))); }
 const gDone = (day, id) => GOALS.log.get(day + "|" + id) === true;
 
 async function startGoals() {
@@ -446,7 +446,7 @@ function gSkyPos(nowD, tt) {
 const gArcPt = f => { const x = 10 + 334 * f, u = (x - 177) / 167; return [x, 64 - 47 * (1 - u * u)]; };
 function gSkyArc(tt) {
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), mk = (n, at) => { const e = document.createElementNS(ns, n); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  svg.setAttribute("viewBox", "0 0 354 70"); svg.setAttribute("class", "garc"); svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", "0 0 354 78"); svg.setAttribute("class", "garc"); svg.setAttribute("aria-hidden", "true");
   svg.append(mk("path", { d: "M10 64 Q177 -30 344 64", stroke: "rgba(255,255,255,.4)", "stroke-width": 2, fill: "none", "stroke-dasharray": "4 5" }),
     mk("circle", { cx: 10, cy: 64, r: 4, fill: "#BFD7FF" }), mk("circle", { cx: 344, cy: 64, r: 4, fill: "#FFB38A" }),
     mk("circle", { id: "gSkyDot", r: 9, fill: "#FFD166", stroke: "rgba(255,255,255,.7)", "stroke-width": 2 }));
@@ -543,16 +543,20 @@ function gRings(today) {
   const fmt = v => Math.round(v).toLocaleString("en-GB"), row = gh("div", { class: "grings", id: "gRings" });
   /* food money: drawn from the ledger's own food rule */
   let fl = null, ft = 0;
-  try { if (typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(); ft = foodTarget(); fl = ft - foodSpent(n.getFullYear(), n.getMonth()); } } catch {}
+  const loaded = (() => { try { return typeof rows === "undefined" || rows.length > 0; } catch { return true; } })(); /* before EXPENSES arrives, show "€ –", not a full budget */
+  try { if (loaded && typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(); ft = foodTarget(); fl = ft - foodSpent(n.getFullYear(), n.getMonth()); } } catch {}
   row.append(fl != null && isFinite(fl)
     ? gRing(ft ? Math.max(0, fl) / ft : 0, "#4ADE80", (fl < 0 ? "+" : "") + "€" + fmt(Math.abs(fl)), fl < 0 ? "food over" : "food left", "Food money: " + (fl < 0 ? "€" + fmt(-fl) + " over" : "€" + fmt(fl) + " left") + " this month. Opens Money.", () => typeof showView === "function" && showView("money"))
     : gRing(0, "#4ADE80", "€ –", "food left", "Food money. Opens Money.", () => typeof showView === "function" && showView("money")));
   const auto = GOALS.autoSteps || {}, st = GOALS.steps.get(today) ?? auto[today], stT = GOALS.stepsTarget || 10000;
   row.append(gRing(st ? st / stT : 0, "#38BDF8", st != null ? fmt(st) : "–", "steps", "Steps today: " + (st != null ? fmt(st) + " of " + fmt(stT) : "none yet") + ". Opens steps.", () => gSheet("👣 Steps today", () => gStepsBox(today))));
   const kd = gKcalDay(today), kT = GOALS.kcalTarget || 2000;
-  row.append(gRing(kd.est ? kd.sum / kT : 0, "#F59E0B", kd.est ? "≈" + fmt(kd.sum) : kd.n ? kd.n + " ate" : "–", "kcal", "Calories today: " + (kd.est ? "about " + fmt(kd.sum) + " of " + fmt(kT) : "none logged") + ". Opens the food diary.", () => gSheet("🍽️ Food today", () => { const c = gFoodCard(); c.id = "gFoodSheet"; c.querySelector("h2")?.remove(); return c; })));
+  row.append(gRing(kd.est ? kd.sum / kT : 0, "#F59E0B", kd.est ? "≈" + fmt(kd.sum) : kd.n ? kd.n + " ate" : "–", "kcal", "Calories today: " + (kd.est ? "about " + fmt(kd.sum) + " of " + fmt(kT) : "none logged") + ". Opens the food diary.", () => gSheet("🍽️ Food today", () => { const c = gFoodCard("sheet-"); c.id = "gFoodSheet"; c.querySelector("h2")?.remove(); return c; })));
   return row;
 }
+/* Redraw only the rings: the ledger calls this after EXPENSES loads and after every save; steps from Google Health too. */
+function gRenderRings() { const r = document.getElementById("gRings"); if (r && GOALS.habits) r.replaceWith(gRings(gIso(gToday()))); }
+if (typeof window !== "undefined") window.gRenderRings = gRenderRings;
 function gDeck(today) {
   const nz = gNamaazBox(today), hz = gHifzBox(today, true), sb = gSabakBox();
   const nzNext = (GOALS.namaaz || []).find(x => !x.done);
@@ -1155,7 +1159,7 @@ function gDiary() {
    One-tap ideas come only from what he logged before and his grocery list. It never records an expense. */
 /* Calories logged for one day: only items with an estimate are added up. */
 function gKcalDay(d) { const f = GOALS.food.filter(x => x.day === d), k = f.filter(x => x.kcal > 0); return { n: f.length, est: k.length, sum: k.reduce((s, x) => s + x.kcal, 0) }; }
-function gFoodCard() {
+function gFoodCard(pre = "") {
   const t0 = gToday(), day = gIso(t0), fast = !!gFastToday(t0);
   const meals = fast ? ["Sihori", "Iftar", "Dinner", "Snack"] : ["Breakfast", "Lunch", "Dinner", "Snack"];
   const h = new Date().getHours(), guess = fast ? (h < 9 ? "Sihori" : h < 19 ? "Iftar" : "Dinner") : (h < 11 ? "Breakfast" : h < 17 ? "Lunch" : "Dinner");
@@ -1163,9 +1167,9 @@ function gFoodCard() {
   const card = gh("div", { class: "gcard gfood", id: "gFood" }, gh("h2", { text: "🍽️ Food diary" }),
     gh("div", { class: "gsub", text: (fast ? "Fasting day · " : "") + "What you ate today. A few words are enough." }));
   const chips = gh("div", { class: "gchips gfchips" });
-  const what = gh("input", { type: "text", "data-k": "food-what", placeholder: "What did you eat?", "aria-label": "What did you eat", maxlength: 120 });
-  const qty = gh("input", { type: "text", "data-k": "food-qty", placeholder: "How much (optional)", "aria-label": "How much", maxlength: 40 });
-  const kc = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 5000, "data-k": "food-kcal", placeholder: "kcal (optional)", "aria-label": "Calories, optional" });
+  const what = gh("input", { type: "text", "data-k": pre + "food-what", placeholder: "What did you eat?", "aria-label": "What did you eat", maxlength: 120 });
+  const qty = gh("input", { type: "text", "data-k": pre + "food-qty", placeholder: "How much (optional)", "aria-label": "How much", maxlength: 40 });
+  const kc = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 5000, "data-k": pre + "food-kcal", placeholder: "kcal (optional)", "aria-label": "Calories, optional" });
   const add = gh("button", { class: "gadd", text: "Add" });
   const drawChips = () => chips.replaceChildren(...meals.map(m => gh("button", { class: m === meal ? "on" : "", "aria-pressed": String(m === meal), text: m, onclick: () => { meal = GOALS.foodMeal = m; drawChips(); } })));
   drawChips();
@@ -1196,11 +1200,13 @@ function gFoodCard() {
   if (!todays.length) list.append(gh("div", { class: "gsub", text: "Nothing logged yet today." }));
   /* Calories (25 Dec): estimates only, so every number has "≈" and can be corrected here. No pass or fail, no red. */
   const kd = gKcalDay(day);
-  if (todays.length) list.prepend(gh("div", { class: "gkcal" }, gh("b", { text: kd.est ? "≈ " + kd.sum.toLocaleString("en-GB") + (GOALS.kcalTarget ? " of " + GOALS.kcalTarget.toLocaleString("en-GB") : "") + " kcal today" : "No calorie estimates yet today" }),
+  const kText = () => { const k = gKcalDay(day); return k.est ? "≈ " + k.sum.toLocaleString("en-GB") + (GOALS.kcalTarget ? " of " + GOALS.kcalTarget.toLocaleString("en-GB") : "") + " kcal today" : "No calorie estimates yet today"; };
+  if (todays.length) list.prepend(gh("div", { class: "gkcal" }, gh("b", { text: kText() }),
     kd.est < kd.n ? gh("span", { text: (kd.n - kd.est) + " without an estimate" }) : null));
   if (todays.length) list.append(gh("details", { class: "gmore gkfix", open: GOALS.kfixOpen ? "" : null, ontoggle: e => { GOALS.kfixOpen = e.target.open; } }, gh("summary", { text: "Correct the calories" }),
-    ...todays.map(f => { const inp = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 5000, "data-k": "kc-" + (f.row || f.what), value: f.kcal || "", placeholder: "kcal", "aria-label": "Calories for " + f.what });
+    ...todays.map(f => { const inp = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 5000, "data-k": pre + "kc-" + (f.row || f.what), value: f.kcal || "", placeholder: "kcal", "aria-label": "Calories for " + f.what });
       inp.onchange = () => { const v = Math.max(0, Math.round(+inp.value) || 0), old = f.kcal; if (!f.row) { gBanner("warn", "Still saving that item. Try again in a moment."); return; } f.kcal = v; gClean(inp);
+        const hd = inp.closest(".gfood")?.querySelector(".gkcal b"); if (hd) hd.textContent = kText(); gRenderRings();
         gEnqueue(() => gCall("update_values", { range: "FOOD!F" + f.row, values: [[v || ""]] })).then(gRender).catch(() => { f.kcal = old; gRender(); gBanner("err", "Couldn't save that. Try again."); }); };
       return gh("label", { class: "gkrow" }, gh("span", { dir: "auto", text: f.what }), inp, gh("small", { text: "≈ kcal" })); })));
   card.append(list, chips, gh("div", { class: "gaddrow" }, what, add), gh("div", { class: "gaddrow" }, qty, kc),

@@ -387,7 +387,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     <select id="selYear" aria-label="Year"></select>
     <button id="btnTheme" class="icob" title="Switch light / dark" aria-label="Switch light or dark">☀︎</button>
     <button id="btnRefresh" class="icob" title="Reload from Google Sheets" aria-label="Refresh">↻</button>
-    <button id="btnSignOut" class="icob" title="Sign out on this device" aria-label="Sign out" onclick="window.ledgerSignOut && window.ledgerSignOut()">⎋</button>
+    <button id="btnSignOut" class="icob" title="Sign out on this device" aria-label="Sign out" onclick="if (this.dataset.ask) { window.ledgerSignOut && window.ledgerSignOut(); } else { this.dataset.ask = 1; this.textContent = 'Sign out?'; setTimeout(() => { delete this.dataset.ask; this.textContent = '⎋'; }, 4000); }">⎋</button>
     <span class="sync" id="syncLabel">Connecting…</span>
   </div>
 </div></header>
