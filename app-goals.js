@@ -80,6 +80,7 @@ function gEnqueue(job) {
 .gdwc.pend{background:none;border:1.5px solid #6CC49B}
 .gmusth{font-size:14px;margin:12px 0 0}
 .gmust .gdwc{display:grid;place-items:center}
+.gdwc.gak{background:none;font-size:15px}
 .gdwg.gmust{grid-template-columns:112px repeat(7,minmax(0,1fr))}
 .gdwsel{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;margin-bottom:4px}
 .gdwl{display:grid;gap:8px;margin-top:10px}.gdwday{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}.gdwday.nolog{background:none;border:1.5px dashed rgba(255,255,255,.2)}
@@ -882,7 +883,13 @@ function gDoneWeek() {
       days.forEach(d => { if (d > today) return mg.append(gh("span", { class: "gdwc fut" }));
         const ok = did(d, m); if (d === today && !ok) left.push(m.e + " " + short(m));
         mg.append(gh("span", { class: "gdwc" + (ok ? " has" : d === today ? " pend" : ""), style: ok ? "--c:#6CC49B" : "", text: ok ? "✓" : "", role: "img", "aria-label": m.name + ", " + d + ": " + (ok ? "done" : d === today ? "still to do" : "not logged") })); }); });
-    card.append(gh("h3", { class: "gmusth", text: "🔒 Must-do" }), mg);
+    /* His ask 25 Dec: a day with a slip he told about gets a warning, a finished day without one a proud mark. Icons only: nothing of the diary shows.
+       Days before his first diary night stay blank. "kept"/"clean"/"good"/"none" in HOW means no slip. */
+    const mu = GOALS.mu || [], first = mu.length ? mu[0].day : null, slip = d => mu.some(x => x.day === d && x.how && !/^(kept|clean|good|none|no)$/i.test(x.how));
+    if (first) { mg.append(gh("span", { class: "gdwt", title: "Akhlaaq", text: "🛡️ Akhlaaq" }));
+      days.forEach(d => { const bad = slip(d), proud = !bad && d >= first && d < today;
+        mg.append(gh("span", { class: "gdwc gak", text: bad ? "⚠️" : proud ? "🌟" : "", role: "img", "aria-label": d + ": " + (bad ? "warning" : proud ? "proud day" : "no mark yet") })); }); }
+    card.append(gh("h3", { class: "gmusth", text: "🔒 Must-do · daily" }), mg);
     if (off === 0) card.append(gh("div", { class: "gsub gdwsel", text: left.length ? "Still to do today: " + left.join(" · ") : "✓ All must-dos done today" })); }
   const logged = new Set(log.map(x => x.day));
   const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
