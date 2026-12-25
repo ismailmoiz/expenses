@@ -72,6 +72,14 @@ function gEnqueue(job) {
 .gnow .ghg.ghg3{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gnow .ghg.ghg3 button{min-height:44px;padding:6px 8px;display:flex;gap:6px;align-items:center;font-size:13px}
 .gnow .ghg.ghg3 button b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gring-sheet .gsheetp{max-height:86vh;overflow:auto}.gring-sheet .gfood{background:none;box-shadow:none;padding:0;margin:0}
+.gdwh{display:grid;grid-template-columns:36px 1fr 36px;gap:6px;align-items:center}.gdwh h2{font-size:16px;margin:0}.gdwh .gx:disabled{opacity:.3}
+.gdwg{display:grid;grid-template-columns:84px repeat(7,minmax(0,1fr));gap:5px;align-items:center;margin:10px 0 6px;font-size:12px}
+.gdwd{text-align:center;opacity:.7}.gdwd.on{opacity:1;color:#FFD166;font-weight:800}.gdwt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gdwc{height:28px;border-radius:7px;border:0;background:rgba(255,255,255,.08);padding:0;font:700 11px inherit;color:#1B1540}.gdwc.has{background:var(--c)}
+.gdwc.nolog{background:none;border:1.5px dashed rgba(255,255,255,.25)}.gdwc.fut{background:none}
+.gdwsel{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;margin-bottom:4px}
+.gdwl{display:grid;gap:8px;margin-top:10px}.gdwday{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}.gdwday.nolog{background:none;border:1.5px dashed rgba(255,255,255,.2)}
+.gdwchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gdwchips span{font-size:12px;border-radius:999px;padding:4px 9px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .gsheet{position:fixed;inset:0;z-index:99;background:rgba(5,6,20,.6);display:flex;align-items:flex-end;justify-content:center}
 .gsheetp{width:min(520px,100%);background:#1B1540;color:#fff;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
 .gsheetp input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff}
@@ -285,7 +293,9 @@ function gNumber(v) {
   return parseFloat(t);
 }
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp, dl] = r.map(x => x?.payload?.values || []);
+  /* DONE LOG (25 Dec, his way to rebuild goals from real days): DATE | TIME | WHAT HE DID | NOTE | TYPE, one item a row. */
+  GOALS.doneLog = (dl || []).map(v => ({ day: gParseDay(v[0]), time: String(v[1] || "").trim(), what: String(v[2] || "").trim(), type: String(v[4] || "").trim() || "Other" })).filter(x => x.day && x.what);
   /* Muhasaba (Gunaah diary): DATE | HOW | TAWBA 0/1 | TOMORROW | DETAILS. The last row for a day wins. Shown only in its own closed card. */
   const mm = new Map(); mu.forEach(v => { const day = gParseDay(v[0]); if (day) mm.set(day, { day, how: String(v[1] || "").trim(), tawba: String(v[2] ?? "").trim() === "1", next: String(v[3] || "").trim(), det: String(v[4] || "") }); });
   GOALS.mu = [...mm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
@@ -318,7 +328,7 @@ function gParse(r) {
   GOALS.journal = [...jm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C", "STEPS!A2:C"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C", "STEPS!A2:C", "'DONE LOG'!A2:E"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -798,7 +808,7 @@ const gRender = gKept(function gRender0() {
   if (GOALS.err) { p.append(gh("div", { class: "gcard" }, gh("h2", { text: "🌄 My day is loading…" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet: " + GOALS.err + ". Trying again every minute." }))); return; }
   /* Goals view (audit 22 Dec): 2 focus goals open, the other active goals as slim rows, to-dos, the week, Duas, Close the day last.
      The 24h dial is gone (Today's sky shows the next time); on phones a 4-week view replaces the year in pixels. */
-  p.append(gThisWeek(), gFocus(), gOthers(), gDiary(), gMuhasaba(), gFoodCard(), gScore(), gWeeks4(), gPixels(), gShelf(), gDuas(), gWall());
+  p.append(gThisWeek(), gDoneWeek(), gFocus(), gOthers(), gDiary(), gMuhasaba(), gFoodCard(), gScore(), gWeeks4(), gPixels(), gShelf(), gDuas(), gWall());
   gGrocery();
 });
 function gFocus() {
@@ -827,6 +837,38 @@ function gOthers() {
   return gh("div", { class: "gcard" }, gh("h2", { text: "🏔️ Other active goals" }), rows);
 }
 /* B4: one calm line of how the week went, Monday to today. Food is this MONTH against the monthly target from APP_CONFIG. */
+/* What I did this week (his pick 25 Dec): type x day grid, then each day's items in his words. A day with nothing is "not logged", never "missed". */
+const gTypeC = { "Ibadat": ["🕌", "#A78BFA"], "Qur'an & Hifz": ["📖", "#38BDF8"], "Study": ["📚", "#4ADE80"], "Body": ["💪", "#F59E0B"], "Family & Khidmat": ["🤝", "#F472B6"] };
+const gTc = t => gTypeC[t] || ["•", "#94A3B8"];
+function gDoneWeek() {
+  const t0 = gToday(), off = GOALS.wkOff || 0, mon = gDayAdd(t0, -((t0.getDay() + 6) % 7) + 7 * off), days = [...Array(7)].map((_, k) => gIso(gDayAdd(mon, k))), today = gIso(t0);
+  const log = (GOALS.doneLog || []).filter(x => x.day >= days[0] && x.day <= days[6]);
+  const types = [...Object.keys(gTypeC), ...new Set(log.map(x => x.type).filter(t => !gTypeC[t]))];
+  const fmtD = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const card = gh("div", { class: "gcard gdw", id: "gDoneWeek" });
+  const redraw = () => card.replaceWith(gDoneWeek());
+  card.append(gh("div", { class: "gdwh" }, gh("button", { class: "gx", "aria-label": "Earlier week", text: "‹", onclick: () => { GOALS.wkOff = off - 1; GOALS.wkSel = null; redraw(); } }),
+    gh("div", {}, gh("h2", { text: "✅ What I did · " + fmtD(days[0]) + " – " + fmtD(days[6]) }), gh("div", { class: "gsub", text: log.length ? log.length + " thing" + (log.length === 1 ? "" : "s") + " logged" : "Tell Claude what you did; it lands here." })),
+    gh("button", { class: "gx", "aria-label": "Later week", text: "›", disabled: off >= 0, onclick: () => { GOALS.wkOff = Math.min(0, off + 1); GOALS.wkSel = null; redraw(); } })));
+  const logged = new Set(log.map(x => x.day));
+  const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
+  types.forEach(t => { const [e, c] = gTc(t);
+    grid.append(gh("span", { class: "gdwt", title: t, text: e + " " + ({ "Qur'an & Hifz": "Qur'an", "Family & Khidmat": "Family" }[t] || t) }));
+    days.forEach(d => { const n = log.filter(x => x.day === d && x.type === t).length;
+      if (d > today) return grid.append(gh("span", { class: "gdwc fut" }));
+      if (!logged.has(d)) return grid.append(gh("span", { class: "gdwc nolog", title: "Not logged" }));
+      grid.append(gh("button", { class: "gdwc" + (n ? " has" : ""), style: n ? "--c:" + c + ";opacity:" + Math.min(1, .45 + n * .2) : "", text: n ? String(n) : "", "aria-label": t + ", " + d + ": " + (n ? n + " done" : "none"), onclick: () => { GOALS.wkSel = [d, t]; redraw(); } })); }); });
+  card.append(grid);
+  const sel = GOALS.wkSel; if (sel && sel[0] >= days[0] && sel[0] <= days[6]) { const it = log.filter(x => x.day === sel[0] && x.type === sel[1]);
+    card.append(gh("div", { class: "gsub gdwsel", dir: "auto", text: new Date(sel[0] + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + sel[1] + ": " + (it.length ? it.map(x => x.what).join(", ") : "nothing logged") })); }
+  card.append(gh("div", { class: "gsub", text: "Dashed day = nothing logged, not missed." }));
+  const list = gh("div", { class: "gdwl" });
+  days.filter(d => d <= today).forEach(d => { const it = log.filter(x => x.day === d), dn = new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+    list.append(it.length ? gh("div", { class: "gdwday" }, gh("b", { text: dn }), gh("div", { class: "gdwchips" }, ...it.map(x => { const [e, c] = gTc(x.type); return gh("span", { dir: "auto", style: "--c:" + c, text: e + " " + x.what }); })))
+      : gh("div", { class: "gdwday nolog" }, gh("b", { text: dn }), gh("span", { class: "gsub", text: " · nothing logged" }))); });
+  card.append(list);
+  return card;
+}
 function gThisWeek() {
   const t0 = gToday(), mon = gDayAdd(t0, -((t0.getDay() + 6) % 7)), from = gIso(mon), to = gIso(t0);
   const days = Math.round((t0 - mon) / 864e5) + 1, H = GOALS.habits.length || 1, inWk = d => d && d >= from && d <= to;
