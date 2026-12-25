@@ -78,7 +78,7 @@ function gEnqueue(job) {
 .gmuday{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.gmuday i{font-style:normal;color:#8FE3C0;white-space:nowrap}
 .gfood .gfchips>button{border-color:rgba(255,255,255,.3);color:inherit}.gfood .gfchips>.on{background:#FFD166;color:#1B1540;border-color:#FFD166}
 .gfood .gaddrow{display:flex;gap:8px}.gfood .gaddrow input{flex:1;min-width:0}.gfood .gaddrow{min-width:0}.gfood .gaddrow input{width:0}.gfood .gaddrow input[type=number]{flex:0 0 112px;width:112px}.gflist{display:grid;gap:6px}
-.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:12px;background:rgba(255,209,102,.14)}.gkcal b{font-size:15px}.gkcal span{font-size:12px;opacity:.8}
+.gsteps{display:grid;gap:6px;margin:10px 0}.gsteps .gaddrow{display:flex;gap:8px;min-width:0}.gsteps .gaddrow input{width:0;flex:1}.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:12px;background:rgba(255,209,102,.14)}.gkcal b{font-size:15px}.gkcal span{font-size:12px;opacity:.8}
 .gkrow{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;font-size:13px;margin-top:6px}.gkrow input{min-width:0}.gkrow small{opacity:.7}
 .gfrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;align-items:baseline}.gfrow b{font-size:13px;opacity:.85}
 .gtopgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
@@ -265,7 +265,7 @@ const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.
 
 /* ---------- data ---------- */
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp] = r.map(x => x?.payload?.values || []);
   /* Muhasaba (Gunaah diary): DATE | HOW | TAWBA 0/1 | TOMORROW | DETAILS. The last row for a day wins. Shown only in its own closed card. */
   const mm = new Map(); mu.forEach(v => { const day = gParseDay(v[0]); if (day) mm.set(day, { day, how: String(v[1] || "").trim(), tawba: String(v[2] ?? "").trim() === "1", next: String(v[3] || "").trim(), det: String(v[4] || "") }); });
   GOALS.mu = [...mm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
@@ -273,6 +273,9 @@ function gParse(r) {
   GOALS.food = fd.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), meal: String(v[1] || "").trim(), what: String(v[2] || "").trim(), qty: String(v[3] || "").trim(), kcal: Math.round(parseFloat(String(v[5] ?? "").replace(",", "."))) || 0 })).filter(x => x.day && x.what);
   /* SETTINGS tab (25 Dec): kcal_target is his own number; empty means no target is shown. */
   const kt = (st || []).find(v => String(v[0] || "").trim() === "kcal_target"); GOALS.kcalTarget = kt ? Math.round(parseFloat(kt[1])) || 0 : 0;
+  const stt = (st || []).find(v => String(v[0] || "").trim() === "steps_target"); GOALS.stepsTarget = stt ? Math.round(parseFloat(stt[1])) || 0 : 0;
+  /* STEPS: DATE | STEPS | NOTE, typed by him. Only grows; the last row for a day wins. */
+  GOALS.steps = new Map(); (sp || []).forEach(v => { const day = gParseDay(v[0]), n = Math.round(parseFloat(String(v[1] ?? "").replace(/[ ,.]/g, ""))); if (day && n >= 0) GOALS.steps.set(day, n); });
   /* Grocery list: ITEM | ADDED | BOUGHT 0/1 | BOUGHT ON | NOTE. A tick here never records an expense; receipts do that. */
   GOALS.grocery = gr.map((v, i) => ({ row: i + 2, item: String(v[0] || "").trim(), added: gParseDay(v[1]), done: String(v[2] ?? "").trim() === "1", on: gParseDay(v[3]) })).filter(x => x.item);
   /* Pending Namaaz: a fixed order (pray top to bottom, one by one). Column D: 1 = prayed. */
@@ -295,7 +298,7 @@ function gParse(r) {
   GOALS.journal = [...jm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C", "STEPS!A2:C"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -444,6 +447,7 @@ const gRenderNow = gKept(function gRenderNow0() {
   const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(t0, 6))).sort((x, y) => x.day.localeCompare(y.day));
   if (soon.length) box.append(gh("details", { class: "gsoon" }, gh("summary", { text: "📅 Coming days · " + soon.length }),
     ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))));
+  box.append(gStepsBox(today));
   /* Daily habits sit low (24 Dec, his ask): they have no goal or timeline yet, so they come after what he acts on. */
   box.append(gh("div", { class: "gnl", text: "Daily habits · " + done + " of " + GOALS.habits.length + " ticked today" }), hg,
     gh("details", { class: "gsoon ghcov" }, gh("summary", { text: "What each habit covers" }),
@@ -451,6 +455,24 @@ const gRenderNow = gKept(function gRenderNow0() {
   const wrote = GOALS.journal.some(j => j.day === gIso(gToday()));
   box.append(gh("button", { class: "glink", onclick: () => { GOALS.diaryTab = "tonight"; if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); } }, wrote ? "📔 Diary · tonight's page saved ✓" : "📔 Diary · write tonight's line ›"));
 });
+/* Steps (25 Dec): one box, typed from his phone's step count; no health permission. */
+function gStepsBox(today) {
+  const n = GOALS.steps.get(today), tgt = GOALS.stepsTarget, fmt = v => v.toLocaleString("en-GB");
+  const inp = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 100000, "data-k": "steps", placeholder: n != null ? "Change steps" : "Steps so far", "aria-label": "Steps today" });
+  const save = gh("button", { class: "gadd", text: "Save" });
+  save.onclick = () => {
+    const v = Math.round(+inp.value); if (!(v >= 0) || inp.value === "") return;
+    const old = GOALS.steps.get(today); GOALS.steps.set(today, v); gClean(inp); inp.value = ""; gRender();
+    gEnqueue(() => gCall("append_values", { range: "STEPS!A1", values: [[today, v, ""]] }))
+      .catch(() => { if (old == null) GOALS.steps.delete(today); else GOALS.steps.set(today, old); gRender(); gBanner("err", "Couldn't save your steps. Try again."); });
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") save.click(); };
+  const y = GOALS.steps.get(gIso(gDayAdd(gToday(), -1)));
+  return gh("div", { class: "gsteps", id: "gSteps" },
+    gh("div", { class: "gkcal" }, gh("b", { text: "👣 " + (n != null ? fmt(n) + (tgt ? " of " + fmt(tgt) : "") + " steps today" : "Steps today" + (tgt ? " · goal " + fmt(tgt) : "")) }),
+      y != null ? gh("span", { text: "Yesterday " + fmt(y) }) : null),
+    gh("div", { class: "gaddrow" }, inp, save));
+}
 function gTodayStrip(t0) {
   if (typeof calItems !== "function") return null;
   let ev = [], bills = [];
