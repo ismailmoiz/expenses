@@ -78,7 +78,7 @@ function gEnqueue(job) {
 .gmuday{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.gmuday i{font-style:normal;color:#8FE3C0;white-space:nowrap}
 .gfood .gfchips>button{border-color:rgba(255,255,255,.3);color:inherit}.gfood .gfchips>.on{background:#FFD166;color:#1B1540;border-color:#FFD166}
 .gfood .gaddrow{display:flex;gap:8px}.gfood .gaddrow input{flex:1;min-width:0}.gfood .gaddrow{min-width:0}.gfood .gaddrow input{width:0}.gfood .gaddrow input[type=number]{flex:0 0 112px;width:112px}.gflist{display:grid;gap:6px}
-.gsteps{display:grid;gap:6px;margin:10px 0}.gsteps .gaddrow{display:flex;gap:8px;min-width:0}.gsteps .gaddrow input{width:0;flex:1}.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:12px;background:rgba(255,209,102,.14)}.gkcal b{font-size:15px}.gkcal span{font-size:12px;opacity:.8}
+.gsteps{display:grid;gap:6px;margin:10px 0}.gsteps .gquiet{opacity:.6;font-size:12px}.gsteps .gaddrow{display:flex;gap:8px;min-width:0}.gsteps .gaddrow input{width:0;flex:1}.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:12px;background:rgba(255,209,102,.14)}.gkcal b{font-size:15px}.gkcal span{font-size:12px;opacity:.8}
 .gkrow{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;font-size:13px;margin-top:6px}.gkrow input{min-width:0}.gkrow small{opacity:.7}
 .gfrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;align-items:baseline}.gfrow b{font-size:13px;opacity:.85}
 .gtopgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
@@ -302,7 +302,18 @@ async function gLoad() {
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
+  gHealthSteps(); /* not awaited: Google Health never holds up the page */
 }
+/* Steps from Google Health (website only, after his tap on "Count steps automatically"). A typed number for a day wins. */
+function gHealthSteps() {
+  const H = window.ledgerSteps; if (!H || !H.on()) return;
+  H.days(7).then(m => { GOALS.autoSteps = m; GOALS.stepsErr = ""; gRenderSteps(); })
+    .catch(e => { GOALS.stepsErr = gStepsWhy(e); gRenderSteps(); });
+}
+const gStepsWhy = e => /disabled|not been used|SERVICE_DISABLED/i.test(e?.message || "") ? "api"
+  : /profile|not found|NOT_FOUND/i.test(e?.message || "") ? "profile"
+  : e?.code === "denied" ? "denied" : e?.message === "busy" ? "" : "other";
+function gRenderSteps() { const old = document.getElementById("gSteps"); if (old && !old.contains(document.activeElement)) old.replaceWith(gStepsBox(gIso(gToday()))); }
 const gDone = (day, id) => GOALS.log.get(day + "|" + id) === true;
 
 async function startGoals() {
@@ -457,8 +468,9 @@ const gRenderNow = gKept(function gRenderNow0() {
 });
 /* Steps (25 Dec): one box, typed from his phone's step count; no health permission. */
 function gStepsBox(today) {
-  const n = GOALS.steps.get(today), tgt = GOALS.stepsTarget, fmt = v => v.toLocaleString("en-GB");
-  const inp = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 100000, "data-k": "steps", placeholder: n != null ? "Change steps" : "Steps so far", "aria-label": "Steps today" });
+  const auto = GOALS.autoSteps || {}, typed = GOALS.steps.get(today), fromH = typed == null && auto[today] != null;
+  const n = typed ?? auto[today], tgt = GOALS.stepsTarget, fmt = v => v.toLocaleString("en-GB");
+  const inp = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 100000, "data-k": "steps", placeholder: n != null ? (fromH ? "Correct the count" : "Change steps") : "Steps so far", "aria-label": "Steps today" });
   const save = gh("button", { class: "gadd", text: "Save" });
   save.onclick = () => {
     const v = Math.round(+inp.value); if (!(v >= 0) || inp.value === "") return;
@@ -467,11 +479,17 @@ function gStepsBox(today) {
       .catch(() => { if (old == null) GOALS.steps.delete(today); else GOALS.steps.set(today, old); gRender(); gBanner("err", "Couldn't save your steps. Try again."); });
   };
   inp.onkeydown = e => { if (e.key === "Enter") save.click(); };
-  const y = GOALS.steps.get(gIso(gDayAdd(gToday(), -1)));
+  const yd = gIso(gDayAdd(gToday(), -1)), y = GOALS.steps.get(yd) ?? auto[yd];
+  const H = window.ledgerSteps, on = !!H?.on(), err = GOALS.stepsErr || "";
+  const why = { api: "Google Health isn't switched on for this website yet.", profile: "Google Health has no steps for you yet: open the Google Health app once and choose \"Just the app\".", denied: "Google Health wasn't allowed, so steps stay typed.", other: "Couldn't read Google Health just now. Your typed steps still work." }[err];
+  const link = H && !on ? gh("button", { class: "glink", onclick: e => { e.target.disabled = true; H.connect().then(() => { GOALS.stepsErr = ""; gHealthSteps(); gRenderSteps(); }).catch(x => { GOALS.stepsErr = gStepsWhy(x); gRenderSteps(); }); } }, "Count steps automatically from Google Health ›") : null;
   return gh("div", { class: "gsteps", id: "gSteps" },
     gh("div", { class: "gkcal" }, gh("b", { text: "👣 " + (n != null ? fmt(n) + (tgt ? " of " + fmt(tgt) : "") + " steps today" : "Steps today" + (tgt ? " · goal " + fmt(tgt) : "")) }),
+      fromH ? gh("span", { text: "from Google Health" }) : null,
       y != null ? gh("span", { text: "Yesterday " + fmt(y) }) : null),
-    gh("div", { class: "gaddrow" }, inp, save));
+    why ? gh("div", { class: "gsub" }, why, err === "api" ? gh("a", { href: H.apiPage, target: "_blank", rel: "noopener", text: " Open the switch ›" }) : null) : null,
+    gh("div", { class: "gaddrow" }, inp, save), link,
+    on ? gh("button", { class: "glink gquiet", onclick: () => { H.forget(); GOALS.autoSteps = null; GOALS.stepsErr = ""; gRenderSteps(); } }, "Stop reading Google Health") : null);
 }
 function gTodayStrip(t0) {
   if (typeof calItems !== "function") return null;

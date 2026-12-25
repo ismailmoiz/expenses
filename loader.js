@@ -14,7 +14,10 @@
   /* Google Calendar is optional and view only. It is asked for only when the owner taps "Connect Google Calendar". */
   const CAL_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
   let calOn = false; try { calOn = localStorage.getItem("cal.on") === "1"; } catch {}
-  const scopes = () => calOn ? SCOPES + " " + CAL_SCOPE : SCOPES;
+  /* Steps from Google Health: optional and view only, asked for only when he taps "Count steps automatically". */
+  const STEPS_SCOPE = "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly";
+  let stepsOn = false; try { stepsOn = localStorage.getItem("steps.on") === "1"; } catch {}
+  const scopes = () => SCOPES + (calOn ? " " + CAL_SCOPE : "") + (stepsOn ? " " + STEPS_SCOPE : "");
   const PHOTO_FOLDER_NAME = "Ledger receipt photos";
   const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets/";
   let token = null, tokenExp = 0, tokenClient = null, pending = null, started = false;
@@ -38,8 +41,10 @@
     if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
     if (pending) return pending;
     pending = new Promise((res, rej) => {
-      tokenClient.callback = r => { pending = null; if (r.error) return rej(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); res(token); };
-      tokenClient.error_callback = e => { pending = null; rej(e); };
+      /* If the optional steps permission ever breaks sign-in, drop it so the next tap signs in as before. */
+      const off = () => { if (stepsOn) { stepsOn = false; try { localStorage.removeItem("steps.on"); } catch {} } };
+      tokenClient.callback = r => { pending = null; if (r.error) { off(); return rej(r); } token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); res(token); };
+      tokenClient.error_callback = e => { pending = null; if (e?.type !== "popup_closed") off(); rej(e); };
       tokenClient.requestAccessToken({ prompt: prompt ?? "", scope: scopes() });
     });
     return pending;
@@ -57,23 +62,45 @@
   }
   /* The Calendar page's switch: connect() must run straight from a tap, because Google opens a small window. */
   const setCal = on => { calOn = on; try { on ? localStorage.setItem("cal.on", "1") : localStorage.removeItem("cal.on"); } catch {} };
+  /* One tap asks Google for one more view-only permission. If he says no, the old pass and the old scopes stay. */
+  function addScope(scope, setOn) {
+    if (pending) return Promise.reject(new Error("busy"));
+    const old = [token, tokenExp];
+    token = null; setOn(true);
+    return new Promise((res, rej) => {
+      const fail = e => { setOn(false); if (!token) [token, tokenExp] = old; else keep(); rej(e); };
+      const p = pending = new Promise((ok, no) => {
+        tokenClient.callback = r => { pending = null; if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); ok(r); };
+        tokenClient.error_callback = e => { pending = null; no(e); };
+        tokenClient.requestAccessToken({ prompt: "", scope: scopes() });
+      });
+      p.then(r => { if (!String(r.scope || "").split(" ").includes(scope)) return fail(Object.assign(new Error("not allowed"), { code: "denied" })); setOn(true); res(); }, fail);
+    });
+  }
+  const project = CLIENT_ID.split("-")[0];
   window.ledgerCalendar = {
     on: () => calOn,
     forget: () => setCal(false),
-    apiPage: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=" + CLIENT_ID.split("-")[0],
-    connect() {
-      if (pending) return Promise.reject(new Error("busy"));
-      const old = [token, tokenExp];
-      token = null; calOn = true;
-      return new Promise((res, rej) => {
-        const fail = e => { setCal(false); if (!token) [token, tokenExp] = old; rej(e); };
-        const p = pending = new Promise((ok, no) => {
-          tokenClient.callback = r => { pending = null; if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); ok(r); };
-          tokenClient.error_callback = e => { pending = null; no(e); };
-          tokenClient.requestAccessToken({ prompt: "", scope: scopes() });
-        });
-        p.then(r => { if (!String(r.scope || "").split(" ").includes(CAL_SCOPE)) return fail(Object.assign(new Error("Calendar not allowed"), { code: "cal_denied" })); setCal(true); res(); }, fail);
-      });
+    apiPage: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=" + project,
+    connect: () => addScope(CAL_SCOPE, setCal).catch(e => { if (e?.code === "denied") e.code = "cal_denied"; throw e; })
+  };
+  const setSteps = on => { stepsOn = on; try { on ? localStorage.setItem("steps.on", "1") : localStorage.removeItem("steps.on"); } catch {} };
+  window.ledgerSteps = {
+    on: () => stepsOn,
+    forget: () => { setSteps(false); keep(); },
+    apiPage: "https://console.cloud.google.com/apis/library/health.googleapis.com?project=" + project,
+    connect: () => addScope(STEPS_SCOPE, setSteps),
+    /* Daily step totals from Google Health for the last n days (today included), as { "YYYY-MM-DD": count }. */
+    async days(n) {
+      const civil = d => ({ date: { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }, time: { hours: 0, minutes: 0, seconds: 0, nanos: 0 } });
+      const t = new Date(); t.setHours(0, 0, 0, 0);
+      const end = new Date(t); end.setDate(end.getDate() + 1); const start = new Date(t); start.setDate(start.getDate() - (n - 1));
+      const j = await api("https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:dailyRollUp", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ range: { start: civil(start), end: civil(end) }, windowSizeDays: 1, pageSize: Math.min(n, 14) }) });
+      const out = {};
+      (j.rollupDataPoints || []).forEach(p => { const d = p.civilStartTime?.date; if (!d) return; const c = p.steps?.countSum;
+        out[d.year + "-" + String(d.month).padStart(2, "0") + "-" + String(d.day).padStart(2, "0")] = c == null ? 0 : +c; });
+      return out;
     }
   };
   const enc = s => encodeURIComponent(s);
