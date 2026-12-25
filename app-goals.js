@@ -151,6 +151,7 @@ button.gx{display:inline-grid;place-items:center;gap:0;min-width:38px;min-height
 .gdwc.nolog{background:none;border:1px dashed var(--edge)}.gdwc.fut{background:none}
 .gdwc.pend{background:none;border:1.5px solid var(--accent)}
 .gmusth{font-size:14px;margin:4px 0 0}.gmust .gdwc{display:grid;place-items:center}
+.gdwc.gak{background:none;font-size:15px}.gdwc.gak.bad{background:var(--slip);color:#fff;font-weight:800}
 .gdwg.gmust{grid-template-columns:112px repeat(7,minmax(0,1fr))}
 .gdwsel{background:var(--tint2);border-radius:12px;padding:8px 11px}
 .gdwl{display:grid;gap:8px}.gdwday{background:var(--tint);border-radius:14px;padding:9px 11px}.gdwday.nolog{background:none;border:1px dashed var(--edge)}
@@ -888,7 +889,14 @@ function gDoneWeek() {
       days.forEach(d => { if (d > today) return mg.append(gh("span", { class: "gdwc fut" }));
         const ok = did(d, m); if (d === today && !ok) left.push(m.e + " " + short(m));
         mg.append(gh("span", { class: "gdwc" + (ok ? " has" : d === today ? " pend" : ""), style: ok ? "--c:var(--accent);--n:55%" : "", text: ok ? "✓" : "", role: "img", "aria-label": m.name + ", " + d + ": " + (ok ? "done" : d === today ? "still to do" : "not logged") })); }); });
-    card.append(gh("h3", { class: "gmusth", text: "🔒 Must-do" }), mg);
+    /* His ask 25 Dec: a day with a slip he told about gets a warning, a finished day without one a proud mark. Icons only: nothing of the diary shows.
+       Days before his first diary night stay blank. "kept"/"clean"/"good"/"none" in HOW means no slip. */
+    const mu = GOALS.mu || [], first = mu.length ? mu[0].day : null, slip = d => mu.some(x => x.day === d && x.how && !/^(kept|clean|good|none|no)$/i.test(x.how));
+    const unsure = d => mu.some(x => x.day === d && /^unsure$/i.test(x.how)); /* "Not sure" is neither: the day stays blank */
+    if (first) { mg.append(gh("span", { class: "gdwt", title: "Akhlaaq", text: "🛡️ Akhlaaq" }));
+      days.forEach(d => { const bad = !unsure(d) && slip(d), proud = !bad && !unsure(d) && d >= first && d < today;
+        mg.append(gh("span", { class: "gdwc gak" + (bad ? " bad" : ""), text: bad ? "!" : proud ? "🌟" : "", role: "img", "aria-label": d + ": " + (bad ? "warning" : proud ? "proud day" : "no mark yet") })); }); }
+    card.append(gh("h3", { class: "gmusth", text: "🔒 Must-do · daily" }), mg);
     if (off === 0) card.append(gh("div", { class: "gsub gdwsel", text: left.length ? "Still to do today: " + left.join(" · ") : "✓ All must-dos done today" })); }
   const logged = new Set(log.map(x => x.day));
   const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
