@@ -77,7 +77,9 @@ function gEnqueue(job) {
 .gmu input,.gmu textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
 .gmuday{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.gmuday i{font-style:normal;color:#8FE3C0;white-space:nowrap}
 .gfood .gfchips>button{border-color:rgba(255,255,255,.3);color:inherit}.gfood .gfchips>.on{background:#FFD166;color:#1B1540;border-color:#FFD166}
-.gfood .gaddrow{display:flex;gap:8px}.gfood .gaddrow input{flex:1;min-width:0}.gflist{display:grid;gap:6px}
+.gfood .gaddrow{display:flex;gap:8px}.gfood .gaddrow input{flex:1;min-width:0}.gfood .gaddrow{min-width:0}.gfood .gaddrow input{width:0}.gfood .gaddrow input[type=number]{flex:0 0 112px;width:112px}.gflist{display:grid;gap:6px}
+.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:12px;background:rgba(255,209,102,.14)}.gkcal b{font-size:15px}.gkcal span{font-size:12px;opacity:.8}
+.gkrow{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;font-size:13px;margin-top:6px}.gkrow input{min-width:0}.gkrow small{opacity:.7}
 .gfrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;align-items:baseline}.gfrow b{font-size:13px;opacity:.85}
 .gtopgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
 .gtopgrid>.gleft{min-width:0}
@@ -263,12 +265,14 @@ const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.
 
 /* ---------- data ---------- */
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu] = r.map(x => x?.payload?.values || []);
+  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st] = r.map(x => x?.payload?.values || []);
   /* Muhasaba (Gunaah diary): DATE | HOW | TAWBA 0/1 | TOMORROW | DETAILS. The last row for a day wins. Shown only in its own closed card. */
   const mm = new Map(); mu.forEach(v => { const day = gParseDay(v[0]); if (day) mm.set(day, { day, how: String(v[1] || "").trim(), tawba: String(v[2] ?? "").trim() === "1", next: String(v[3] || "").trim(), det: String(v[4] || "") }); });
   GOALS.mu = [...mm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
   /* Food diary: DATE | MEAL | WHAT | HOW MUCH | NOTE. What he ate, never money and never "waste". */
-  GOALS.food = fd.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), meal: String(v[1] || "").trim(), what: String(v[2] || "").trim(), qty: String(v[3] || "").trim() })).filter(x => x.day && x.what);
+  GOALS.food = fd.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), meal: String(v[1] || "").trim(), what: String(v[2] || "").trim(), qty: String(v[3] || "").trim(), kcal: Math.round(parseFloat(String(v[5] ?? "").replace(",", "."))) || 0 })).filter(x => x.day && x.what);
+  /* SETTINGS tab (25 Dec): kcal_target is his own number; empty means no target is shown. */
+  const kt = (st || []).find(v => String(v[0] || "").trim() === "kcal_target"); GOALS.kcalTarget = kt ? Math.round(parseFloat(kt[1])) || 0 : 0;
   /* Grocery list: ITEM | ADDED | BOUGHT 0/1 | BOUGHT ON | NOTE. A tick here never records an expense; receipts do that. */
   GOALS.grocery = gr.map((v, i) => ({ row: i + 2, item: String(v[0] || "").trim(), added: gParseDay(v[1]), done: String(v[2] ?? "").trim() === "1", on: gParseDay(v[3]) })).filter(x => x.item);
   /* Pending Namaaz: a fixed order (pray top to bottom, one by one). Column D: 1 = prayed. */
@@ -291,7 +295,7 @@ function gParse(r) {
   GOALS.journal = [...jm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:E", "MUHASABA!A2:E"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -958,6 +962,8 @@ function gDiary() {
 }
 /* Food diary (24 Dec, his ask): what he ate, by meal. Fasting days (Mumineen dates in FASTS) use Sihori / Iftar / Dinner.
    One-tap ideas come only from what he logged before and his grocery list. It never records an expense. */
+/* Calories logged for one day: only items with an estimate are added up. */
+function gKcalDay(d) { const f = GOALS.food.filter(x => x.day === d), k = f.filter(x => x.kcal > 0); return { n: f.length, est: k.length, sum: k.reduce((s, x) => s + x.kcal, 0) }; }
 function gFoodCard() {
   const t0 = gToday(), day = gIso(t0), fast = !!gFastToday(t0);
   const meals = fast ? ["Sihori", "Iftar", "Dinner", "Snack"] : ["Breakfast", "Lunch", "Dinner", "Snack"];
@@ -968,20 +974,21 @@ function gFoodCard() {
   const chips = gh("div", { class: "gchips gfchips" });
   const what = gh("input", { type: "text", "data-k": "food-what", placeholder: "What did you eat?", "aria-label": "What did you eat", maxlength: 120 });
   const qty = gh("input", { type: "text", "data-k": "food-qty", placeholder: "How much (optional)", "aria-label": "How much", maxlength: 40 });
+  const kc = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 5000, "data-k": "food-kcal", placeholder: "kcal (optional)", "aria-label": "Calories, optional" });
   const add = gh("button", { class: "gadd", text: "Add" });
   const drawChips = () => chips.replaceChildren(...meals.map(m => gh("button", { class: m === meal ? "on" : "", "aria-pressed": String(m === meal), text: m, onclick: () => { meal = GOALS.foodMeal = m; drawChips(); } })));
   drawChips();
-  const save = (w, q) => {
+  const save = (w, q, k) => {
     w = String(w || "").trim(); if (!w) return;
-    const x = { row: 0, day, meal, what: w, qty: String(q || "").trim() };
-    GOALS.food.push(x); gClean(what, qty); what.value = qty.value = ""; gRender();
+    const x = { row: 0, day, meal, what: w, qty: String(q || "").trim(), kcal: k || 0 };
+    GOALS.food.push(x); gClean(what, qty, kc); what.value = qty.value = kc.value = ""; gRender();
     gEnqueue(async () => {
-      const res = await gCall("append_values", { range: "FOOD!A1", values: [[day, x.meal, x.what, x.qty, ""]] });
+      const res = await gCall("append_values", { range: "FOOD!A1", values: [[day, x.meal, x.what, x.qty, "", x.kcal || ""]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
       if (m) x.row = +m[1];
     }).catch(() => { GOALS.food.splice(GOALS.food.indexOf(x), 1); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that. Try again."); });
   };
-  add.onclick = () => save(what.value, qty.value);
+  add.onclick = () => save(what.value, qty.value, Math.round(+kc.value) || 0);
   what.onkeydown = e => { if (e.key === "Enter") add.click(); };
   /* ideas: what he logs most, then grocery items; nothing typed in the public code */
   const count = new Map(); GOALS.food.forEach(f => count.set(f.what, (count.get(f.what) || 0) + 1));
@@ -994,13 +1001,22 @@ function gFoodCard() {
     if (items.length) list.append(gh("div", { class: "gfrow" }, gh("b", { text: m }), gh("span", { dir: "auto", text: items.map(f => f.what + (f.qty ? " (" + f.qty + ")" : "")).join(", ") })));
   });
   if (!todays.length) list.append(gh("div", { class: "gsub", text: "Nothing logged yet today." }));
-  card.append(list, chips, gh("div", { class: "gaddrow" }, what, add), qty,
+  /* Calories (25 Dec): estimates only, so every number has "≈" and can be corrected here. No pass or fail, no red. */
+  const kd = gKcalDay(day);
+  if (todays.length) list.prepend(gh("div", { class: "gkcal" }, gh("b", { text: kd.est ? "≈ " + kd.sum.toLocaleString("en-GB") + (GOALS.kcalTarget ? " of " + GOALS.kcalTarget.toLocaleString("en-GB") : "") + " kcal today" : "No calorie estimates yet today" }),
+    kd.est < kd.n ? gh("span", { text: (kd.n - kd.est) + " without an estimate" }) : null));
+  if (todays.length) list.append(gh("details", { class: "gmore gkfix" }, gh("summary", { text: "Correct the calories" }),
+    ...todays.map(f => { const inp = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 5000, "data-k": "kc-" + (f.row || f.what), value: f.kcal || "", placeholder: "kcal", "aria-label": "Calories for " + f.what });
+      inp.onchange = () => { const v = Math.max(0, Math.round(+inp.value) || 0), old = f.kcal; if (!f.row) { gBanner("warn", "Still saving that item. Try again in a moment."); return; } f.kcal = v; gClean(inp);
+        gEnqueue(() => gCall("update_values", { range: "FOOD!F" + f.row, values: [[v || ""]] })).then(gRender).catch(() => { f.kcal = old; gRender(); gBanner("err", "Couldn't save that. Try again."); }); };
+      return gh("label", { class: "gkrow" }, gh("span", { dir: "auto", text: f.what }), inp, gh("small", { text: "≈ kcal" })); })));
+  card.append(list, chips, gh("div", { class: "gaddrow" }, what, add), gh("div", { class: "gaddrow" }, qty, kc),
     ideas.length ? gh("div", { class: "gideas" }, ...ideas.map(w => gh("button", { class: "gidea", dir: "auto", text: "＋ " + w, onclick: () => save(w, "") }))) : null);
   /* the last 7 days, read-only, newest first */
   const past = [];
   for (let k = 1; k <= 7; k++) { const d = gIso(gDayAdd(t0, -k)), f = GOALS.food.filter(x => x.day === d); if (f.length) past.push([d, f]); }
   if (past.length) card.append(gh("details", { class: "gmore" }, gh("summary", { text: "Last 7 days" }),
-    ...past.map(([d, f]) => gh("div", { class: "gfrow" }, gh("b", { text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) }),
+    ...past.map(([d, f]) => gh("div", { class: "gfrow" }, gh("b", { text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) + (gKcalDay(d).est ? " · ≈ " + gKcalDay(d).sum.toLocaleString("en-GB") + " kcal" : "") }),
       gh("span", { dir: "auto", text: f.map(x => x.meal + ": " + x.what).join(" · ") })))));
   return card;
 }
