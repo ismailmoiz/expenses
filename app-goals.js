@@ -88,14 +88,15 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .gnow .gnl,.gnl{font-size:12px;letter-spacing:.04em;color:var(--muted)}
 .gsky{padding:14px 16px;display:grid;gap:2px;position:relative;--sky:var(--teal)}
 .gsky[data-tone="night"]{--sky:var(--muted)}.gsky[data-tone="dawn"],.gsky[data-tone="dusk"]{--sky:var(--sand)}
-.gsky>small{font-size:13px;color:var(--muted)}
+.gskyh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.gskyh>div{display:grid;gap:2px;min-width:0}
+.gskyh small{font-size:13px;color:var(--muted)}
 .gbig2{font:800 36px/1.05 var(--f-display,inherit);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
 .gsky .gnext{font-size:15px;font-weight:700}
 .garc{width:100%;height:auto;max-height:84px;display:block;margin-top:4px}
 .garc .path{stroke:var(--edge)}.garc .a{fill:var(--teal)}.garc .b{fill:var(--sand)}.garc #gSkyDot{fill:var(--sky);stroke:var(--glass-solid)}
 .garcl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
-.gcds{position:absolute;top:10px;right:12px;display:grid;gap:4px;border:0;background:none;color:inherit;padding:2px;justify-items:end}.gcds i,.gquick i,.gringv i{font-style:normal}
-.gsky>small.key{color:var(--ink);font-weight:600;white-space:pre}
+.gcds{margin:-4px -4px 0 0;display:grid;gap:4px;border:0;background:none;color:inherit;padding:2px;justify-items:end}.gcds i,.gquick i,.gringv i{font-style:normal}
+.gskyh small.key{color:var(--ink);font-weight:600;white-space:normal}
 .gquick{display:flex;gap:8px}.gquick>button{flex:1;min-width:0;min-height:46px;display:flex;gap:7px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:16px;background:var(--row);color:inherit;font-size:15px;font-weight:700}.gquick i{font-size:18px}.gquick .on{background:var(--accent-soft);border-color:var(--accent-line)}
 .ghcov summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:40px;font-size:13px;color:var(--muted);cursor:pointer}.ghcov summary::-webkit-details-marker{display:none}.ghcov summary i{font-style:normal;font-size:17px}.ghcov .gsub{margin:0 0 6px}
 .gpill{display:inline-flex;gap:5px;align-items:center;background:var(--tint2);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -200,11 +201,11 @@ button.gx{display:inline-grid;place-items:center;gap:0;min-width:38px;min-height
 /* ---- Muhasaba (left as it was) ---- */
 .gmulock{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:inherit;font-size:16px;font-weight:700;padding:2px 0;min-height:40px}
 .gmuhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gmu .gmuopts>button{border-color:rgba(255,255,255,.3);color:inherit}.gmu .gmuopts>.on{background:#8FE3C0;color:#0b1020;border-color:#8FE3C0}
-.gmutw{display:flex;gap:10px;align-items:center;border:0;border-radius:12px;padding:11px 12px;background:rgba(143,227,192,.12);color:inherit;font-size:14px;text-align:left;min-height:44px}
-.gmutw .gbx{width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid #8FE3C0;display:grid;place-items:center;color:#0b1020;font-weight:900}.gmutw.on .gbx{background:#8FE3C0}
+.gmu .gmuopts>button{border-color:var(--edge);color:inherit}.gmu .gmuopts>.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.gmutw{display:flex;gap:10px;align-items:center;border:0;border-radius:12px;padding:11px 12px;background:var(--accent-soft);color:inherit;font-size:14px;text-align:left;min-height:44px}
+.gmutw .gbx{width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-weight:900}.gmutw.on .gbx{background:var(--accent)}
 .gmu input,.gmu textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
-.gmuday{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.gmuday i{font-style:normal;color:#8FE3C0;white-space:nowrap}
+.gmuday{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}.gmuday i{font-style:normal;color:var(--accent);white-space:nowrap}
 button.gjump{border:1px solid var(--accent-line);border-radius:999px;font-weight:700;background:var(--accent-soft)}
 .gphone{display:none}
 @media (max-width:760px){.gphone{display:grid}.gx .gcard:has(.gpix){display:none}}
@@ -273,7 +274,7 @@ function gParse(r) {
   GOALS.todo = td.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), task: String(v[1] || "").trim(), done: String(v[2] ?? "").trim() === "1" || /^true$/i.test(String(v[2] ?? "")), note: String(v[3] || "") }))
     .filter(x => x.task && !/^cancelled/i.test(x.note)); /* a cancelled to-do keeps its row, marked in NOTE, and is not shown */
   GOALS.goals = g.map((v, i) => ({ row: i + 2, id: v[0], emoji: v[1] || "🎯", title: v[2] || "", area: v[3] || "other", list: (v[4] || "Someday").trim(), target: v[5] || "", deadline: v[6] || "", now: v[7] || "", next: v[8] || "", ms: String(v[9] || "").split(";").map(s => s.trim()).filter(Boolean), msDone: +v[10] || 0, why: v[11] || "", habit: v[12] || "" })).filter(x => x.title);
-  GOALS.habits = h.map(v => ({ id: v[0], emoji: v[1] || "✅", name: v[2] || v[0], covers: v[3] || "", color: /^#[0-9a-f]{6}$/i.test(v[5] || "") ? v[5] : "#7C5CFF" })).filter(x => x.id);
+  GOALS.habits = h.map(v => ({ id: v[0], emoji: v[1] || "✅", name: v[2] || v[0], covers: v[3] || "", color: /^#[0-9a-f]{6}$/i.test(v[5] || "") ? v[5] : "var(--accent)" })).filter(x => x.id);
   /* The log only ever grows: the last row for a day and habit wins (1 = done, 0 = undone). */
   const m = new Map();
   l.forEach(v => { const day = gParseDay(v[0]); if (day && v[1]) m.set(day + "|" + v[1], String(v[2]).trim() !== "0"); });
@@ -435,7 +436,7 @@ function gCountdowns(t0) {
   const left = k => k > 0 ? k + "d" : k === 0 ? "today" : "passed", on = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   return gh("button", { class: "gcds", "aria-label": list.map(([, n, d]) => n + ": " + left(days(d)) + ", " + on(d)).join(". ") + ". Tap to show the names.",
     onclick: () => { const s = document.getElementById("gSkyDate"); if (!s) return;
-      s.dataset.date ??= s.textContent; s.textContent = list.map(([e, n]) => e + " " + n).join("  "); s.classList.add("key");
+      s.dataset.date ??= s.textContent; s.textContent = list.map(([e, n]) => (e + " " + n).replace(/ /g, "\u00a0")).join(" \u00a0"); s.classList.add("key");
       clearTimeout(gCdT); gCdT = setTimeout(() => { s.textContent = s.dataset.date; s.classList.remove("key"); }, 4000); } },
     ...list.map(([e, , d]) => gh("span", { class: "gpill" }, gh("i", { text: e }), left(days(d)))));
 }
@@ -467,11 +468,11 @@ const gRenderNow = gKept(function gRenderNow0() {
   const { next, big } = gSkyNow();
   const date = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " " + fast.day : "");
   const tt = gTimes(t0);
-  box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, tt).tone }, gh("small", { id: "gSkyDate", text: date }), gh("div", { class: "gbig2", id: "gSkyBig", text: big }),
-    gh("div", { class: "gnext", id: "gSkyNext", text: next ? next[0] + " · " + gHM(next[1]) : "" }),
+  box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, tt).tone },
+    gh("div", { class: "gskyh" }, gh("div", {}, gh("small", { id: "gSkyDate", text: date }), gh("div", { class: "gbig2", id: "gSkyBig", text: big }),
+      gh("div", { class: "gnext", id: "gSkyNext", text: next ? next[0] + " · " + gHM(next[1]) : "" })), gCountdowns(t0)),
     tt ? gSkyArc(tt) : null,
-    tt ? gh("div", { class: "garcl" }, gh("span", { text: "Sihori " + gHM(tt.sehri) }), gh("span", { text: "Maghrib " + gHM(tt.maghrib) })) : null,
-    gCountdowns(t0)));
+    tt ? gh("div", { class: "garcl" }, gh("span", { text: "Sihori " + gHM(tt.sehri) }), gh("span", { text: "Maghrib " + gHM(tt.maghrib) })) : null));
   GOALS.skyDay = today;
   /* 2. three rings: food money left, steps, calories. Never red. Tap opens a sheet. */
   box.append(gRings(today));
