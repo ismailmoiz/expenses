@@ -838,7 +838,8 @@ function gOthers() {
 }
 /* B4: one calm line of how the week went, Monday to today. Food is this MONTH against the monthly target from APP_CONFIG. */
 /* What I did this week (his pick 25 Dec): type x day grid, then each day's items in his words. A day with nothing is "not logged", never "missed". */
-const gTypeC = { "Ibadat": ["🕌", "#A78BFA"], "Qur'an & Hifz": ["📖", "#38BDF8"], "Study": ["📚", "#4ADE80"], "Body": ["💪", "#F59E0B"], "Family & Khidmat": ["🤝", "#F472B6"] };
+/* Hifz has three parts (his words 25 Dec): Murajaah, Juz Haali, Jadid; each gets its own row. */
+const gTypeC = { "Ibadat": ["🕌", "#A78BFA"], "Hifz · Murajaah": ["🔁", "#38BDF8"], "Hifz · Juz Haali": ["📖", "#22D3EE"], "Hifz · Jadid": ["✨", "#60A5FA"], "Study": ["📚", "#4ADE80"], "Body": ["💪", "#F59E0B"], "Family & Khidmat": ["🤝", "#F472B6"] };
 const gTc = t => gTypeC[t] || ["•", "#94A3B8"];
 function gDoneWeek() {
   const t0 = gToday(), off = GOALS.wkOff || 0, mon = gDayAdd(t0, -((t0.getDay() + 6) % 7) + 7 * off), days = [...Array(7)].map((_, k) => gIso(gDayAdd(mon, k))), today = gIso(t0);
@@ -853,7 +854,7 @@ function gDoneWeek() {
   const logged = new Set(log.map(x => x.day));
   const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
   types.forEach(t => { const [e, c] = gTc(t);
-    grid.append(gh("span", { class: "gdwt", title: t, text: e + " " + ({ "Qur'an & Hifz": "Qur'an", "Family & Khidmat": "Family" }[t] || t) }));
+    grid.append(gh("span", { class: "gdwt", title: t, text: e + " " + ({ "Hifz · Murajaah": "Murajaah", "Hifz · Juz Haali": "Juz Haali", "Hifz · Jadid": "Jadid", "Family & Khidmat": "Family" }[t] || t) }));
     days.forEach(d => { const n = log.filter(x => x.day === d && x.type === t).length;
       if (d > today) return grid.append(gh("span", { class: "gdwc fut" }));
       if (!logged.has(d)) return grid.append(gh("span", { class: "gdwc nolog", title: "Not logged" }));
