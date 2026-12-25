@@ -80,6 +80,7 @@ function gEnqueue(job) {
 .gdwsel{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;margin-bottom:4px}
 .gdwl{display:grid;gap:8px;margin-top:10px}.gdwday{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}.gdwday.nolog{background:none;border:1.5px dashed rgba(255,255,255,.2)}
 .gdwchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gdwchips span{font-size:12px;border-radius:999px;padding:4px 9px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.gnow .gcds{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gnow .gcds .gpill{position:static}
 .gsheet{position:fixed;inset:0;z-index:99;background:rgba(5,6,20,.6);display:flex;align-items:flex-end;justify-content:center}
 .gsheetp{width:min(520px,100%);background:#1B1540;color:#fff;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
 .gsheetp input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff}
@@ -457,6 +458,17 @@ function gSkyMove(root, tt) {
   const { f, up } = gSkyPos(new Date(), tt), [x, y] = gArcPt(f ?? 0);
   dot.setAttribute("cx", x.toFixed(1)); dot.setAttribute("cy", y.toFixed(1)); dot.setAttribute("fill", up ? "#FFD166" : "#E8E4FF");
 }
+/* His ask 25 Dec: the dates that matter now, not the next month. Dates live in the private settings (FASTS, EXIT_DAY, VISA_END). */
+function gCountdowns(t0) {
+  const W = typeof window !== "undefined" ? window : {}, get = (n, f) => { try { return f(); } catch { return W[n]; } };
+  const fasts = get("FASTS", () => FASTS) || [], ram = fasts.find(f => /ramadan/i.test(f.name));
+  const list = [ram && ["🌙", "Ramadan", ram.start], ["✈️", "Exit", get("EXIT_DAY", () => EXIT_DAY)], ["🛂", "Visa ends", get("VISA_END", () => VISA_END)]]
+    .filter(x => x && x[2] instanceof Date && !isNaN(x[2]));
+  if (!list.length) return null;
+  const days = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5);
+  return gh("div", { class: "gcds" }, ...list.map(([e, n, d]) => { const k = days(d);
+    return gh("span", { class: "gpill", title: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), text: e + " " + n + " " + (k > 0 ? k + "d" : k === 0 ? "today" : "passed") }); }));
+}
 function gSkyNow() {
   const nowD = new Date(), t0 = gToday(), tt = gTimes(t0);
   let next = tt ? [["Sihori", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD) : null;
@@ -484,13 +496,12 @@ const gRenderNow = gKept(function gRenderNow0() {
   /* 1. sky */
   const { next, big } = gSkyNow();
   const date = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " " + fast.day : "");
-  const up = typeof FASTS !== "undefined" ? FASTS.find(f => f.start > t0) : null, upDays = up ? Math.round((up.start - t0) / 864e5) : 0;
   const tt = gTimes(t0);
   box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, tt).tone }, gh("small", { text: date }), gh("div", { class: "gbig2", id: "gSkyBig", text: big }),
     gh("div", { class: "gnext", id: "gSkyNext", text: next ? next[0] + " · " + gHM(next[1]) : "" }),
     tt ? gSkyArc(tt) : null,
     tt ? gh("div", { class: "garcl" }, gh("span", { text: "Sihori " + gHM(tt.sehri) }), gh("span", { text: "Maghrib " + gHM(tt.maghrib) })) : null,
-    up ? gh("span", { class: "gpill", text: (up.ic || "🌙") + " " + up.name.split(" ")[0] + " in " + upDays + " days" }) : null));
+    gCountdowns(t0)));
   GOALS.skyDay = today;
   /* 2. three rings: food money left, steps, calories. Never red. Tap opens a sheet. */
   box.append(gRings(today));
