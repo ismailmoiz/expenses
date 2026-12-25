@@ -1,6 +1,8 @@
 if (typeof LEDGER_IDS !== "undefined") ({ master: MASTER, items: ITEMSHEET, photos: PHOTO_FOLDER } = LEDGER_IDS);
 if (!$("#fResp").value) $("#fResp").value = WHO.me;
 fillPaySelect($("#fPay")); fillPaySelect($("#qPay"));
+/* Personal headings live in the private settings (WHO), not in the public page. */
+[["planTitle", WHO.planTitle], ["sinceTitle", WHO.sinceTitle], ["indiaTitle", WHO.indiaTitle]].forEach(([id, t]) => { if (t && $("#" + id)) $("#" + id).textContent = t; });
 if (WHO.sinceKey && !(+localStorage.getItem("sinceKey") > 2e3 * 12)) sinceKey = WHO.sinceKey;
 /* Text written to Google Sheets is entered as if typed, so a value starting with = + - @ would become a
    live formula. Prefix those with ' so Sheets keeps them as plain text. Numbers are left alone. */

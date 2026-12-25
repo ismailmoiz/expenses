@@ -55,8 +55,8 @@ function gEnqueue(job) {
 .gdo .gall{margin-top:6px}.gdo .gall summary{cursor:pointer;font-size:13px;font-weight:700;color:#1B1540}.gdo .gall .gtodo{margin-top:6px;background:#1B1540;border-radius:12px;padding:6px}
 .gsoonr{display:flex;gap:6px;align-items:center;justify-content:space-between}.gsoonr .gedit{flex:0 0 36px;min-height:36px}
 .gaddwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:6px;min-width:0}.gaddwrap .gaddrow{display:flex;gap:8px;min-width:0}.gaddwrap .gaddrow input{flex:1;min-width:0}.gchips{display:flex;gap:6px;flex-wrap:wrap}
-.gchips>button,.gchips>label{border:1.5px solid rgba(27,21,64,.35);background:transparent;color:#1B1540;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;min-height:32px;display:inline-flex;align-items:center;position:relative}
-.gchips>label span{border:0!important;background:none!important;color:inherit!important;padding:0!important}.gchips>.on{background:#1B1540;color:#FFD166;border-color:#1B1540}
+.gchips>button,.gchips>label{border:1.5px solid rgba(255,255,255,.3);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;min-height:32px;display:inline-flex;align-items:center;position:relative}
+.gchips>label span{border:0!important;background:none!important;color:inherit!important;padding:0!important}.gchips>.on{background:#FFD166;color:#1B1540;border-color:#FFD166}.gdo .gchips>button,.gdo .gchips>label{border-color:rgba(27,21,64,.35);color:#1B1540}.gdo .gchips>.on{background:#1B1540;color:#FFD166;border-color:#1B1540}
 .gchips .gpick{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .gstrip{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;border:0;border-radius:14px;padding:9px 12px;margin:6px 0;background:rgba(143,227,192,.16);color:#fff;font-size:13px;font-weight:600;text-align:left}
 .gstrip span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -80,7 +80,7 @@ function gEnqueue(job) {
 .gfood .gaddrow{display:flex;gap:8px}.gfood .gaddrow input{flex:1;min-width:0}.gfood .gaddrow{min-width:0}.gfood .gaddrow input{width:0}.gfood .gaddrow input[type=number]{flex:0 0 112px;width:112px}.gflist{display:grid;gap:6px}
 .gsteps{display:grid;gap:6px;margin:10px 0}.gsteps .gquiet{opacity:.6;font-size:12px}.gsteps .gaddrow{display:flex;gap:8px;min-width:0}.gsteps .gaddrow input{width:0;flex:1}.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:12px;background:rgba(255,209,102,.14)}.gkcal b{font-size:15px}.gkcal span{font-size:12px;opacity:.8}
 .gkrow{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;font-size:13px;margin-top:6px}.gkrow input{min-width:0}.gkrow small{opacity:.7}
-.gfrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;align-items:baseline}.gfrow b{font-size:13px;opacity:.85}
+.gfpast{grid-template-columns:minmax(0,1fr)!important;gap:2px!important}.gfrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;align-items:baseline}.gfrow b{font-size:13px;opacity:.85}
 .gtopgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
 .gtopgrid>.gleft{min-width:0}
 .gtopgrid .bals{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}.gtopgrid .bal.b-tot{grid-column:1/-1}
@@ -264,18 +264,26 @@ const gToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; }
 const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.id, ...args });
 
 /* ---------- data ---------- */
+/* Sheet numbers arrive formatted: "1,200", "5000.0", "1.200,5". Commas or dots before exactly 3 digits are thousands. */
+function gNumber(v) {
+  let t = String(v ?? "").trim().replace(/\s/g, ""); if (!t) return NaN;
+  if (/^-?\d{1,3}([.,]\d{3})+$/.test(t)) return +t.replace(/[.,]/g, "");
+  if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+  else t = t.replace(",", ".");
+  return parseFloat(t);
+}
 function gParse(r) {
   const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp] = r.map(x => x?.payload?.values || []);
   /* Muhasaba (Gunaah diary): DATE | HOW | TAWBA 0/1 | TOMORROW | DETAILS. The last row for a day wins. Shown only in its own closed card. */
   const mm = new Map(); mu.forEach(v => { const day = gParseDay(v[0]); if (day) mm.set(day, { day, how: String(v[1] || "").trim(), tawba: String(v[2] ?? "").trim() === "1", next: String(v[3] || "").trim(), det: String(v[4] || "") }); });
   GOALS.mu = [...mm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
   /* Food diary: DATE | MEAL | WHAT | HOW MUCH | NOTE. What he ate, never money and never "waste". */
-  GOALS.food = fd.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), meal: String(v[1] || "").trim(), what: String(v[2] || "").trim(), qty: String(v[3] || "").trim(), kcal: Math.round(parseFloat(String(v[5] ?? "").replace(",", "."))) || 0 })).filter(x => x.day && x.what);
+  GOALS.food = fd.map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), meal: String(v[1] || "").trim(), what: String(v[2] || "").trim(), qty: String(v[3] || "").trim(), kcal: Math.round(gNumber(v[5])) || 0 })).filter(x => x.day && x.what);
   /* SETTINGS tab (25 Dec): kcal_target is his own number; empty means no target is shown. */
   const kt = (st || []).find(v => String(v[0] || "").trim() === "kcal_target"); GOALS.kcalTarget = kt ? Math.round(parseFloat(kt[1])) || 0 : 0;
   const stt = (st || []).find(v => String(v[0] || "").trim() === "steps_target"); GOALS.stepsTarget = stt ? Math.round(parseFloat(stt[1])) || 0 : 0;
   /* STEPS: DATE | STEPS | NOTE, typed by him. Only grows; the last row for a day wins. */
-  GOALS.steps = new Map(); (sp || []).forEach(v => { const day = gParseDay(v[0]), n = Math.round(parseFloat(String(v[1] ?? "").replace(/[ ,.]/g, ""))); if (day && n >= 0) GOALS.steps.set(day, n); });
+  GOALS.steps = new Map(); (sp || []).forEach(v => { const day = gParseDay(v[0]), n = Math.round(gNumber(v[1])); if (day && n >= 0) GOALS.steps.set(day, n); });
   /* Grocery list: ITEM | ADDED | BOUGHT 0/1 | BOUGHT ON | NOTE. A tick here never records an expense; receipts do that. */
   GOALS.grocery = gr.map((v, i) => ({ row: i + 2, item: String(v[0] || "").trim(), added: gParseDay(v[1]), done: String(v[2] ?? "").trim() === "1", on: gParseDay(v[3]) })).filter(x => x.item);
   /* Pending Namaaz: a fixed order (pray top to bottom, one by one). Column D: 1 = prayed. */
@@ -311,9 +319,9 @@ function gHealthSteps() {
     .catch(e => { GOALS.stepsErr = gStepsWhy(e); gRenderSteps(); });
 }
 const gStepsWhy = e => /disabled|not been used|SERVICE_DISABLED/i.test(e?.message || "") ? "api"
-  : /profile|not found|NOT_FOUND/i.test(e?.message || "") ? "profile"
+  : /profile|not found|NOT_FOUND|ACCOUNT_NOT_LINKED|not linked/i.test(e?.message || "") ? "profile"
   : e?.code === "denied" ? "denied" : e?.message === "busy" ? "" : "other";
-function gRenderSteps() { const old = document.getElementById("gSteps"); if (old && !old.contains(document.activeElement)) old.replaceWith(gStepsBox(gIso(gToday()))); }
+function gRenderSteps() { const old = document.getElementById("gSteps"); if (!old) return; const a = document.activeElement; if (old.contains(a) && a?.tagName === "INPUT" && a.value) return; old.replaceWith(gStepsBox(gIso(gToday()))); }
 const gDone = (day, id) => GOALS.log.get(day + "|" + id) === true;
 
 async function startGoals() {
@@ -1026,6 +1034,8 @@ function gFoodCard() {
       const res = await gCall("append_values", { range: "FOOD!A1", values: [[day, x.meal, x.what, x.qty, "", x.kcal || ""]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
       if (m) x.row = +m[1];
+      else { const all = await gCall("get_values", { range: "FOOD!A2:C" }).catch(() => null), v = all?.payload?.values || [];
+        for (let i = v.length - 1; i >= 0; i--) if (gParseDay(v[i][0]) === day && String(v[i][2] || "").trim() === x.what) { x.row = i + 2; break; } }
     }).catch(() => { GOALS.food.splice(GOALS.food.indexOf(x), 1); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that. Try again."); });
   };
   add.onclick = () => save(what.value, qty.value, Math.round(+kc.value) || 0);
@@ -1045,7 +1055,7 @@ function gFoodCard() {
   const kd = gKcalDay(day);
   if (todays.length) list.prepend(gh("div", { class: "gkcal" }, gh("b", { text: kd.est ? "≈ " + kd.sum.toLocaleString("en-GB") + (GOALS.kcalTarget ? " of " + GOALS.kcalTarget.toLocaleString("en-GB") : "") + " kcal today" : "No calorie estimates yet today" }),
     kd.est < kd.n ? gh("span", { text: (kd.n - kd.est) + " without an estimate" }) : null));
-  if (todays.length) list.append(gh("details", { class: "gmore gkfix" }, gh("summary", { text: "Correct the calories" }),
+  if (todays.length) list.append(gh("details", { class: "gmore gkfix", open: GOALS.kfixOpen ? "" : null, ontoggle: e => { GOALS.kfixOpen = e.target.open; } }, gh("summary", { text: "Correct the calories" }),
     ...todays.map(f => { const inp = gh("input", { type: "number", inputmode: "numeric", min: 0, max: 5000, "data-k": "kc-" + (f.row || f.what), value: f.kcal || "", placeholder: "kcal", "aria-label": "Calories for " + f.what });
       inp.onchange = () => { const v = Math.max(0, Math.round(+inp.value) || 0), old = f.kcal; if (!f.row) { gBanner("warn", "Still saving that item. Try again in a moment."); return; } f.kcal = v; gClean(inp);
         gEnqueue(() => gCall("update_values", { range: "FOOD!F" + f.row, values: [[v || ""]] })).then(gRender).catch(() => { f.kcal = old; gRender(); gBanner("err", "Couldn't save that. Try again."); }); };
@@ -1056,7 +1066,7 @@ function gFoodCard() {
   const past = [];
   for (let k = 1; k <= 7; k++) { const d = gIso(gDayAdd(t0, -k)), f = GOALS.food.filter(x => x.day === d); if (f.length) past.push([d, f]); }
   if (past.length) card.append(gh("details", { class: "gmore" }, gh("summary", { text: "Last 7 days" }),
-    ...past.map(([d, f]) => gh("div", { class: "gfrow" }, gh("b", { text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) + (gKcalDay(d).est ? " · ≈ " + gKcalDay(d).sum.toLocaleString("en-GB") + " kcal" : "") }),
+    ...past.map(([d, f]) => gh("div", { class: "gfrow gfpast" }, gh("b", { text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) + (gKcalDay(d).est ? " · ≈ " + gKcalDay(d).sum.toLocaleString("en-GB") + " kcal" : "") }),
       gh("span", { dir: "auto", text: f.map(x => x.meal + ": " + x.what).join(" · ") })))));
   return card;
 }
@@ -1111,9 +1121,9 @@ function gDiaryAll() {
       const [yy, mm, dd] = j.day.split("-").map(Number), f = gFastToday(new Date(yy, mm - 1, dd));
       return gh("div", { class: "gday" },
         gh("div", { class: "gdh" }, gh("b", { text: (G_MOODS[j.mood] || "") + " " + fmt(j.day) }), f ? gh("span", { text: f.f.name.split(" ")[0] + " " + f.day }) : null),
-        j.note ? gh("p", { class: "gdl1", text: j.note }) : null,
-        j.thoughts ? gh("p", { text: j.thoughts }) : null,
-        j.wins.length || j.good.length ? gh("div", { class: "gchips" }, ...j.wins.map(w => gh("span", { text: w })), j.good.length ? gh("span", { class: "s", text: "🙏 " + j.good.join(" · ") }) : null) : null);
+        j.note ? gh("p", { class: "gdl1", dir: "auto", text: j.note }) : null,
+        j.thoughts ? gh("p", { dir: "auto", text: j.thoughts }) : null,
+        j.wins.length || j.good.length ? gh("div", { class: "gchips" }, ...j.wins.map(w => gh("span", { dir: "auto", text: w })), j.good.length ? gh("span", { class: "s", dir: "auto", text: "🙏 " + j.good.join(" · ") }) : null) : null);
     }) : [gh("div", { class: "gsub", text: t ? "Nothing found for that." : "Your pages will show here, newest first." })]));
   };
   q.oninput = draw; draw();
@@ -1135,5 +1145,5 @@ function gDiaryWins() {
   return [gh("div", { class: "gstat2" }, gh("div", {}, gh("b", { text: String(nWins) }), gh("span", { text: "wins in " + mname })), gh("div", {}, gh("b", { text: String(month.length) }), gh("span", { text: "days written" }))),
     gh("div", { class: "gsub", text: mname + " · mood each day" }), grid,
     gh("div", { class: "gsub", text: "🏆 Recent wins" }),
-    ...(all.length ? all.map(x => gh("div", { class: "gwin" }, gh("span", { text: x.w + " · " + new Date(x.day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }))) : [gh("div", { class: "gsub", text: "Wins you add at night show here." })])];
+    ...(all.length ? all.map(x => gh("div", { class: "gwin" }, gh("span", { dir: "auto", text: x.w + " · " + new Date(x.day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }))) : [gh("div", { class: "gsub", text: "Wins you add at night show here." })])];
 }

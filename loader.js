@@ -43,14 +43,16 @@
     pending = new Promise((res, rej) => {
       /* If the optional steps permission ever breaks sign-in, drop it so the next tap signs in as before. */
       const off = () => { if (stepsOn) { stepsOn = false; try { localStorage.removeItem("steps.on"); } catch {} } };
-      tokenClient.callback = r => { pending = null; if (r.error) { off(); return rej(r); } token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); res(token); };
-      tokenClient.error_callback = e => { pending = null; if (e?.type !== "popup_closed") off(); rej(e); };
+      tokenClient.callback = r => { pending = null; if (r.error) { if (/scope/i.test(String(r.error) + " " + String(r.error_description || ""))) off(); return rej(r); } token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); res(token); };
+      tokenClient.error_callback = e => { pending = null; rej(e); }; /* a blocked or closed pop-up never switches Calendar or steps off */
       tokenClient.requestAccessToken({ prompt: prompt ?? "", scope: scopes() });
     });
     return pending;
   }
   /* Without a tap the browser blocks Google's sign-in window, so once the app runs an expired pass waits for one. */
-  const tokenForCall = () => (token && Date.now() < tokenExp - 60000) ? Promise.resolve(token) : started ? waitForSignIn() : getToken();
+  /* Before the app runs there is no tap to open Google's window, so ask for one on the sign-in screen instead. */
+  const tokenForCall = () => (token && Date.now() < tokenExp - 60000) ? Promise.resolve(token) : started ? waitForSignIn()
+    : Promise.reject(Object.assign(new Error("Tap Sign in with Google to open your ledger."), { code: "need_tap" }));
 
   async function api(url, opt = {}, retry = true) {
     const t = await tokenForCall();
@@ -103,6 +105,8 @@
       return out;
     }
   };
+  /* Sign out on this device: forget the pass. Calendar and Google Health stay switched on for the next sign-in. */
+  window.ledgerSignOut = () => { token = null; tokenExp = 0; try { localStorage.removeItem(KEEP); } catch {} location.reload(); };
   const enc = s => encodeURIComponent(s);
   let photoFolderId = null;
   async function photoFolder() {

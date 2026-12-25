@@ -10,10 +10,10 @@ function renderDaily() {
   if (!box) return;
   box.textContent = "";
   const now = new Date, y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), dim = new Date(y, m + 1, 0).getDate();
-  const isDaily = c => /^FOOD/.test(up(c)) || up(c).trim() === "GIFT";
+  /* one food rule everywhere: FOOD* + GIFT, his own rows, never GIVING */
   const month = foodSpent(y, m);
   const t0 = new Date(y, m, d);
-  const today = receipts.filter((r => r.date && +new Date(r.date.getFullYear(), r.date.getMonth(), r.date.getDate()) === +t0 && isDaily(r.cat))).reduce(((s, r) => s + (r.eur || 0)), 0);
+  const today = receipts.filter((r => r.date && +new Date(r.date.getFullYear(), r.date.getMonth(), r.date.getDate()) === +t0 && isOwnFoodReceipt(r))).reduce(((s, r) => s + (r.eur || 0)), 0);
   const TGT = foodTarget(), perDay = TGT / dim, allowed = perDay * d, diff = month - allowed, left = TGT - month, restDays = dim - d + 1;
   const e2 = n => "€" + Math.abs(n).toFixed(2);
   const chip = (cls, lab, val, sub) => {
@@ -1290,7 +1290,7 @@ function renderFood() {
   $("#trips").textContent = "";
   $("#week").textContent = "";
   const own = spendInMonth(selYear, selMon).filter((r => r.amt > 0 && r.cat.startsWith("FOOD") && !isHome(r)));
-  const total = own.reduce(((s, r) => s + r.amt), 0) / RATE;
+  const total = foodSpent(selYear, selMon); /* same rule as the budget: includes GIFT and refunds */
   $("#foodTitle").textContent = "🛒 Food in " + MONTHS[selMon] + ": " + eur(total) + " · where and how often";
   const trips = own.filter((r => r.cat === "FOOD-SUPERMARKET")).length;
   const dots = el("div", {
@@ -1326,7 +1326,7 @@ function renderFood() {
     e.setDate(e.getDate() + 7);
     return {
       s: s,
-      v: receipts.filter((r => r.date && r.date >= s && r.date < e && isFinite(r.eur) && up(r.cat).startsWith("FOOD"))).reduce(((a, r) => a + r.eur), 0)
+      v: receipts.filter((r => r.date && r.date >= s && r.date < e && isFinite(r.eur) && isOwnFoodReceipt(r))).reduce(((a, r) => a + r.eur), 0)
     };
   }));
   const cur = weeks[3].v, has = receipts.some((r => r.date));
@@ -1452,7 +1452,7 @@ function showQuick() {
   const pv = $("#qPrev"), sel = $("#qCat");
   $("#qSave").disabled = !p || !mcp;
   if (!p) {
-    pv.textContent = $("#qIn").value ? "Start with an amount, e.g. 2.49 aldi eggs" : "Type the amount and the store the moment you pay. It saves with today's date. On a phone, tap the 🎤 on your keyboard to speak it.";
+    pv.textContent = $("#qIn").value ? "Start with an amount, e.g. 2.49 shop milk" : "Type the amount and the store the moment you pay. It saves with today's date. On a phone, tap the 🎤 on your keyboard to speak it.";
     return;
   }
   if (sel.dataset.auto !== "0" || !sel.value) sel.value = p.cat;
@@ -1508,7 +1508,7 @@ $("#qSave").onclick = async () => {
     await mcp.callTool(SERVER, "append_values", {
       spreadsheetId: ITEMSHEET,
       range: "RECEIPTS!A1",
-      values: [ [ id, dateS, p.store, "", eurV, aed, cat, p.resp, "'" + mon + " " + year, "card", "quick line: " + $("#qIn").value.trim(), "" ] ]
+      values: [ [ id, dateS, p.store, "", eurV, aed, cat, p.resp, "'" + mon + " " + year, $("#qPay")?.value || "card", "quick line: " + $("#qIn").value.trim(), "" ] ]
     });
     done.push("RECEIPTS");
     pv.textContent = "✓ Saved " + p.store + " AED " + fmt(aed, 2) + " (" + eur(eurV) + ") for today.";
@@ -1578,7 +1578,7 @@ function renderDebts() {
   if (!debts.length) {
     box.append(el("div", {
       class: "empty",
-      text: "No debts recorded. If someone lends you money for Dec–Mar, add it below so the April repayment is planned."
+      text: "No debts recorded. If someone lends you money, add it below so the repayment is planned."
     }));
     return;
   }
@@ -3079,7 +3079,7 @@ $("#btnManual").onclick = () => openReview({
 
 $("#btnStop").onclick = () => readCtl?.abort();
 
-const PROMPT = cats => `These photos show ONE shopping receipt (possibly several pages), most likely from a shop in Germany. Read it carefully.\nReply with only this JSON object, no other text:\n{"store": "short store name in capitals, as printed on the receipt",\n "city": "city if printed, else empty string",\n "date": "YYYY-MM-DD (receipt date)",\n "currency": "EUR",\n "total": number (the amount actually paid, after discounts and deposit returns),\n "payment": "card" or "cash",\n "main_category": one of ${JSON.stringify(cats)} (supermarket groceries = FOOD-SUPERMARKET; drugstore or household = UTILITIES; pharmacy = MEDICAL),\n "items": [{"name_en": "plain English name, e.g. Whole milk 1L", "name_original": "text as printed", "item_key": "lowercase generic English key without brand or size, e.g. milk, eggs, toilet paper, bananas", "qty": number, "unit": "pcs|kg|g|l|ml|pack", "line_total": number (EUR for this line after any line discount), "type": one of ${JSON.stringify(ITEM_TYPES)}}]}\nRules: include every purchased line; merge a line discount into its item's line_total; a deposit (Pfand) line becomes its own item with item_key "bottle deposit"; numbers use a dot as decimal separator; if something is unreadable, make your best guess and add " (?)" to name_en.`;
+const PROMPT = cats => `These photos show ONE shopping receipt (possibly several pages), most likely from a shop in ${WHO.receiptCountry || "Europe"}. Read it carefully.\nReply with only this JSON object, no other text:\n{"store": "short store name in capitals, as printed on the receipt",\n "city": "city if printed, else empty string",\n "date": "YYYY-MM-DD (receipt date)",\n "currency": "EUR",\n "total": number (the amount actually paid, after discounts and deposit returns),\n "payment": "card" or "cash",\n "main_category": one of ${JSON.stringify(cats)} (supermarket groceries = FOOD-SUPERMARKET; drugstore or household = UTILITIES; pharmacy = MEDICAL),\n "items": [{"name_en": "plain English name, e.g. Whole milk 1L", "name_original": "text as printed", "item_key": "lowercase generic English key without brand or size, e.g. milk, eggs, toilet paper, bananas", "qty": number, "unit": "pcs|kg|g|l|ml|pack", "line_total": number (EUR for this line after any line discount), "type": one of ${JSON.stringify(ITEM_TYPES)}}]}\nRules: include every purchased line; merge a line discount into its item's line_total; a deposit (Pfand) line becomes its own item with item_key "bottle deposit"; numbers use a dot as decimal separator; if something is unreadable, make your best guess and add " (?)" to name_en.`;
 
 $("#btnRead").onclick = async () => {
   if (!sample || !files.length) return;
@@ -3429,13 +3429,7 @@ function watch() {
     range: "RECEIPTS!A2:L"
   }, (ev => {
     if (ev.type === "error") return;
-    receipts = (ev.result.payload?.values || []).map((v => ({
-      id: v[0],
-      date: parseDate(v[1]),
-      store: v[2],
-      eur: num(v[4]),
-      cat: String(v[6] || "").trim()
-    })));
+    receipts = parseReceipts(ev.result.payload?.values);
     checkDup();
     try {
       renderFood();
@@ -3458,6 +3452,12 @@ function watch() {
   }), opt));
 }
 
+/* RECEIPTS rows: col H = RESPONSIBLE, so family rows stay out of his own food, like in EXPENSES. */
+function parseReceipts(values) {
+  return (values || []).map((v => ({ id: v[0], date: parseDate(v[1]), store: v[2], eur: num(v[4]), cat: String(v[6] || "").trim(), resp: String(v[7] || "").trim() })));
+}
+const isOwnFoodReceipt = r => isOwnFood({ cat: r.cat || "", desc: r.store || "", resp: r.resp || "" });
+
 async function refresh(force) {
   if (!mcp) return;
   $("#syncLabel").textContent = "Syncing…";
@@ -3477,6 +3477,8 @@ async function refresh(force) {
         }
       });
       rows = parseExpenses(r.payload?.values);
+      /* the website has no cache to clear, so read RECEIPTS again too: Today, This week and the duplicate check use it */
+      try { const rr = await mcp.callTool(SERVER, "get_values", { spreadsheetId: ITEMSHEET, range: "RECEIPTS!A2:L" }); receipts = parseReceipts(rr.payload?.values); checkDup(); } catch {}
       banner();
       setSync();
       renderAll();
