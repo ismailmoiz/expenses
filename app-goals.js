@@ -486,7 +486,7 @@ const gRenderNow = gKept(function gRenderNow0() {
   box.append(gh("div", { class: "gquick" },
     gl ? quick("🛒", String(gl), "Grocery list: " + gl + " to buy", () => typeof showView === "function" && showView("add")) : null,
     soon.length ? quick("📅", String(soon.length), "Coming days: " + soon.length + " to-dos", () => { GOALS.soonOpen = !GOALS.soonOpen; gRender(); }, !!GOALS.soonOpen) : null,
-    quick("📔", wrote ? "✓" : "✎", wrote ? "Diary: tonight's page saved" : "Diary: write tonight's line", () => { GOALS.diaryTab = "tonight"; gSetView("reflect"); if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); })));
+    quick("📔", wrote ? "✓" : "+", wrote ? "Diary: tonight's page saved" : "Diary: write tonight's line", () => { GOALS.diaryTab = "tonight"; gSetView("reflect"); if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); })));
   if (soon.length && GOALS.soonOpen) box.append(gh("div", { class: "gsoon" }, gh("b", { text: "Coming days" }),
     ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))));
   const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
@@ -532,8 +532,8 @@ function gRings(today) {
   const loaded = (() => { try { return typeof rows === "undefined" || rows.length > 0; } catch { return true; } })(); /* before EXPENSES arrives, show "€ –", not a full budget */
   try { if (loaded && typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(); ft = foodTarget(); fl = ft - foodSpent(n.getFullYear(), n.getMonth()); } } catch {}
   row.append(fl != null && isFinite(fl)
-    ? gRing(ft ? Math.max(0, fl) / ft : 0, "var(--good)", (fl < 0 ? "+" : "") + "€" + fmt(Math.abs(fl)), "🛒", "Food money: " + (fl < 0 ? "€" + fmt(-fl) + " over" : "€" + fmt(fl) + " left") + " this month. Opens Money.", () => typeof showView === "function" && showView("money"), "food", fl < 0)
-    : gRing(0, "var(--good)", "€ –", "🛒", "Food money. Opens Money.", () => typeof showView === "function" && showView("money"), "food"));
+    ? gRing(ft ? Math.max(0, fl) / ft : 0, "var(--good)", (fl < 0 ? "+" : "") + "€" + fmt(Math.abs(fl)), "💶", "Food money: " + (fl < 0 ? "€" + fmt(-fl) + " over" : "€" + fmt(fl) + " left") + " this month. Opens Money.", () => typeof showView === "function" && showView("money"), "food", fl < 0)
+    : gRing(0, "var(--good)", "€ –", "💶", "Food money. Opens Money.", () => typeof showView === "function" && showView("money"), "food"));
   const auto = GOALS.autoSteps || {}, st = GOALS.steps.get(today) ?? auto[today], stT = GOALS.stepsTarget || 10000;
   row.append(gRing(st ? st / stT : 0, "var(--teal)", st != null ? fmt(st) : "–", "👣", "Steps today: " + (st != null ? fmt(st) + " of " + fmt(stT) : "none yet") + ". Opens steps.", () => gSheet("👣 Steps today", () => gStepsBox(today, "sheet-")), "steps"));
   const kd = gKcalDay(today), kT = GOALS.kcalTarget || 2000;
