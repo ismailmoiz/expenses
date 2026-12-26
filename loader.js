@@ -64,25 +64,27 @@
   }
   /* The Calendar page's switch: connect() must run straight from a tap, because Google opens a small window. */
   const setCal = on => { calOn = on; try { on ? localStorage.setItem("cal.on", "1") : localStorage.removeItem("cal.on"); } catch {} };
-  /* One tap asks Google for one more view-only permission. If he says no, the old pass and the old scopes stay. */
+  /* A new pass is in: close the sign-in screen and let every waiting call carry on. */
+  const passIn = () => { gate.hidden = true; const w = waiters; waiters = []; w.forEach(x => x.res(token)); };
+  /* One tap asks Google for one more view-only permission. The pass in use keeps working while Google's window is
+     open, so background refreshes never raise the sign-in screen. If he says no, the old pass and the old scopes stay. */
   function addScope(scope, setOn) {
     if (pending) return Promise.reject(new Error("busy"));
-    const old = [token, tokenExp];
-    token = null; setOn(true);
-    return new Promise((res, rej) => {
-      const fail = e => { setOn(false); if (!token) [token, tokenExp] = old; else keep(); rej(e); };
-      const p = pending = new Promise((ok, no) => {
-        tokenClient.callback = r => { pending = null; if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; keep(); ok(r); };
-        tokenClient.error_callback = e => { pending = null; no(e); };
-        tokenClient.requestAccessToken({ prompt: "", scope: scopes() });
-      });
-      p.then(r => { if (!String(r.scope || "").split(" ").includes(scope)) return fail(Object.assign(new Error("not allowed"), { code: "denied" })); setOn(true); res(); }, fail);
+    const p = pending = new Promise((ok, no) => {
+      tokenClient.callback = r => { pending = null; if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; ok(r); };
+      tokenClient.error_callback = e => { pending = null; no(e); };
+      tokenClient.requestAccessToken({ prompt: "", scope: scopes().split(" ").concat(scope).filter((x, i, all) => all.indexOf(x) === i).join(" ") });
     });
+    return p.then(r => {
+      const given = String(r.scope || "").split(" ").includes(scope);
+      setOn(given); keep(); passIn(); /* even without the new permission this is a fresh pass */
+      if (!given) throw Object.assign(new Error("not allowed"), { code: "denied" });
+    }, e => { setOn(false); if (token) keep(); throw e; });
   }
   const project = CLIENT_ID.split("-")[0];
   window.ledgerCalendar = {
     on: () => calOn,
-    forget: () => setCal(false),
+    forget: () => { setCal(false); keep(); },
     apiPage: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=" + project,
     connect: () => addScope(CAL_SCOPE, setCal).catch(e => { if (e?.code === "denied") e.code = "cal_denied"; throw e; })
   };
@@ -181,7 +183,7 @@
         /* "consent" only showed Google's full permission screen again on every visit; "" lets an account
            that already agreed through in one tap. */
         say("Signing in…"); token = null; await getToken("");
-        if (started) { gate.hidden = true; const w = waiters; waiters = []; w.forEach(x => x.res(token)); return; }  // pass renewed: waiting saves carry on
+        if (started) { passIn(); return; }  // pass renewed: waiting saves carry on
         await start();
       }
       catch (e) { /* #6: waiting saves stay queued until a sign-in works (before, one closed pop-up threw them all away) */ if (started && waiters.length) { say("Sign-in didn't finish. " + waiters.length + " change" + (waiters.length === 1 ? " is" : "s are") + " waiting and will save when you sign in."); return; } say(e?.code === "forbidden" ? "This Google account can't open the expense sheets." : "Sign-in didn't finish: " + (e?.message || e?.error || e?.type || "unknown error")); }

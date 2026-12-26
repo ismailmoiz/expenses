@@ -222,7 +222,7 @@ function calDay() {
   /* 25 Dec: calories on days with food logged (estimates, so "≈"; his own target from SETTINGS, no red) */
   if (typeof gKcalDay === "function") { const k = gKcalDay(gIso(d)); if (k.est) out.push(gh("button", { class: "gstrip", onclick: () => { showView("goals"); if (typeof gSetView === "function") { gSetView("health"); gRender(); } setTimeout(() => document.getElementById("gFood")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } }, gh("span", { text: "🍽️ ≈ " + k.sum.toLocaleString("en-GB") + (GOALS.kcalTarget ? " of " + GOALS.kcalTarget.toLocaleString("en-GB") : "") + " kcal" + (k.est < k.n ? " · " + (k.n - k.est) + " without an estimate" : "") }), gh("span", { text: "›" }))); }
   out.push(gh("div", { class: "clab", text: "Any time" }), any.length ? gh("div", { class: "clist" }, ...any.map(x => calEv(x))) : gh("div", { class: "cnone", text: past ? "Nothing was planned." : "Nothing planned." }));
-  if (!past) { const row = gTodoAdd(gIso(d), "cal"), inp = row.querySelector("input.gaddtxt"), w = gIso(d) === gIso(gToday()) ? "Add a to-do for today" : "Add a to-do for " + calFmt(d, { weekday: "short", day: "numeric", month: "short" }); inp.placeholder = w; inp.setAttribute("aria-label", w); inp.id = "calAdd"; out.push(row); }
+  if (!past) { const row = gTodoAdd(gIso(d), "cal"), inp = row.querySelector("input.gaddtxt"); inp.id = "calAdd"; out.push(row); }
   const tl = calTimeline(d, timed);
   if (tl) out.push(gh("div", { class: "clab", text: "By the clock" }), tl);
   return out;
