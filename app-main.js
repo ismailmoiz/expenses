@@ -730,7 +730,7 @@ function renderRunway() {
   const left_n = payoutsToCome(nowKey), toCome = left_n * PAYOUT;
   const days = Math.max(0, Math.ceil((DECIDE - now) / 864e5));
   const safeHome = Math.max(0, PAYOUT - Math.max(living, CORE) - CUSHION);
-  const max = Math.max(PAYOUT, out + giving) * 1.04, pct = v => (v / max * 100).toFixed(2) + "%";
+  const max = Math.max(PAYOUT, Math.max(0, living) + Math.max(0, home) + Math.max(0, giving)) * 1.04, pct = v => (v / max * 100).toFixed(2) + "%";
   const bar = el("div", {
     class: "rbar",
     role: "img",
@@ -820,7 +820,7 @@ function renderHero() {
     class: "meter",
     title: "Spent " + eur(out) + " of " + eur(PAYOUT)
   }, el("i", {
-    style: `width:${Math.min(100, out / PAYOUT * 100).toFixed(1)}%`
+    style: `width:${Math.max(0, Math.min(100, out / PAYOUT * 100)).toFixed(1)}%`
   })), el("div", {
     class: "row2"
   }, el("span", {}, "Spent ", el("b", {
@@ -953,7 +953,7 @@ function renderBubbles() {
   if (!box) return;
   box.textContent = "";
   const cur = groupTotals(selYear, selMon), prev = [ 1, 2, 3 ].map((k => groupTotals(...prevMonth(selYear, selMon, k))));
-  $("#bubblesTitle").replaceChildren(el("span", {}, ...cash("Where it went in " + MONTHS[selMon] + " · " + eur(Object.values(cur).reduce(((s, v) => s + v), 0)))));
+  $("#bubblesTitle").replaceChildren(el("span", {}, ...cash("Where it went in " + MONTHS[selMon] + " · " + eur(monthOut(selYear, selMon)))));
   const names = Object.keys(cur).filter((n => cur[n] >= 1)).sort(((a, b) => cur[b] - cur[a]));
   if (!names.length) {
     box.append(el("div", {
@@ -1137,7 +1137,7 @@ function renderSince() {
   }))))));
   const ys = Object.keys(byYear).sort();
   const yt = y => SINCE_PARTS.reduce(((s, [k]) => s + byYear[y][k]), 0);
-  const max = Math.max(1, ...ys.map(yt));
+  const max = Math.max(1, ...ys.map((y => SINCE_PARTS.reduce(((s, [k]) => s + Math.max(0, byYear[y][k])), 0))));
   ys.forEach((y => {
     const v = byYear[y];
     box.append(el("div", {
@@ -1222,7 +1222,7 @@ function renderParents() {
         renderAll();
       }
     });
-    if (v) b.append(el("i", {
+    if (v > 0) b.append(el("i", {
       style: `height:${(v / max * 100).toFixed(1)}%;background:var(--c3)`
     }));
     bars.append(b);
@@ -1264,10 +1264,10 @@ function renderFood() {
   sb.textContent = "";
   $("#trips").textContent = "";
   $("#week").textContent = "";
-  const own = spendInMonth(selYear, selMon).filter((r => r.amt > 0 && r.cat.startsWith("FOOD") && !isHome(r)));
+  const own = spendInMonth(selYear, selMon).filter((r => r.cat.startsWith("FOOD") && !isHome(r))); /* refunds lower a shop's total but are not a trip */
   const total = foodSpent(selYear, selMon); /* same rule as the budget: includes GIFT and refunds */
   $("#foodTitle").replaceChildren(el("span", {}, ...cash("🛒 Food in " + MONTHS[selMon] + ": " + eur(total) + " · where and how often")));
-  const trips = own.filter((r => r.cat === "FOOD-SUPERMARKET")).length;
+  const trips = own.filter((r => r.amt > 0 && r.cat === "FOOD-SUPERMARKET")).length;
   const dots = el("div", {
     class: "dots",
     "aria-hidden": "true"
@@ -1345,9 +1345,16 @@ function renderFood() {
       n: 0
     };
     by[k].v += r.amt / RATE;
-    by[k].n++;
+    if (r.amt > 0) by[k].n++;
   }));
-  const list = Object.entries(by).sort(((a, b) => b[1].v - a[1].v));
+  const list = Object.entries(by).filter((([, o]) => o.v > 0)).sort(((a, b) => b[1].v - a[1].v));
+  if (!list.length) {
+    sb.append(el("div", {
+      class: "empty",
+      text: "Refunds cover all food this month."
+    }));
+    return;
+  }
   const top = list[0][1].v;
   const W = sb.clientWidth || 900, maxD = Math.min(170, Math.max(120, W / 4));
   list.forEach((([k, o]) => {
@@ -1519,7 +1526,7 @@ function renderBudgets() {
     }), el("div", {
       class: "btrack"
     }, el("i", {
-      style: `width:${Math.min(100, pct * 100).toFixed(1)}%;background:${col}`
+      style: `width:${Math.max(0, Math.min(100, pct * 100)).toFixed(1)}%;background:${col}`
     }), isNow ? el("span", {
       class: "today",
       style: `left:${(frac * 100).toFixed(1)}%`
@@ -2004,7 +2011,7 @@ function renderCompare() {
       text: x ? eur(x) : "–"
     })))), arrow));
   }));
-  const totals = tot.map((t => Object.values(t).reduce(((s, x) => s + x), 0)));
+  const totals = ms.map((([y, m]) => monthOut(y, m)));
   box.append(el("div", {
     class: "cmp tot"
   }, el("span", {
@@ -2024,7 +2031,7 @@ function renderAlerts() {
   const cur = groupTotals(selYear, selMon);
   const p1 = groupTotals(...prevMonth(selYear, selMon, 1)), p2 = groupTotals(...prevMonth(selYear, selMon, 2));
   const out = [];
-  const total = Object.values(cur).reduce(((s, x) => s + x), 0);
+  const total = monthOut(selYear, selMon);
   const key = mkey(selYear, selMon);
   if (key >= PAY_FIRST && key <= PAY_LAST && total > PAYOUT) out.push([ "bad", "💶", "Spent " + eur(total) + " in " + MONTHS[selMon] + ", that is " + eur(total - PAYOUT) + " more than the " + eur(PAYOUT) + " payout." ]);
   const food = foodSpent(selYear, selMon);
@@ -2159,12 +2166,14 @@ function renderRiver() {
     v: kept,
     c: "--c3"
   });
-  const src = Math.max(inc, out);
+  const vis = groups.filter((g => g.v > 0)), hub = vis.find((g => g.hub));
+  /* Refunds can push one group below zero: draw to the sum of what is shown, so no stream is wider than its bar. */
+  const src = Math.max(inc, out, vis.reduce(((s, g) => s + g.v), 0));
   $("#riverQ").textContent = yr + (inc ? ": earned AED " + fmt(inc) + (kept >= 0 ? ", kept AED " + fmt(kept) : ", spent AED " + fmt(-kept) + " more than earned") : ": no income figure in SUMMARY for this year") + ". Thicker stream = more money.";
-  if (!out) {
+  if (out <= 0 || src <= 0) {
     box.append(el("div", {
       class: "empty",
-      text: "Nothing recorded for " + yr + " yet."
+      text: out < 0 ? "Refunds cover everything spent in " + yr + "." : "Nothing recorded for " + yr + " yet."
     }));
     return;
   }
@@ -2178,7 +2187,7 @@ function renderRiver() {
     role: "img",
     "aria-label": "Money river for " + yr
   });
-  const vis = groups.filter((g => g.v > 0)), subs = parts.filter((p => p.v > 0));
+  const subs = hub ? parts.filter((p => p.v > 0)) : [];
   const sc = (H - gap * (Math.max(vis.length, subs.length) - 1)) / src;
   const band = (xa, ya, xb, yb, h, color, tip) => {
     const mx = (xa + xb) / 2;
@@ -2189,6 +2198,7 @@ function renderRiver() {
     }, svg);
     svgTitle(p, tip);
   };
+  const subSc = hub ? sc * Math.min(1, hub.v / subs.reduce(((s, p) => s + p.v), 0)) : sc;
   const srcH = src * sc;
   svgEl("rect", {
     x: x0,
@@ -2207,12 +2217,11 @@ function renderRiver() {
     ys0 += h;
     y1 += h + gap;
   }));
-  const hub = vis.find((g => g.hub));
-  let yh = hub ? pos[hub.n] : 0, y2 = Math.max(0, yh + (hub ? hub.v * sc / 2 : 0) - (subs.reduce(((s, p) => s + p.v * sc), 0) + gap * (subs.length - 1)) / 2);
-  y2 = Math.min(y2, H - (subs.reduce(((s, p) => s + p.v * sc), 0) + gap * (subs.length - 1)));
+  let yh = hub ? pos[hub.n] : 0, y2 = Math.max(0, yh + (hub ? hub.v * sc / 2 : 0) - (subs.reduce(((s, p) => s + p.v * subSc), 0) + gap * (subs.length - 1)) / 2);
+  y2 = Math.min(y2, H - (subs.reduce(((s, p) => s + p.v * subSc), 0) + gap * (subs.length - 1)));
   const subPos = [];
   subs.forEach((p => {
-    const h = p.v * sc;
+    const h = p.v * subSc;
     band(x1 + nw, yh, x2, y2, h, p.c, p.n + ": AED " + fmt(p.v) + " (" + fmt(p.v / src * 100) + "% of " + (inc ? "earnings" : "spending") + ")");
     subPos.push([ p, y2, h ]);
     yh += h;
@@ -2431,15 +2440,6 @@ function renderTiles() {
   const list = spendInMonth(selYear, selMon);
   const total = list.reduce(((s, r) => s + r.amt), 0);
   $("#tilesTitle").replaceChildren(el("span", {}, ...cash(MONTHS[selMon] + " " + selYear + " in pictures · AED " + fmt(total) + " spent")));
-  if (!total) {
-    box.style.height = "auto";
-    box.append(el("div", {
-      class: "empty",
-      text: "Nothing recorded for this month yet."
-    }));
-    return;
-  }
-  box.style.height = "";
   const by = {};
   list.forEach((r => {
     const k = tileKey(r.cat);
@@ -2452,13 +2452,24 @@ function renderTiles() {
     by[k].v += r.amt;
     by[k].n++;
   }));
+  const tiles = Object.values(by).filter((t => t.v > 0)).sort(((a, b) => b.v - a.v));
+  if (!tiles.length) {
+    box.style.height = "auto";
+    box.append(el("div", {
+      class: "empty",
+      text: list.length ? "Refunds cover everything spent this month." : "Nothing recorded for this month yet."
+    }));
+    return;
+  }
+  box.style.height = "";
+  const shown = tiles.reduce(((s, t) => s + t.v), 0);
   const W = box.clientWidth || 900, H = box.clientHeight || 340;
-  squarify(Object.values(by).filter(t => t.v > 0).sort(((a, b) => b.v - a.v)), 0, 0, W, H).forEach((t => {
+  squarify(tiles, 0, 0, W, H).forEach((t => {
     const name = t.k === "FOOD-OUT" ? "Eating out" : tileName(t.cat);
     const size = t.w * t.h;
     const b = el("button", {
       class: "tile" + (size < 9e3 ? " small" : "") + (t.w < 54 || t.h < 44 ? " tiny" : ""),
-      title: name + ": AED " + fmt(t.v) + " (" + fmt(t.v / total * 100) + "%) · " + t.n + " entries",
+      title: name + ": AED " + fmt(t.v) + " (" + fmt(t.v / shown * 100) + "%) · " + t.n + " entries",
       style: `left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:color-mix(in srgb,${colorFor(t.cat)} 24%,var(--surface));border-left:5px solid ${colorFor(t.cat)};color:var(--ink)`,
       onclick: () => {
         $("#entFilter").value = t.k === "FOOD-OUT" ? "FOOD-" : t.cat;
@@ -2475,7 +2486,7 @@ function renderTiles() {
       text: "AED " + fmt(t.v)
     }), el("span", {
       class: "muted",
-      text: fmt(t.v / total * 100) + "%"
+      text: fmt(t.v / shown * 100) + "%"
     }));
     box.append(b);
   }));
@@ -2536,7 +2547,7 @@ function renderYearChart() {
     return;
   }
   const W = Math.max(320, c.clientWidth || 900), H = 240, pl = 8, pt = 26, pb = 24, gw = (W - pl) / ys.length;
-  const max = Math.max(...ys.map((y => Math.max(byY[y], income[y] || 0)))) * 1.05;
+  const max = Math.max(1, ...ys.map((y => Math.max(byY[y], income[y] || 0)))) * 1.05;
   const yv = v => pt + (H - pt - pb) * (1 - v / max);
   const svg = svgEl("svg", {
     viewBox: `0 0 ${W} ${H}`,
@@ -2568,16 +2579,16 @@ function renderYearChart() {
     }
     const r2 = svgEl("rect", {
       x: cx + 1,
-      y: yv(sp),
+      y: yv(Math.max(0, sp)),
       width: bw,
-      height: yv(0) - yv(sp),
+      height: yv(0) - yv(Math.max(0, sp)),
       rx: 4,
       fill: "var(--c1)"
     }, svg);
     svgTitle(r2, y + " spent: AED " + fmt(sp));
     if (inc) {
       const k = inc - sp;
-      svgText(svg, cx, Math.min(yv(inc), yv(sp)) - 7, (k >= 0 ? "+" : "−") + kfmt(Math.abs(k)), {
+      svgText(svg, cx, yv(Math.max(inc, sp)) - 7, (k >= 0 ? "+" : "−") + kfmt(Math.abs(k)), {
         "text-anchor": "middle",
         style: `fill:var(${k >= 0 ? "--good" : "--bad"});font:600 12px var(--f-mono)`
       });
