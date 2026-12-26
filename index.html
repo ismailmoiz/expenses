@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Expense ledger</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#101614"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -35,7 +35,7 @@
 }
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{color:var(--ink);font:15px/1.5 var(--f-body);margin:0;background:none}
+body{color:var(--ink);font:15px/1.5 var(--f-body);margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:none}
 /* The one glass recipe. Never put one of these inside another. */
 .card,.kpi,.hero,.hh,.bal,.dstrip,.cd,.pc,.quick,.drop,.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-radius:22px}
 /* Mist behind the glass: a fixed layer, so scrolling never repaints it. It drifts in half-second steps, not every frame:
@@ -379,7 +379,8 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 .syr .tr i{display:block;height:100%}
 .syr b{text-align:right;font-variant-numeric:tabular-nums}
 </style>
-
+</head>
+<body>
 <div class="mist" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="top"><div class="wrap">
   <h1><small>Expense ledger · AED · EUR × 4.2</small>Expense ledger</h1>

@@ -640,17 +640,22 @@ function gTodoList(today, noAdd) {
   if (!noAdd) box.append(gTodoAdd(today));
   return box;
 }
+/* Take one item back out after a failed save. A reload may already have replaced the list: then there is nothing to remove. */
+const gDrop = (list, x) => { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); };
 function gTodoAdd(today, key) {
   /* Today / Tomorrow / Pick date, so a later to-do can be added right here. On a later Calendar day the chips are that day and the day after (#3). */
   const real = gIso(gToday()), realTmr = gIso(gDayAdd(gToday(), 1)), isNow = today === real;
   const tmr = gIso(gDayAdd(new Date(today + "T12:00"), 1));
-  let day = GOALS.addDay && GOALS.addDay >= today ? GOALS.addDay : today;
+  /* The Calendar box starts on the day shown and keeps its own choice; it never takes over the date picked on Today, or the other way round. */
+  const cal = key === "cal"; if (cal && GOALS.calAdd?.from !== today) GOALS.calAdd = null;
+  const kept = cal ? GOALS.calAdd?.day : GOALS.addDay;
+  let day = kept && kept >= today ? kept : today;
   const nice = d => d === real ? "today" : d === realTmr ? "tomorrow" : new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const inp = gh("input", { type: "text", "data-k": key ? "todo-add-" + key : "todo-add", class: "gaddtxt", placeholder: "Add a to-do for " + nice(day), "aria-label": "Add a to-do", maxlength: 200 });
   const add = gh("button", { class: "gadd", text: "Add" });
   const pick = gh("input", { type: "date", class: "gpick", "aria-label": "Pick a date", min: today, value: day !== today && day !== tmr ? day : "" });
   const chips = gh("div", { class: "gchips" });
-  const set = d => { day = d; GOALS.addDay = d === today ? "" : d; inp.placeholder = "Add a to-do for " + nice(d); draw(); };
+  const set = d => { day = d; if (cal) GOALS.calAdd = { from: today, day: d }; else GOALS.addDay = d === today ? "" : d; inp.placeholder = "Add a to-do for " + nice(d); draw(); };
   const draw = () => chips.replaceChildren(
     gh("button", { class: day === today ? "on" : "", "aria-pressed": String(day === today), text: isNow ? "Today" : new Date(today + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }), onclick: () => set(today) }),
     gh("button", { class: day === tmr ? "on" : "", "aria-pressed": String(day === tmr), text: isNow ? "Tomorrow" : "Day after", onclick: () => set(tmr) }),
@@ -660,7 +665,7 @@ function gTodoAdd(today, key) {
   const go = async () => {
     const task = inp.value.trim(); if (!task) return;
     /* Shown at once; its sheet row comes from the append reply, so a tick never lands on another row. */
-    const t = { row: 0, day, task, done: false, note: "" }; GOALS.todo.push(t); inp.value = ""; gClean(inp); gRender();
+    const t = { row: 0, day, task, done: false, note: "" }; GOALS.todo.push(t); if (cal) GOALS.calAdd = null; inp.value = ""; gClean(inp); gRender();
     gEnqueue(async () => {
       const res = await gCall("append_values", { range: "TODO!A1", values: [[t.day, task, 0, ""]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
@@ -668,7 +673,7 @@ function gTodoAdd(today, key) {
       else { const r = await gCall("get_values", { range: "TODO!A2:B" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][1] || "").trim() === task) { t.row = i + 2; break; } }
       if (!t.row) throw new Error("row not found");
       if (t.done) await gCall("update_values", { range: "TODO!C" + t.row, values: [[1]] });
-    }).catch(() => { if (!t.row) GOALS.todo.splice(GOALS.todo.indexOf(t), 1); if (typeof banner === "function") gBanner("err", "Couldn't save that to-do. Try again."); }).finally(gRender);
+    }).catch(() => { if (!t.row) gDrop(GOALS.todo, t); if (typeof banner === "function") gBanner("err", "Couldn't save that to-do. Try again."); }).finally(gRender);
   };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
   return gh("div", { class: "gaddwrap" }, chips, gh("div", { class: "gaddrow" }, inp, add));
@@ -956,7 +961,7 @@ const gGrocery = gKept(function gGrocery0() {
       if (m) x.row = +m[1]; else { const r = await gCall("get_values", { range: "GROCERY!A2:A" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0] || "").trim() === item) { x.row = i + 2; break; } }
       if (!x.row) throw new Error("row not found");
       if (x.done) await gCall("update_values", { range: "GROCERY!C" + x.row + ":D" + x.row, values: [[1, today]] });
-    }).catch(() => { if (!x.row) GOALS.grocery.splice(GOALS.grocery.indexOf(x), 1); if (typeof banner === "function") gBanner("err", "Couldn't save that item. Try again."); }).finally(gGrocery); };
+    }).catch(() => { if (!x.row) gDrop(GOALS.grocery, x); if (typeof banner === "function") gBanner("err", "Couldn't save that item. Try again."); }).finally(gGrocery); };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
   box.append(gh("div", { class: "gnl", text: "🛒 Grocery list · " + GOALS.grocery.filter(x => !x.done).length + " to buy" }), ul, gh("div", { class: "gaddrow" }, inp, add),
     gh("div", { class: "gsub", text: "Ticking an item only marks it bought. The expense comes from your receipt." }));
@@ -1113,7 +1118,7 @@ function gDuas() {
       if (m) d.row = +m[1];
       else { const r = await gCall("get_values", { range: "DUAS!A2:B" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][1] || "").trim() === d.title) { d.row = i + 2; break; } }
       if (!d.row) throw new Error("row not found");
-    }).catch(() => { GOALS.duas.splice(GOALS.duas.indexOf(d), 1); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that Dua. Try again."); });
+    }).catch(() => { gDrop(GOALS.duas, d); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that Dua. Try again."); });
   };
   dua.onkeydown = e => { if (e.key === "Enter") add.click(); };
   return gh("div", { class: "gcard" }, gh("h2", { text: "🤲 My Duas" }), gh("div", { class: "gsub", text: "Held in Dua, with no deadline and no score." }), grid,
@@ -1214,7 +1219,7 @@ function gFoodCard(pre = "") {
       if (m) x.row = +m[1];
       else { const all = await gCall("get_values", { range: "FOOD!A2:C" }).catch(() => null), v = all?.payload?.values || [];
         for (let i = v.length - 1; i >= 0; i--) if (gParseDay(v[i][0]) === day && String(v[i][2] || "").trim() === x.what) { x.row = i + 2; break; } }
-    }).catch(() => { GOALS.food.splice(GOALS.food.indexOf(x), 1); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that. Try again."); });
+    }).catch(() => { gDrop(GOALS.food, x); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that. Try again."); });
   };
   add.onclick = () => save(what.value, qty.value, Math.round(+kc.value) || 0);
   what.onkeydown = e => { if (e.key === "Enter") add.click(); };

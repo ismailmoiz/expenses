@@ -455,7 +455,6 @@ function renderAll() {
   safe("renderPlan", renderPlan);
   safe("quick add", () => { fillQuickCats(); showQuick(); });
   [ renderKpis, renderSpend, renderEntries, renderItems, fillCats ].forEach((f => safe(f.name, f)));
-  safe("renderPulse", renderPulse);
   safe("rings", () => typeof window.gRenderRings === "function" && window.gRenderRings()); /* Style A: the food ring replaced the pulse line */
   if (failed.length) banner("err", "Part of the page couldn't be drawn (" + failed.join(", ") + "). Tap refresh; if it stays, tell Claude.");
   const unread = rows.filter((r => String(r.raw?.[0] ?? "").trim() !== "" && !isFinite(r.amt)));
@@ -3583,19 +3582,5 @@ body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,640px);justify-
   let v = ""; try { v = localStorage.getItem("view") || ""; } catch {}
   showView(v || "money");
 }
-/* One line of money on Today: food left this month, main account, giving. Tap opens Money. */
-function renderPulse() {
-  const box = document.getElementById("pulse");
-  if (!box) return;
-  box.textContent = "";
-  box.onclick = () => showView("money");
-  if (!rows.length) { box.append(el("span", { text: "💶 Money is loading…" })); return; }
-  const n = new Date, y = n.getFullYear(), m = n.getMonth(), left = foodTarget() - foodSpent(y, m);
-  const given = rows.filter((r => r.year === y && r.mon === m && isFinite(r.amt) && r.cat === "GIVING" && /SADAQA|NAZAR|QARD/.test(up(r.desc)))).reduce(((s, r) => s + r.amt), 0) / RATE;
-  const e0 = v => "€" + Math.round(Math.abs(v)).toLocaleString("en-US");
-  box.append(el("span", { text: "🛒 Food " + (left < 0 ? "over by " + e0(left) : e0(left) + " left") }),
-    typeof BAL !== "undefined" ? el("span", { text: "💳 " + (WHO.acctMain || "Main") + " " + e0(BAL.exp) }) : null,
-    el("span", { text: "🤲 Giving " + e0(given) + "/" + e0(n.getDate()) }));
-}
-window.showView = showView; window.renderPulse = renderPulse; window.layoutDock = layoutDock;
+window.showView = showView; window.layoutDock = layoutDock;
 
