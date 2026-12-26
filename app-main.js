@@ -696,13 +696,14 @@ function groupOf(r) {
   return "Other";
 }
 
+/* A refund is a row with a minus amount: every spending total counts it. Charts only draw groups above zero. */
 function groupTotals(y, m) {
   const o = {};
   spendInMonth(y, m).forEach((r => {
-    if (!(r.amt > 0)) return;
     const g = groupOf(r);
     o[g] = (o[g] || 0) + r.amt / RATE;
   }));
+  for (const g in o) if (!(o[g] > 0)) delete o[g];
   return o;
 }
 
@@ -720,7 +721,7 @@ function renderRunway() {
   box.textContent = "";
   const key = mkey(selYear, selMon), nowKey = mkey(now.getFullYear(), now.getMonth());
   const inMonths = key >= PAY_FIRST && key <= PAY_LAST;
-  const list = inMonth(selYear, selMon).filter((r => r.amt > 0));
+  const list = inMonth(selYear, selMon);
   const giving = list.filter(isContrib).reduce(((s, r) => s + r.amt), 0) / RATE;
   const spend = list.filter((r => !isContrib(r) && !isTransfer(r)));
   const home = spend.filter(isHome).reduce(((s, r) => s + r.amt), 0) / RATE;
@@ -793,7 +794,7 @@ function monLabel(k) {
 }
 
 function monthOut(y, m) {
-  return spendInMonth(y, m).filter((r => r.amt > 0)).reduce(((s, r) => s + r.amt), 0) / RATE;
+  return spendInMonth(y, m).reduce(((s, r) => s + r.amt), 0) / RATE;
 }
 
 function renderHero() {
@@ -1085,7 +1086,7 @@ function renderSince() {
   sm.value = sinceKey % 12;
   sy.value = Math.floor(sinceKey / 12);
   const now = new Date, nowKey = now.getFullYear() * 12 + now.getMonth();
-  const ok = r => r.year && r.mon >= 0 && isFinite(r.amt) && r.amt > 0 && mkey(r.year, r.mon) >= sinceKey && mkey(r.year, r.mon) <= nowKey;
+  const ok = r => r.year && r.mon >= 0 && isFinite(r.amt) && mkey(r.year, r.mon) >= sinceKey && mkey(r.year, r.mon) <= nowKey;
   const byYear = {}, sums = {
     w: 0,
     f: 0,
@@ -1166,7 +1167,7 @@ function renderParents() {
   if (!box) return;
   box.textContent = "";
   const key = mkey(selYear, selMon);
-  const okR = r => r.year && r.mon >= 0 && isFinite(r.amt) && r.amt > 0 && !isContrib(r) && isParents(r);
+  const okR = r => r.year && r.mon >= 0 && isFinite(r.amt) && !isContrib(r) && isParents(r);
   const sumK = (k, f = (() => true)) => rows.filter((r => okR(r) && mkey(r.year, r.mon) === k && f(r))).reduce(((s, r) => s + r.amt), 0);
   const avg = n => {
     let t = 0;
@@ -1501,7 +1502,7 @@ function renderBudgets() {
   const box = $("#budgets");
   if (!box) return;
   box.textContent = "";
-  const list = spendInMonth(selYear, selMon).filter((r => r.amt > 0));
+  const list = spendInMonth(selYear, selMon);
   const isNow = selYear === now.getFullYear() && selMon === now.getMonth(), dim = new Date(selYear, selMon + 1, 0).getDate();
   const frac = isNow ? now.getDate() / dim : 1, daysLeft = isNow ? dim - now.getDate() : 0;
   $("#budTitle").textContent = "Budgets · " + MONTHS[selMon] + (isNow ? " · " + daysLeft + " days to go" : "");
@@ -2114,7 +2115,7 @@ function renderRiver() {
   const lg = $("#riverLegend");
   lg.textContent = "";
   const yr = selYear;
-  const ys = rows.filter((r => r.year === yr && isFinite(r.amt) && r.amt > 0));
+  const ys = rows.filter((r => r.year === yr && isFinite(r.amt)));
   const giving = ys.filter(isContrib).reduce(((s, r) => s + r.amt), 0);
   const spend = ys.filter((r => !isContrib(r) && !isTransfer(r)));
   const fam = spend.filter((r => FAMILY.test(r.resp.toUpperCase())));
@@ -2427,7 +2428,7 @@ function squarify(items, x, y, w, h) {
 function renderTiles() {
   const box = $("#tiles");
   box.textContent = "";
-  const list = spendInMonth(selYear, selMon).filter((r => r.amt > 0));
+  const list = spendInMonth(selYear, selMon);
   const total = list.reduce(((s, r) => s + r.amt), 0);
   $("#tilesTitle").replaceChildren(el("span", {}, ...cash(MONTHS[selMon] + " " + selYear + " in pictures · AED " + fmt(total) + " spent")));
   if (!total) {
@@ -2452,7 +2453,7 @@ function renderTiles() {
     by[k].n++;
   }));
   const W = box.clientWidth || 900, H = box.clientHeight || 340;
-  squarify(Object.values(by).sort(((a, b) => b.v - a.v)), 0, 0, W, H).forEach((t => {
+  squarify(Object.values(by).filter(t => t.v > 0).sort(((a, b) => b.v - a.v)), 0, 0, W, H).forEach((t => {
     const name = t.k === "FOOD-OUT" ? "Eating out" : tileName(t.cat);
     const size = t.w * t.h;
     const b = el("button", {
