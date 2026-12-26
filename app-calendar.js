@@ -8,7 +8,7 @@
    Nothing personal is in this file. It mounts with the goals page, so only the owner sees it. */
 const CAL = { view: "day", day: gToday(), cache: new Map(), state: "", err: "", loading: 0 };
 try { const v = localStorage.getItem("cal.view"); if (/^(day|week|month)$/.test(v)) CAL.view = v; } catch {}
-const CAL_KINDS = { todo: ["#FFC163", "To-do"], hifz: ["#C9B8FF", "Hifz"], deen: ["#8FE3C0", "Miqaat"], bill: ["#9CCBFF", "Bill"], gcal: ["#FFB3D1", "Google"] };
+const CAL_KINDS = { todo: ["var(--good)", "To-do"], hifz: ["var(--teal)", "Hifz"], deen: ["var(--sand)", "Miqaat"], bill: ["var(--bad)", "Bill"], gcal: ["var(--muted)", "Google"] };
 const CAL_ICON = { todo: "✅", hifz: "📖", deen: "🕌", bill: "💳", gcal: "📌" };
 const CAL_BILL_DAYS = 92; /* bills are shown at most three months ahead; later amounts are not known */
 const CAL_FRESH = 10 * 60000;
@@ -16,53 +16,56 @@ const CAL_FRESH = 10 * 60000;
 (function calCss() {
   const s = document.createElement("style");
   s.textContent = `
+/* Same glass and tokens as the rest (index.html). Entries are quiet tinted rows; the thin left edge carries the type. */
 .cal{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:640px;margin:14px auto 0}
 .cal>*{min-width:0}
+.cal .cseg,.cal .csky,.cal .ctl,.cal .cwd,.cal .ccard{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-radius:22px}
 .cal .ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cal .ch h2{font:800 25px/1.1 var(--f-display);letter-spacing:-.4px}
 .cal .ch small{display:block;color:var(--muted);font-size:14px;margin-top:3px}
 .cal .cn{display:flex;gap:6px;flex:none}
-.cal .cn button{min-width:44px;height:44px;border-radius:14px;font-weight:700;background:color-mix(in srgb,var(--surface) 82%,#7c5cff)}
-.cal .cseg{display:flex;gap:4px;padding:4px;border-radius:15px;background:color-mix(in srgb,var(--surface) 90%,#7c5cff)}
-.cal .cseg button{flex:1;border:0;background:none;border-radius:12px;min-height:44px;font-weight:700;color:var(--muted)}
-.cal .cseg button[aria-pressed=true]{background:linear-gradient(150deg,#5b3fd0,#a13f7c);color:#fff}
-.cal .csky{border-radius:20px;padding:14px 16px;color:#fff;background:linear-gradient(120deg,#2B1B6B,#7a3f9a 55%,#c2602f);display:flex;justify-content:space-between;align-items:center}
-.cal .csky b{display:block;font:800 24px/1.15 var(--f-display)}.cal .csky small{font-size:13px;font-weight:600}
-.cal .clab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.cal .cn button{min-width:44px;height:44px;border-radius:14px;font-weight:700;background:var(--row)}
+.cal .cseg{display:flex;gap:4px;padding:4px;border-radius:18px}
+.cal .cseg button{flex:1;border:1px solid transparent;background:none;border-radius:14px;min-height:44px;font-weight:700;color:var(--muted)}
+.cal .cseg button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--ink)}
+.cal .csky{padding:13px 16px;display:flex;justify-content:space-between;align-items:center}
+.cal .csky b{display:block;font:800 22px/1.15 var(--f-display)}.cal .csky small{font-size:13px;color:var(--muted)}.cal .csky>span{filter:saturate(.45);opacity:.85}
+.cal .clab{font-size:12px;letter-spacing:.04em;font-weight:600;color:var(--muted)}
 .cal .clist{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-.cal .cev{border:0;border-radius:12px;color:#1B1540;font:700 14.5px/1.25 var(--f-body);padding:9px 10px;display:flex;gap:8px;align-items:center;text-align:left;min-width:0;width:100%}
+.cal .cev{position:relative;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--tint);font:600 14.5px/1.25 var(--f-body);padding:9px 11px 9px 16px;display:flex;gap:9px;align-items:center;text-align:left;min-width:0;width:100%}
+.cal>.clist>.cev,.cal .cmo .cc:not(.fast){background:var(--row)}
+.cal .cev::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--k)}
+.cal .cev>span:first-child:not(.cbx){filter:saturate(.7)}
 .cal .cev .cx{min-width:0;overflow-wrap:anywhere}
-.cal .cev small{margin-left:auto;font-weight:600;font-size:12.5px;white-space:nowrap}
-.cal button.cev{min-height:44px}
-.cal .cev .cbx{flex:none;width:20px;height:20px;border-radius:6px;border:2.5px solid #1B1540;display:grid;place-items:center;font-size:13px;font-weight:800}
-.cal .cev.done .cx{text-decoration:line-through;opacity:.75}
+.cal .cev small{margin-left:auto;font-weight:500;font-size:12.5px;white-space:nowrap;color:var(--muted)}
+.cal button.cev{min-height:46px}.cal button.cev:active{transform:scale(.98)}
+.cal .cev .cbx{flex:none;width:20px;height:20px;border-radius:7px;border:2px solid var(--k);display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--accent-ink)}
+.cal .cev.done .cbx{background:var(--k)}.cal .cev.done .cx{text-decoration:line-through;color:var(--muted)}
 .cal .cnone{color:var(--muted);font-size:14px;padding:8px 2px}
-.cal .ctl{position:relative;border-radius:20px;background:color-mix(in srgb,var(--surface) 90%,#7c5cff);overflow:hidden}
+.cal .ctl{position:relative;overflow:hidden}
 .cal .ctl .chr{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:12px;color:var(--muted);padding:1px 0 0 10px}
-.cal .ctl .cfast{position:absolute;left:57px;width:8px;border-radius:9px;background:linear-gradient(#6d5cff,#8FE3C0,#ff9f5a)}
-.cal .ctl .cnow{position:absolute;left:50px;right:0;border-top:2px solid #ff5c7a}
-.cal .ctl .cev{position:absolute;width:auto;align-items:flex-start;padding:7px 9px;overflow:hidden}
+.cal .ctl .cfast{position:absolute;left:58px;width:5px;border-radius:9px;background:linear-gradient(var(--teal),var(--good),var(--sand));opacity:.55}
+.cal .ctl .cnow{position:absolute;left:50px;right:0;border-top:2px solid var(--accent)}
+.cal .ctl .cev{position:absolute;width:auto;align-items:flex-start;padding:7px 9px 7px 15px;overflow:hidden;background:linear-gradient(var(--tint2),var(--tint2)),var(--glass-solid)}
 .cal .ctl .cev.slim .cx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal .cwd{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;border-radius:17px;padding:7px;background:color-mix(in srgb,var(--surface) 90%,#7c5cff)}
-.cal .cdt{border:0;border-radius:13px;padding:6px 0;text-align:center;display:grid;align-content:center;min-height:66px;background:color-mix(in srgb,var(--surface) 80%,#7c5cff);color:var(--ink)}
+.cal .cwd{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;padding:7px}
+.cal .cdt{border:1px solid transparent;border-radius:16px;padding:6px 0;text-align:center;display:grid;align-content:center;min-height:66px;background:var(--tint);color:var(--ink)}
 .cal .cdt b{font:800 25px/1 var(--f-display)}.cal .cdt span{font-size:12px;font-weight:700}.cal .cdt small{font-size:11px;color:var(--muted)}
-.cal .cwd.now .cdt{background:linear-gradient(150deg,#FFC163,#ff8f6b);color:#1B1540}.cal .cwd.now .cdt small{color:#1B1540}
+.cal .cwd.now .cdt{background:var(--accent-soft);border-color:var(--accent-line)}
 .cal .cwd .clist{align-content:center}
 .cal .cmo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal .cmo .cw{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
-.cal .cc{border:0;border-radius:12px;height:66px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--surface) 90%,#7c5cff);min-width:0}
-.cal .cc.fast{background:color-mix(in srgb,var(--surface) 78%,#2f9fa8)}
+.cal .cc{border:1px solid transparent;border-radius:13px;height:66px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--ink);background:var(--tint);min-width:0}
+.cal .cc.fast{background:color-mix(in srgb,var(--teal) 15%,transparent)}
 .cal .cc .ct{display:flex;justify-content:space-between;align-items:baseline}.cal .cc b{font-size:16px}.cal .cc small{font-size:10.5px;color:var(--muted)}
-.cal .cc.now b{background:#FFC163;color:#1B1540;border-radius:7px;padding:0 5px;margin-left:-2px}
-.cal .cc[aria-pressed=true]{box-shadow:0 0 0 2.5px #FFD166}
-.cal .cc .cms{display:flex;gap:2px;min-height:15px}.cal .cc .cms i{flex:1;min-width:0;height:15px;border-radius:5px;font:normal 10px/15px var(--f-body);text-align:center;overflow:hidden;color:#1B1540}
-.cal .ckey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;font-weight:600;color:var(--muted)}.cal .ckey span{display:inline-flex;gap:5px;align-items:center}.cal .ckey i{width:12px;height:12px;border-radius:4px}
-.cal .ccard{border-radius:20px;border:1px solid var(--line);padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;background:linear-gradient(160deg,color-mix(in srgb,var(--surface) 88%,#7c5cff),var(--surface))}
+.cal .cc.now b{background:var(--accent);color:var(--accent-ink);border-radius:7px;padding:0 5px;margin-left:-2px}
+.cal .cc[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cal .cc .cms{display:flex;gap:3px;min-height:5px}.cal .cc .cms i{flex:1;min-width:0;max-width:16px;height:5px;border-radius:3px;background:var(--k)}
+.cal .ckey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;font-weight:600;color:var(--muted)}.cal .ckey span{display:inline-flex;gap:6px;align-items:center}.cal .ckey i{width:12px;height:5px;border-radius:3px;background:var(--k)}
+.cal .ccard{padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
 .cal .ccard h2{font:800 18px/1.2 var(--f-display)}.cal .ccard p{margin:0;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
-.cal .ccon{border:0;border-radius:12px;min-height:46px;font-weight:700;background:#FFC163;color:#1B1540}
+.cal .ccon{border:0;border-radius:14px;min-height:46px;font-weight:700;background:var(--accent);color:var(--accent-ink)}
 .cal .ccard a{color:var(--accent);font-weight:700}
-.cal .gaddrow{display:flex;gap:8px}.cal .gaddrow input{flex:1;min-width:0;border-radius:12px;padding:10px 12px}
-.cal .gaddrow .gadd{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:#FFC163;color:#1B1540}
 `;
   document.head.append(s);
 })();
@@ -163,12 +166,12 @@ function calHijri(d) {
 /* ---------- drawing ---------- */
 function calEv(x, side) {
   const right = side ?? x.side ?? (x.from ? gHM(x.from) : "");
-  const kids = [x.todo ? gh("span", { class: "cbx", text: x.done ? "✓" : "" }) : gh("span", { text: x.icon || CAL_ICON[x.kind] }), gh("span", { class: "cx", text: x.title }), right ? gh("small", { text: right }) : null];
-  const style = "background:" + CAL_KINDS[x.kind][0];
+  const kids = [x.todo ? gh("span", { class: "cbx", text: x.done ? "✓" : "" }) : gh("span", { text: x.icon || CAL_ICON[x.kind] }), gh("span", { class: "cx", text: x.title }), right ? gh("small", { class: x.kind === "bill" ? "money" : null, text: right }) : null];
+  const style = "--k:" + CAL_KINDS[x.kind][0];
   if (x.todo) return gh("button", { class: "cev" + (x.done ? " done" : ""), style, "aria-pressed": x.done ? "true" : "false", "aria-label": (x.done ? "Done: " : "To do: ") + x.title, onclick: () => gTodoTick(x.todo) }, ...kids);
   return gh("div", { class: "cev", style }, ...kids);
 }
-const calKey = () => gh("div", { class: "ckey" }, ...Object.values(CAL_KINDS).map(([c, n]) => gh("span", {}, gh("i", { style: "background:" + c }), n)));
+const calKey = () => gh("div", { class: "ckey" }, ...Object.values(CAL_KINDS).map(([c, n]) => gh("span", {}, gh("i", { style: "--k:" + c }), n)));
 const calMonday = d => gDayAdd(d, -((d.getDay() + 6) % 7));
 const calFmt = (d, o) => d.toLocaleDateString("en-GB", o);
 function calGo(day, view) {
@@ -217,7 +220,7 @@ function calDay() {
   if (tt) out.push(gh("div", { class: "csky" }, gh("div", {}, gh("small", { text: "🌙 Sihori ends" }), gh("b", { text: gHM(tt.sehri) })), gh("span", { style: "font-size:26px", text: "☀️" }), gh("div", { style: "text-align:right" }, gh("small", { text: "Maghrib 🌇" }), gh("b", { text: gHM(tt.maghrib) }))));
   const past = gIso(d) < gIso(gToday());
   /* 25 Dec: calories on days with food logged (estimates, so "≈"; his own target from SETTINGS, no red) */
-  if (typeof gKcalDay === "function") { const k = gKcalDay(gIso(d)); if (k.est) out.push(gh("button", { class: "gstrip", onclick: () => { showView("goals"); setTimeout(() => document.getElementById("gFood")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } }, gh("span", { text: "🍽️ ≈ " + k.sum.toLocaleString("en-GB") + (GOALS.kcalTarget ? " of " + GOALS.kcalTarget.toLocaleString("en-GB") : "") + " kcal" + (k.est < k.n ? " · " + (k.n - k.est) + " without an estimate" : "") }), gh("span", { text: "›" }))); }
+  if (typeof gKcalDay === "function") { const k = gKcalDay(gIso(d)); if (k.est) out.push(gh("button", { class: "gstrip", onclick: () => { showView("goals"); if (typeof gSetView === "function") { gSetView("health"); gRender(); } setTimeout(() => document.getElementById("gFood")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } }, gh("span", { text: "🍽️ ≈ " + k.sum.toLocaleString("en-GB") + (GOALS.kcalTarget ? " of " + GOALS.kcalTarget.toLocaleString("en-GB") : "") + " kcal" + (k.est < k.n ? " · " + (k.n - k.est) + " without an estimate" : "") }), gh("span", { text: "›" }))); }
   out.push(gh("div", { class: "clab", text: "Any time" }), any.length ? gh("div", { class: "clist" }, ...any.map(x => calEv(x))) : gh("div", { class: "cnone", text: past ? "Nothing was planned." : "Nothing planned." }));
   if (!past) { const row = gTodoAdd(gIso(d), "cal"), inp = row.querySelector("input.gaddtxt"), w = gIso(d) === gIso(gToday()) ? "Add a to-do for today" : "Add a to-do for " + calFmt(d, { weekday: "short", day: "numeric", month: "short" }); inp.placeholder = w; inp.setAttribute("aria-label", w); inp.id = "calAdd"; out.push(row); }
   const tl = calTimeline(d, timed);
@@ -242,7 +245,7 @@ function calMonth() {
   for (let n = 1; n <= dim; n++) {
     const t = new Date(y, m, n), iso = gIso(t), { all } = calItems(t), kinds = [...new Set(all.map(x => x.kind))], fast = gFastToday(t), h = calHijri(t);
     if (fast) fasts++;
-    const marks = kinds.slice(0, 3).map(q => gh("i", { style: "background:" + CAL_KINDS[q][0], text: kinds.length > 2 ? "" : CAL_ICON[q] }));
+    const marks = kinds.slice(0, 3).map(q => gh("i", { style: "--k:" + CAL_KINDS[q][0] }));
     grid.append(gh("button", { class: "cc" + (fast ? " fast" : "") + (iso === today ? " now" : ""), "aria-pressed": iso === sel ? "true" : "false",
       "aria-label": calFmt(t, { weekday: "long", day: "numeric", month: "long" }) + (h ? ", " + h : "") + (fast ? ", fasting" : "") + ", " + (all.length ? all.length + (all.length === 1 ? " entry: " : " entries: ") + kinds.map(q => CAL_KINDS[q][1]).join(", ") : "free"), onclick: () => calGo(t) },
       gh("span", { class: "ct" }, gh("b", { text: String(n) }), gh("small", { text: h.split(" ")[0] })), gh("span", { class: "cms" }, ...marks)));
@@ -251,8 +254,8 @@ function calMonth() {
   const card = gh("div", { class: "ccard" }, gh("h2", { text: calFmt(d, { weekday: "short", day: "numeric", month: "short" }) + (h ? " · " + h : "") }),
     ...(all.length ? all.map(x => calEv(x)) : [gh("div", { class: "cnone", text: "Nothing planned." })]),
     tt ? gh("p", { text: "🌙 Sihori ends " + gHM(tt.sehri) + " · Maghrib " + gHM(tt.maghrib) }) : null,
-    gh("button", { text: "Open this day ›", style: "min-height:44px;border-radius:12px;font-weight:700", onclick: () => calGo(d, "day") }));
-  return [grid, calKey(), fasts ? gh("div", { class: "note", text: "Blue-green squares = fasting days · small number = Hijri date" }) : null, card];
+    gh("button", { text: "Open this day ›", style: "min-height:44px;font-weight:700", onclick: () => calGo(d, "day") }));
+  return [grid, calKey(), fasts ? gh("div", { class: "note", text: "Tinted squares = fasting days · small number = Hijri date" }) : null, card];
 }
 /* Asks for Google Calendar only here, only when he taps, and only to look (never to change anything). */
 function calNotice() {

@@ -79,7 +79,7 @@ function renderBalances() {
     lg.className = "vlegend";
     box.after(lg);
   }
-  lg.innerHTML = '<span><i style="background:#16a34a"></i>Confirmed from your statement</span><span><i style="background:#dc2626"></i>Waiting for your screenshot</span>';
+  lg.innerHTML = '<span><i class="ok"></i>Confirmed from your statement</span><span><i class="wait"></i>Waiting for your screenshot</span>';
 }
 
 function renderCountdown() {
@@ -99,15 +99,6 @@ function renderCountdown() {
   };
   const tile = ({theme: theme, icon: icon, frac: frac, pct: pct, big: big, unit: unit, title: title, sub: sub, on: on, times: times}) => {
     const c = mk("div", "cd t-" + theme + (on ? " on" : ""));
-    const sky = mk("div", "sky");
-    for (let i = 0; i < 14; i++) {
-      const st = mk("i");
-      st.style.left = (Math.random() * 100).toFixed(1) + "%";
-      st.style.top = (Math.random() * 100).toFixed(1) + "%";
-      st.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
-      sky.append(st);
-    }
-    c.append(sky);
     const top = mk("div", "top"), rw = mk("div", "rw");
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 64 64");
@@ -138,18 +129,6 @@ function renderCountdown() {
     }
     if (theme === "visa") c.append(mk("div", "flag"));
     requestAnimationFrame((() => requestAnimationFrame((() => arc.setAttribute("stroke-dashoffset", (C * (1 - Math.max(.02, Math.min(1, frac)))).toFixed(2))))));
-    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduce) {
-      c.addEventListener("pointermove", (e => {
-        const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-        c.style.setProperty("--ry", (x * 14).toFixed(1) + "deg");
-        c.style.setProperty("--rx", (-y * 14).toFixed(1) + "deg");
-      }));
-      c.addEventListener("pointerleave", (() => {
-        c.style.setProperty("--ry", "0deg");
-        c.style.setProperty("--rx", "0deg");
-      }));
-    }
     box.append(c);
   };
   const journey = target => (today - ARRIVED_DE) / (target - ARRIVED_DE);
@@ -247,6 +226,9 @@ const el = (tag, props = {}, ...kids) => {
   for (const c of kids) if (c != null) n.append(c);
   return n;
 };
+
+/* Text with its money amounts in <span class="money">, so the 👁 button can blur just those. */
+const cash = t => String(t).split(/([€₹]\s?[\d.,]*\d|AED\s?[\d.,]*\d)/).map((x, i) => i % 2 ? el("span", { class: "money", text: x }) : x);
 
 const fmt = (n, d = 0) => (isFinite(n) ? n : 0).toLocaleString("en-US", {
   minimumFractionDigits: d,
@@ -544,9 +526,8 @@ function foodKpi() {
       });
     }
   }, el("div", {}, el("div", {
-    class: "lab",
-    text: "Food · " + MONTHS[selMon] + " · cap €" + cap + (fdays ? " (" + fdays + " fasting days)" : "")
-  }), el("div", {
+    class: "lab"
+  }, ...cash("Food · " + MONTHS[selMon] + " · cap €" + cap + (fdays ? " (" + fdays + " fasting days)" : ""))), el("div", {
     class: "val",
     text: "€ " + fmt(food)
   }), el("div", {
@@ -973,7 +954,7 @@ function renderBubbles() {
   if (!box) return;
   box.textContent = "";
   const cur = groupTotals(selYear, selMon), prev = [ 1, 2, 3 ].map((k => groupTotals(...prevMonth(selYear, selMon, k))));
-  $("#bubblesTitle").textContent = "Where it went in " + MONTHS[selMon] + " · " + eur(Object.values(cur).reduce(((s, v) => s + v), 0));
+  $("#bubblesTitle").replaceChildren(el("span", {}, ...cash("Where it went in " + MONTHS[selMon] + " · " + eur(Object.values(cur).reduce(((s, v) => s + v), 0)))));
   const names = Object.keys(cur).filter((n => cur[n] >= 1)).sort(((a, b) => cur[b] - cur[a]));
   if (!names.length) {
     box.append(el("div", {
@@ -1286,7 +1267,7 @@ function renderFood() {
   $("#week").textContent = "";
   const own = spendInMonth(selYear, selMon).filter((r => r.amt > 0 && r.cat.startsWith("FOOD") && !isHome(r)));
   const total = foodSpent(selYear, selMon); /* same rule as the budget: includes GIFT and refunds */
-  $("#foodTitle").textContent = "🛒 Food in " + MONTHS[selMon] + ": " + eur(total) + " · where and how often";
+  $("#foodTitle").replaceChildren(el("span", {}, ...cash("🛒 Food in " + MONTHS[selMon] + ": " + eur(total) + " · where and how often")));
   const trips = own.filter((r => r.cat === "FOOD-SUPERMARKET")).length;
   const dots = el("div", {
     class: "dots",
@@ -1328,9 +1309,8 @@ function renderFood() {
   const wkBox = el("div", {
     class: "fbox"
   }, el("div", {
-    class: "lab",
-    text: "This week · cap €" + WEEK_CAP
-  }), el("div", {
+    class: "lab"
+  }, ...cash("This week · cap €" + WEEK_CAP)), el("div", {
     class: "v",
     style: cur > WEEK_CAP ? "color:var(--bad)" : "color:var(--good)",
     text: eur(cur) + " of €" + WEEK_CAP
@@ -2451,7 +2431,7 @@ function renderTiles() {
   box.textContent = "";
   const list = spendInMonth(selYear, selMon).filter((r => r.amt > 0));
   const total = list.reduce(((s, r) => s + r.amt), 0);
-  $("#tilesTitle").textContent = MONTHS[selMon] + " " + selYear + " in pictures · AED " + fmt(total) + " spent";
+  $("#tilesTitle").replaceChildren(el("span", {}, ...cash(MONTHS[selMon] + " " + selYear + " in pictures · AED " + fmt(total) + " spent")));
   if (!total) {
     box.style.height = "auto";
     box.append(el("div", {
@@ -3488,6 +3468,7 @@ $("#btnRefresh").onclick = () => refresh(true);
 const applyTheme = t => {
   document.documentElement.dataset.look = t;
   $("#btnTheme").textContent = t === "dark" ? "☀︎" : "☾";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#EDF2EF" : "#101614");
   try {
     localStorage.setItem("theme", t);
   } catch {}
@@ -3505,6 +3486,22 @@ $("#btnTheme").onclick = () => {
 };
 
 $("#btnWajBack").onclick = () => showTab("spend");
+
+/* 👁 blurs money amounts when people are near (25 Dec, his ask). Kept on this phone. A screen, not a lock. */
+const applyHush = on => {
+  document.body.classList.toggle("hush", on);
+  const b = $("#btnHush"); if (!b) return;
+  b.setAttribute("aria-pressed", String(on));
+  b.title = on ? "Show money amounts" : "Blur money amounts"; b.setAttribute("aria-label", b.title);
+};
+try { applyHush(localStorage.getItem("hush") === "1"); } catch {}
+if ($("#btnHush")) $("#btnHush").onclick = () => {
+  const on = !document.body.classList.contains("hush"); applyHush(on);
+  try { on ? localStorage.setItem("hush", "1") : localStorage.removeItem("hush"); } catch {}
+};
+
+/* A 10 ms buzz on every tap that does something, like Android's own buttons. Phones without it just skip it. */
+document.addEventListener("click", e => { if (e.target.closest?.("button:not(:disabled)")) try { navigator.vibrate?.(10); } catch {} }, true);
 
 let rsz;
 
@@ -3539,10 +3536,18 @@ function layoutTag() {
   }
   [ "#cdown", "#plan", "#kpis", "main > .minbar[data-for=plan]", "main > .minbar[data-for=kpis]" ].forEach((q => document.querySelector(q)?.classList.add("xtra")));
 }
+let enterT;
+/* The new screen's cards rise once. The class goes away again, so a redraw after a tick never replays it. */
+function enterView() {
+  const b = document.body; clearTimeout(enterT);
+  b.classList.remove("enter"); void b.offsetWidth; b.classList.add("enter");
+  enterT = setTimeout(() => b.classList.remove("enter"), 320);
+}
 function showView(v) {
   if (!VIEWS.some((x => x[0] === v))) v = "money";
   if ((v === "today" || v === "goals" || v === "calendar") && !document.body.dataset.goals) v = "money";
   layoutTag();
+  if (document.body.dataset.view !== v) enterView();
   document.body.dataset.view = v;
   document.querySelectorAll(".dock button").forEach((b => b.setAttribute("aria-current", b.dataset.go === v ? "page" : "false")));
   if (v === "money") { const t = document.querySelector("nav.tabs button[aria-selected=true]")?.dataset.tab; if (!t || t === "add" || t === "myday") showTab("spend"); }
@@ -3562,14 +3567,14 @@ body:not([data-goals]) .dock [data-go=today],body:not([data-goals]) .dock [data-
 body:not([data-more]) main .xtra{display:none!important}
 body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,640px);justify-content:center}
 .moreA{display:block;margin:14px auto 4px;border-radius:999px;padding:10px 18px;font-weight:700}
-.dock{display:flex;gap:6px;margin:12px 0 0;position:sticky;top:64px;z-index:4;padding:6px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
-.dock button{flex:1;border:0;border-radius:14px;padding:8px 6px;background:transparent;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:48px}
-.dock button b{font-size:20px;line-height:1}
-.dock button[aria-current=page]{background:linear-gradient(150deg,#3b2a8c,#7a2f5e);color:#fff}
-@media (max-width:760px){.dock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.45);background:rgba(18,16,40,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.dock{display:flex;gap:6px;margin:12px 0 0;position:sticky;top:64px;z-index:4;padding:6px;border-radius:22px;background:var(--bar-glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+.dock button{flex:1;min-width:0;border:1px solid transparent;border-radius:16px;padding:7px 4px;background:transparent;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:48px}
+.dock button b{font-size:20px;line-height:1;filter:saturate(.55);opacity:.85}
+.dock button[aria-current=page]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--ink)}
+.dock button[aria-current=page] b{filter:none;opacity:1}
+@media (max-width:760px){.dock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;margin:0}
  body[data-view] main{padding-bottom:96px}
- .qrow #qIn{flex:1 1 100%;min-width:0}}
-:root[data-look="light"] .dock{background:#fff}`;
+ .qrow #qIn{flex:1 1 100%;min-width:0}}`;
   document.head.append(css);
   const dock = el("nav", { class: "dock", "aria-label": "Views" });
   VIEWS.forEach((([v, ic, name]) => { const b = el("button", { "data-go": v, "aria-current": "false" }, el("b", { text: ic }), el("span", { text: name })); b.onclick = () => { window.viewPicked = true; showView(v); }; dock.append(b); }));
