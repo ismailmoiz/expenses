@@ -169,7 +169,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 .dstrip .dd{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dstrip .ok .dv{color:var(--good)}.dstrip .over .dv{color:var(--bad)}.dstrip .tgt .dv{color:var(--teal)}.dstrip .give .dv{color:var(--good)}
 @media(max-width:760px){.dstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.dstrip .give{grid-column:span 2}}
-.bals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.bals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 0}
 .bal .old{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:99px;background:var(--tint2);font:700 10px/1.4 var(--f-mono)}
 .hh{position:relative;overflow:hidden;margin:12px 0 4px;padding:18px 18px 16px}
 .hh .hl{font:700 11px/1.2 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -200,8 +200,8 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 .vlegend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 2px 0}.vlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}.vlegend .ok{background:var(--good)}.vlegend .wait{background:var(--sand)}
 .bal .bv{font:800 20px/1.15 var(--f-display,inherit);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bal .bs{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bal.b-1{--a:var(--good)}.bal.b-2{--a:var(--teal)}.bal.b-3{--a:var(--sand)}.bal.b-4{--a:color-mix(in srgb,var(--good) 45%,var(--muted))}.bal.b-tot{--a:var(--ink);border-color:var(--accent-line)}
-@media(max-width:760px){.bals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bal .bv{font-size:18px}.bal.b-tot{grid-column:1/-1}}
+.bal.b-1{--a:var(--good)}.bal.b-2{--a:var(--teal)}.bal.b-3{--a:var(--sand)}.bal.b-tot{--a:var(--ink);border-color:var(--accent-line)}
+@media(max-width:760px){.bals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bal .bv{font-size:18px}}
 .cdown{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0 8px}.cdown>.cd{grid-column:span 2}
 .cd{--glow:var(--teal);position:relative;overflow:hidden;padding:14px;min-height:160px}
 .cd .top{display:flex;align-items:center;justify-content:space-between;gap:6px}

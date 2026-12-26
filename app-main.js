@@ -45,7 +45,7 @@ function renderBalances() {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
-  const expA = BAL.exp * 4.2, totA = expA + BAL.emo + BAL.adcb, spendE = BAL.exp + BAL.emo / 4.2;
+  const expA = BAL.exp * 4.2, spendE = BAL.exp + BAL.emo / 4.2;
   const card = (cls, icon, name, val, sub, ok) => {
     const c = document.createElement("div");
     c.className = "bal " + cls;
@@ -69,9 +69,8 @@ function renderBalances() {
   card("b-1", "🇩🇪", WHO.acctMain, "€" + f2(BAL.exp), "AED " + f0(expA) + " · " + BAL.asOf, VERIFIED.exp);
   card("b-2", "💳", WHO.acctWallet, "AED " + f2(BAL.emo), "€" + f0(BAL.emo / 4.2) + " · subscriptions", VERIFIED.emo);
   card("b-3", "🇮🇳", WHO.acctHome, "₹" + Math.round(BAL.zha).toLocaleString("en-IN"), "as of " + BAL.zhaAsOf, VERIFIED.zha);
-  card("b-4", "🤲", WHO.acctGiving, "AED " + BAL.adcb.toFixed(2), WHO.givingNote, VERIFIED.adcb);
   const allE = spendE + (BAL.zha - BAL.zhaLoans) / 25.6 / 4.2;
-  card("b-tot", "∑", "All our money", "€" + f0(allE), "spendable · + AED " + f0(BAL.adcb) + " Wajebaat", Object.values(VERIFIED).every(Boolean));
+  card("b-tot", "∑", "All our money", "€" + f0(allE), "spendable", ["exp", "emo", "zha"].every(k => VERIFIED[k]));
   let lg = document.getElementById("vlegend");
   if (!lg) {
     lg = document.createElement("div");

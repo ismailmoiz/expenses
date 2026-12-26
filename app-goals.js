@@ -81,7 +81,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 /* ---- Today ---- */
 .gtopgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
 .gtopgrid>.gleft{min-width:0}
-.gtopgrid .bals{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}.gtopgrid .bal.b-tot{grid-column:1/-1}
+.gtopgrid .bals{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
 .gtopgrid .dstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.gtopgrid .dstrip .give{grid-column:span 2}
 @media (max-width:900px){.gtopgrid{grid-template-columns:minmax(0,1fr)}.gtopgrid>.gnow{order:-1}}
 .gnow{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.gnow>*{min-width:0}
