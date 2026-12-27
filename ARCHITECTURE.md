@@ -112,9 +112,8 @@ are in a separate sheet.
 
 ## Links into the app
 
-The part after `#` in the address opens a place: `#namaaz`, `#sabak`, `#hifz`, `#diary` (`gJump` in `app-goals.js`). The website
-handles them all, but today's My Day widget only uses `#myday`, which also makes the page show why goals couldn't load. They lead to the elements
-`gNz`, `gSb`, `gHz` and `gDiary`.
+The part after `#` in the address opens a place. `#namaaz`, `#sabak`, `#hifz` and `#diary` lead to the elements `gNz`, `gSb`, `gHz` and
+`gDiary` (`gJump` in `app-goals.js`). `#myday` is the only link the My Day widget uses today; it also makes the page show why goals couldn't load.
 
 ## What differs in the Claude artifact
 
