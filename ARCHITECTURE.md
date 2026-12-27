@@ -36,9 +36,12 @@ flowchart LR
 | Website | This repo, `main` branch | Google sign-in in the browser (`loader.js`) | Yes |
 | Ledger artifact | Claude, rebuilt by hand from this repo | Claude's Google connectors | Yes |
 | Desktop spend widget | Claude only | Claude's Google Sheets connector | No |
-| My Day Android widget | Claude only | Claude's Google Sheets connector | Only "done" marks for to-dos and catch-up items |
+| My Day Android widget | Claude only | Claude's Google Sheets connector | Only to-do "done" marks, and catch-up Namaaz "done" marks with their date |
 
 Merging to `main` updates the website only. The other three change only when someone updates them in Claude.
+
+Google's sharing settings decide who sees what, not this code. Anyone can load this code and the sign-in screen. People the money
+sheets are shared with get Money and Add. Today, Calendar and Goals need the private goals sheet, so only the owner gets them.
 
 ## Files in this repo
 
@@ -67,7 +70,10 @@ syntax error in any part, `APP_CONFIG` included, stops the whole app.
 `APP_CONFIG` is JavaScript stored in a sheet, one line per row. `app-main.js` does not work without it. It provides:
 
 - **Values:** file ids (`LEDGER_IDS`, `GOALS_SHEET`), balances, plan, bills (`DUE`), budgets, `DAILY_TARGET`, labels (`WHO`), family matching, shop names, fasting days and times, `CALENDARS`.
-- **Functions** that `app-main.js` calls but this repo does not define: `renderPlan`, `renderHousehold`, `renderDue`.
+- **Functions** this repo calls but does not define: `renderPlan`, `renderHousehold`, `renderDue` (from `app-main.js`) and `mumDay` (from `app-goals.js`).
+
+Two ids can't live there, because they are needed to reach it: `CLIENT_ID` (Google sign-in) and `CONFIG_SHEET` (the main sheet)
+are fixed at the top of `loader.js`. `CONFIG_SHEET` and the main sheet id in `LEDGER_IDS` must point to the same sheet.
 
 So a name that looks undefined in this repo may live there. Check `APP_CONFIG` before "fixing" or renaming it.
 
@@ -76,21 +82,46 @@ are in a separate sheet.
 
 ## Reading and writing data
 
-- App code never calls Google directly. It calls `mcp.callTool(server, tool, args)` or `mcp.watchTool(...)`. In Claude that is
-  the real connector; on the website `loader.js` provides the same shape over Google's APIs. A new tool must be added to
+- App code reads and writes Sheets, Drive and Calendar through `mcp.callTool(server, tool, args)` or `mcp.watchTool(...)`. In Claude
+  that is the real connector; on the website `loader.js` provides the same shape over Google's APIs. A new tool must be added to
   `tools` in `loader.js`, and declared on the artifact.
+- Two website-only things skip `mcp` and use helpers from `loader.js` instead: reading Google Health steps (`window.ledgerSteps`) and
+  the taps that ask for the Calendar or steps permission (`ledgerCalendar.connect()`, `ledgerSteps.connect()`).
+- The website writes with Google's `USER_ENTERED` mode, so a cell starting with `=` would become a live formula. `safeWrites` in
+  `app-start.js` prevents that. Every write must go through the wrapped `mcp`.
 - Money data is read again every 60 seconds while the page is visible.
+- Goals data is read again every 5 minutes (`gReload`), but not while the page is hidden, a save is waiting, a sheet is open or the owner is typing.
+  Calendar months are kept for 10 minutes (`CAL_FRESH`).
+- Redraws rebuild the goals cards. A new text or number box there needs its own unique `data-k`, or unsaved typing in it is lost.
 - Goals data is read by `gLoad()` and turned into objects by `gParse()` in `app-goals.js`. Those two are the reference for its tabs and columns.
 - Goals writes wait in one queue (`gEnqueue`), so quick taps save in order. Log-style tabs only grow, and the last row for a day wins.
 - Saving a receipt makes up to four separate writes: one total row in the main sheet, the photo, one receipt row, then the item rows.
   It is **not** all-or-nothing. If it stops halfway, the page says which parts were saved.
 - Editing an old entry re-reads the row first and skips it if the sheet has changed since.
 
+## Names shared through `window`
+
+| Name | Set in | Used by |
+|---|---|---|
+| `LEDGER_SITE` | `loader.js` | Main and calendar: true on the website, missing in the artifact |
+| `ledgerCalendar`, `ledgerSteps` | `loader.js` | Calendar and goals. Missing in the artifact |
+| `ledgerSignOut` | `loader.js` | The Sign out button in `index.html` |
+| `showView`, `layoutDock`, `viewPicked` | `app-main.js` | Goals uses `showView` and `viewPicked`; `app-start.js` runs `layoutDock` |
+| `gRenderRings` | `app-goals.js` | `renderAll()` in `app-main.js`, so the food figure on Today updates |
+| `calOpen` | `app-calendar.js` | `showView()` in `app-main.js` |
+
+## Links into the app
+
+The part after `#` in the address opens a place: `#namaaz`, `#sabak`, `#hifz`, `#diary` (`gJump` in `app-goals.js`). The website
+handles them all, but today's My Day widget only uses `#myday`, which also makes the page show why goals couldn't load. They lead to the elements
+`gNz`, `gSb`, `gHz` and `gDiary`.
+
 ## What differs in the Claude artifact
 
 - `index.html` has no sign-in screen and no `loader.js`. `app-main.js`, `APP_CONFIG` and `app-start.js` are pasted in as one inline script.
-- `app-goals.js` followed by `app-calendar.js` is a separate file, `goals.js`, loaded first. It is **outside** the shared scope, so the
-  inline script puts what it needs on `window`. A new shared name used by the goals or calendar code works on the website and
+- `app-goals.js` followed by `app-calendar.js` is a separate file, `goals.js`. Its script tag is the first thing in `<body>`, so it runs **before**
+  `APP_CONFIG`, the reverse of the website. `GOALS_SHEET` doesn't exist yet at that point, so the inline script sets `GOALS.id` afterwards.
+  `goals.js` is also **outside** the shared scope, so the inline script puts what it needs on `window`. A new shared name used by the goals or calendar code works on the website and
   fails in the artifact until it is added there.
 - Only the artifact can read a receipt photo with AI. On the website the receipt is typed by hand.
 - Only the website can read Google Health steps.
@@ -108,12 +139,9 @@ are in a separate sheet.
 | Rows or columns of the goals sheet's `WIDGET` tab (`A1:M67`) | The My Day widget reads it by position |
 | Column positions in the other goals tabs | `gParse()`, the `WIDGET` formulas, and the My Day widget, which writes its "done" marks by position |
 | Colours at the top of `index.html` | The widgets have their own copies |
-| Sign-in permissions (`SCOPES` in `loader.js`) | The owner must agree again. See rules 5 and 6 in `AGENTS.md` first |
-
-## Who can see what
-
-- **Anyone:** this code and an empty sign-in screen.
-- **People the money sheets are shared with** (and added as test users in Google): Money and Add.
-- **The owner only:** Today, Calendar and Goals, because only the owner can open the goals sheet.
-
-The protection is Google's sharing settings, not this code. The 👁 button only blurs figures on screen.
+| A class or id on a money figure, or a new one | The `body.hush` list in `index.html`, or the 👁 button won't blur it |
+| A glass card's class, or a new one | The `prefers-reduced-transparency` list in `index.html` |
+| A `window` name, or a new shared one | The table above, and the names the artifact's inline script sets |
+| A `#` link, or the ids `gNz`, `gSb`, `gHz`, `gDiary` | `gJump`, and the My Day widget's link (`#myday`) |
+| The main sheet or the Google sign-in client | `CONFIG_SHEET` or `CLIENT_ID` in `loader.js`, plus `LEDGER_IDS` in `APP_CONFIG` for the sheet |
+| Sign-in permissions (`SCOPES`, `CAL_SCOPE`, `STEPS_SCOPE` in `loader.js`) | The owner must agree again. See rules 5 and 6 in `AGENTS.md` first |
