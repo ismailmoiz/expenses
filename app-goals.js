@@ -95,10 +95,10 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .gsky{padding:11px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;--sky:var(--teal)}.gsky>*{min-width:0}
 .gsky[data-tone="night"]{--sky:var(--muted)}.gsky[data-tone="dawn"],.gsky[data-tone="dusk"]{--sky:var(--sand)}
 .gsky i,.gquick i,.gcds i{font-style:normal}
-.gtimes{display:flex;align-items:center;gap:12px;min-height:30px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.gtimes>span{white-space:nowrap}
+.gtimes{display:flex;align-items:center;gap:8px;min-height:30px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.gtimes>span{white-space:nowrap}
 .gtimes .nx{color:var(--accent);font-weight:800}
 .gtimes .gleftt{font-size:13.5px;font-weight:700;color:var(--ink);background:var(--tint2);border-radius:999px;padding:4px 10px}
-.garc{flex:1 1 40px;min-width:0;height:30px;display:block}
+.garc{flex:1 1 20px;min-width:0;height:30px;display:block}
 .garc .path{stroke:color-mix(in srgb,var(--muted) 60%,transparent)}.garc #gSkyDot{fill:var(--sky)}
 /* Date, Hijri day and the three pills share one line; if his numbers or his text size need more room, the pills drop below. */
 .gfacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;font-size:13px;font-weight:600;color:var(--muted)}.gfacts>span{white-space:nowrap}
@@ -328,6 +328,9 @@ function gRenderSteps() {
 }
 const gDone = (day, id) => GOALS.log.get(day + "|" + id) === true;
 
+/* Today shows the Hijri day and the calendar line, so this month is read at the start, not only when he opens Calendar. */
+function gCalQuiet() { if (typeof calLoad === "function") calLoad(gToday()).catch(() => {}); }
+
 async function startGoals() {
   if (!GOALS.id || !mcp) return;
   try { await gLoad(); }
@@ -347,6 +350,7 @@ async function startGoals() {
   if (GOALS.started) { gRender(); return; }
   GOALS.started = true;
   gMount();
+  gCalQuiet();
   document.addEventListener("input", e => { if (e.target?.dataset?.k) e.target.dataset.dirty = "1"; }, true);
   setInterval(gReload, 5 * 60000);
   setInterval(() => { if (!document.hidden) gSkyTick(); }, 60000);
@@ -416,7 +420,7 @@ function gOpen(id) {
   requestAnimationFrame(() => { const t = id && document.getElementById("g-" + id); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8, behavior: "smooth" }); });
 }
 /* Short habit names for the Today grid (audit 22 Dec). */
-const gShort = { fajr: "Fajr", namaaz: "Namaaz", quran: "Qur'an", study: "German+Ar", health: "Body", akhlaaq: "Akhlaaq" };
+const gShort = { fajr: "Fajr", namaaz: "Namaaz", quran: "Qur'an", study: "German", health: "Body", akhlaaq: "Akhlaaq" };
 const gWeek = id => { let n = 0; for (let k = 0; k < 7; k++) if (gDone(gIso(gDayAdd(gToday(), -k)), id)) n++; return n; };
 const FOCUS = ["g02", "g03"]; /* his two focus goals; both show a bar (27 Dec, his ask) */
 /* Where the sun is between Sihori and Maghrib, 0..1, and the sky colour for that hour. */
@@ -468,9 +472,9 @@ function gSkyLine() {
 function gSkyTick() {
   const line = document.getElementById("gTimes");
   if (!line) return;
-  if (GOALS.skyDay && GOALS.skyDay !== gIso(gToday())) { if (!gTyping()) gRender(); return; }
+  if (GOALS.skyDay && GOALS.skyDay !== gIso(gToday())) { if (!gTyping()) { gRender(); gCalQuiet(); } return; }
   line.replaceWith(gSkyLine());
-  document.getElementById("gSky").dataset.tone = gSkyPos(new Date(), gTimes(gToday())).tone;
+  const sky = document.getElementById("gSky"); if (sky) sky.dataset.tone = gSkyPos(new Date(), gTimes(gToday())).tone;
 }
 /* Line 3: his daily must-dos as one row of small squares, lit when DONE LOG has them today. He tells Claude what he did, so this row only shows; a tap opens the week. */
 function gMustRow(today) {
@@ -487,8 +491,9 @@ const gRenderNow = gKept(function gRenderNow0() {
   box.textContent = "";
   if (GOALS.err) { box.append(gh("div", { class: "gnl", text: "Today" }), gh("div", { text: "Couldn't read your goals sheet: " + GOALS.err })); return; }
   const nowD = new Date(), t0 = gToday(), fast = gFastToday(t0), today = gIso(t0);
+  const hijri = typeof calHijri === "function" ? calHijri(t0) : fast ? fast.day + " " + fast.f.name.split(" ")[0] : "";
   box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, gTimes(t0)).tone }, gSkyLine(),
-    gh("div", { class: "gfacts" }, gh("span", { text: nowD.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }), fast ? gh("span", { text: fast.day + " " + fast.f.name.split(" ")[0] }) : null, gPills(today)),
+    gh("div", { class: "gfacts" }, gh("span", { text: nowD.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }), hijri ? gh("span", { text: hijri }) : null, gPills(today)),
     gMustRow(today)));
   GOALS.skyDay = today;
   /* today's Miqaats, Google events and bills: one slim line; tap opens the Calendar on today */

@@ -128,6 +128,7 @@ async function calLoad(d, force) {
   CAL.partial = !!(ok.length && bad.length);
   if (bad.length) slot.at = Date.now() - CAL_FRESH + 60000; /* try again after a minute, when he next looks */
   calRender();
+  if (GOALS.started && typeof gRenderNow === "function") gRenderNow(); /* Today's Hijri day and calendar line */
 }
 const calGoogle = iso => { const c = CAL.cache.get(iso.slice(0, 7)); if (c) return c.items.filter(x => x.day === iso);
   for (const v of CAL.cache.values()) { const hit = v.items.filter(x => x.day === iso); if (hit.length) return hit; } return []; };
