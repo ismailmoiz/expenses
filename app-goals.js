@@ -418,7 +418,7 @@ function gOpen(id) {
 /* Short habit names for the Today grid (audit 22 Dec). */
 const gShort = { fajr: "Fajr", namaaz: "Namaaz", quran: "Qur'an", study: "German+Ar", health: "Body", akhlaaq: "Akhlaaq" };
 const gWeek = id => { let n = 0; for (let k = 0; k < 7; k++) if (gDone(gIso(gDayAdd(gToday(), -k)), id)) n++; return n; };
-const FOCUS = ["g02", "g03"]; /* his two focus goals; both show a milestone bar (27 Dec, his ask) */
+const FOCUS = ["g02", "g03"]; /* his two focus goals; both show a bar (27 Dec, his ask) */
 /* Where the sun is between Sihori and Maghrib, 0..1, and the sky colour for that hour. */
 function gSkyPos(nowD, tt) {
   if (!tt) return { f: null, tone: "night" };
@@ -559,13 +559,15 @@ function gQuick(today) {
     ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))) : null;
   return [row, list].filter(Boolean);
 }
-/* His two focus goals, as on the widget. Both show a milestone bar (27 Dec). A tap opens the goal with its milestones. */
+/* His two focus goals, as on the widget. Both show a bar (27 Dec). A tap opens the goal with its milestones. */
 function gFocusToday(today) {
   const list = FOCUS.map(id => GOALS.goals.find(g => g.id === id)).filter(Boolean); if (!list.length) return null;
   return gh("div", { class: "gfocs" }, gh("div", { class: "gfh", text: "Focus goals" }), ...list.map(g => {
-    const due = g.deadline ? gParseDay(g.deadline) : "", left = due ? Math.round((new Date(due + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5) : 0, p = g.ms.length ? Math.min(1, g.msDone / g.ms.length) : 0;
+    const due = g.deadline ? gParseDay(g.deadline) : "", left = due ? Math.round((new Date(due + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5) : 0;
+    /* Hifz counts the surahs of his HIFZ list, so the bar moves with each one; other goals count milestones */
+    const hz = g.id === "g03" ? GOALS.hifz : [], of = hz.length || g.ms.length, k = hz.length ? hz.filter(x => x.done).length : g.msDone, p = of ? Math.min(1, k / of) : 0;
     return gh("button", { class: "gfg", onclick: () => gOpen(g.id) }, gh("b", { dir: "auto", text: g.emoji + " " + g.title }), left > 0 ? gh("em", { text: left + " d left" }) : null,
-      g.ms.length ? gh("span", { class: "gfbar", role: "img", "aria-label": g.msDone + " of " + g.ms.length + " milestones reached", style: "--p:" + Math.max(.02, p).toFixed(3) }, gh("i")) : null,
+      of ? gh("span", { class: "gfbar", role: "img", "aria-label": k + " of " + of + (hz.length ? " surahs memorised" : " milestones reached"), style: "--p:" + Math.max(.02, p).toFixed(3) }, gh("i")) : null,
       gh("small", { dir: "auto", text: "Next: " + (g.next || "set a next step") })); }));
 }
 /* Daily habits sit low (24 Dec, his ask): they have no goal or timeline yet, so they come after what he acts on. */
