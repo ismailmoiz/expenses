@@ -3420,6 +3420,7 @@ function watch() {
       renderFood();
       renderHero();
       renderDaily();
+      window.gFoodReady?.();
     } catch {}
   }), opt));
   unsub.push(mcp.watchTool(SERVER, "get_values", {
@@ -3428,12 +3429,15 @@ function watch() {
   }, (ev => {
     if (ev.type === "error") return;
     items = (ev.result.payload?.values || []).map((v => ({
+      rid: v[0],
+      cat: String(v[11] || "").trim(),
       date: parseDate(v[1]),
       name: v[3],
       key: v[5],
       eur: num(v[9])
     })));
     renderItems();
+    try { window.gFoodReady?.(); } catch {}
   }), opt));
 }
 
@@ -3442,6 +3446,16 @@ function parseReceipts(values) {
   return (values || []).map((v => ({ id: v[0], date: parseDate(v[1]), store: v[2], eur: num(v[4]), cat: String(v[6] || "").trim(), resp: String(v[7] || "").trim() })));
 }
 const isOwnFoodReceipt = r => isOwnFood({ cat: r.cat || "", desc: r.store || "", resp: r.resp || "" });
+
+/* Own food money (EUR) between two days, both included ("YYYY-MM-DD"), for the Week in Review. EXPENSES has no day dates, so this reads RECEIPTS
+   and takes off the item lines that aren't his food (giving, household, bought for someone who pays back). null until both tabs are in. */
+function foodBetween(from, to) {
+  if (!receipts.length || !items.length) return null;
+  const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const mine = receipts.filter(r => r.date && key(r.date) >= from && key(r.date) <= to && isFinite(r.eur) && isOwnFoodReceipt(r)), ids = new Set(mine.map(r => r.id));
+  const off = items.filter(i => ids.has(i.rid) && /^(giving|household|reimburs)/i.test(i.cat) && isFinite(i.eur)).reduce((s, i) => s + i.eur, 0);
+  return Math.max(0, mine.reduce((s, r) => s + r.eur, 0) - off);
+}
 
 async function refresh(force) {
   if (!mcp) return;

@@ -92,6 +92,10 @@ are in a separate sheet.
 - Money data is read again every 60 seconds while the page is visible.
 - Goals data is read again every 5 minutes (`gReload`), but not while the page is hidden, a save is waiting, a sheet is open or the owner is typing.
   Calendar months are kept for 10 minutes (`CAL_FRESH`).
+- The Week in Review (`wrWeek` in `app-goals.js`) is worked out on the device each time it is drawn, from tabs already read. It writes only the
+  next week's three priorities, to the `WEEKLY` tab, after reading that tab's rows again because the weekly report writes there too. Its food figure comes
+  from `foodBetween` in `app-main.js` (dated receipts minus their giving, household and reimbursable items) and is never saved in the goals sheet.
+  It shows wins the owner typed, never diary thoughts or Muhasaba text. The recap picture is drawn on a canvas on the device and is not uploaded.
 - Redraws rebuild the goals cards. A new text or number box there needs its own unique `data-k`, or unsaved typing in it is lost.
 - Goals data is read by `gLoad()` and turned into objects by `gParse()` in `app-goals.js`. Those two are the reference for its tabs and columns.
 - Goals writes wait in one queue (`gEnqueue`), so quick taps save in order. Log-style tabs only grow, and the last row for a day wins.
@@ -108,12 +112,14 @@ are in a separate sheet.
 | `ledgerSignOut` | `loader.js` | The Sign out button in `index.html` |
 | `showView`, `layoutDock`, `viewPicked` | `app-main.js` | Goals uses `showView` and `viewPicked`; `app-start.js` runs `layoutDock` |
 | `gRenderRings` | `app-goals.js` | `renderAll()` in `app-main.js`, so the food figure on Today updates |
+| `gFoodReady` | `app-goals.js` | The receipt and item readers in `app-main.js`, so an open Week in Review fills in its food figure |
 | `calOpen` | `app-calendar.js` | `showView()` in `app-main.js` |
 
 ## Links into the app
 
 The part after `#` in the address opens a place. `#namaaz`, `#sabak`, `#hifz` and `#diary` lead to the elements `gNz`, `gSb`, `gHz` and
-`gDiary` (`gJump` in `app-goals.js`). `#myday` is the only link the My Day widget uses today; it also makes the page show why goals couldn't load.
+`gDiary` (`gJump` in `app-goals.js`). `#week-review` opens the Week in Review on the last finished week (from Sunday 18:00, the week just ending); it is meant for
+the Monday reminder or email. `#myday` is the only link the My Day widget uses today; it also makes the page show why goals couldn't load.
 
 ## What differs in the Claude artifact
 
@@ -122,6 +128,7 @@ The part after `#` in the address opens a place. `#namaaz`, `#sabak`, `#hifz` an
   `APP_CONFIG`, the reverse of the website. `GOALS_SHEET` doesn't exist yet at that point, so the inline script sets `GOALS.id` afterwards.
   `goals.js` is also **outside** the shared scope, so the inline script puts what it needs on `window`. A new shared name used by the goals or calendar code works on the website and
   fails in the artifact until it is added there.
+  The Week in Review needs `foodBetween` there, next to `foodSpent` and `foodTarget`; without it the week's food shows `€ –`.
 - Only the artifact can read a receipt photo with AI. On the website the receipt is typed by hand.
 - Only the website can read Google Health steps.
 - `APP_CONFIG` is a copy from the day of the rebuild, so a changed balance shows on the website at the next load but in the artifact only after a rebuild.
@@ -134,13 +141,15 @@ The part after `#` in the address opens a place. `#namaaz`, `#sabak`, `#hifz` an
 | Any `APP_CONFIG` row | Rebuild the ledger artifact |
 | `DAILY_TARGET` or `FAMILY` in `APP_CONFIG` | The desktop widget finds these two by their exact text (`const DAILY_TARGET = ...;`, `const FAMILY = /.../`). Keep that form |
 | The food rule (`isOwnFood` in `app-main.js`) | The desktop widget has its own copy of the rule |
+| Item categories in the items tab (giving, household, reimbursable) | `foodBetween` in `app-main.js` leaves those lines out of the week's food |
 | Columns of the expense, receipt or item tabs | `app-main.js` and the desktop widget both read by position |
 | Rows or columns of the goals sheet's `WIDGET` tab (`A1:M67`) | The My Day widget reads it by position |
+| Columns of `DONE LOG`, `STUDY` or `WEEKLY` | `gParse()`, the Week in Review (`wr…` in `app-goals.js`), and the weekly report that writes them |
 | Column positions in the other goals tabs | `gParse()`, the `WIDGET` formulas, and the My Day widget, which writes its "done" marks by position |
-| Colours at the top of `index.html` | The widgets have their own copies |
+| Colours at the top of `index.html` | The widgets have their own copies, and so does the recap picture (`WR_PNG` and `wrBand` in `app-goals.js`) |
 | A class or id on a money figure, or a new one | The `body.hush` list in `index.html`, or the 👁 button won't blur it |
 | A glass card's class, or a new one | The `prefers-reduced-transparency` list in `index.html` |
 | A `window` name, or a new shared one | The table above, and the names the artifact's inline script sets |
-| A `#` link, or the ids `gNz`, `gSb`, `gHz`, `gDiary` | `gJump`, and the My Day widget's link (`#myday`) |
+| A `#` link, or the ids `gNz`, `gSb`, `gHz`, `gDiary` | `gJump`, the My Day widget's link (`#myday`), and the weekly reminder's link (`#week-review`) |
 | The main sheet or the Google sign-in client | `CONFIG_SHEET` or `CLIENT_ID` in `loader.js`, plus `LEDGER_IDS` in `APP_CONFIG` for the sheet |
 | Sign-in permissions (`SCOPES`, `CAL_SCOPE`, `STEPS_SCOPE` in `loader.js`) | The owner must agree again. See rules 5 and 6 in `AGENTS.md` first |
