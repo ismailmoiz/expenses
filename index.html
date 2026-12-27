@@ -1,37 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}html{scroll-padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Expense ledger</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#101614"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0E131B"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: one working column; sticky month bar on top, tabs for Add receipt / Spending / Entries / Items.
-   Look (25 Dec, his ask): "Smoked Pine & Sage" liquid glass, quiet enough for a train. Every colour is a token here:
-   no pure black, no purple, pink or bright orange anywhere. Big cards are glass; rows inside them are plain tint,
+   Look (27 Dec, his ask): "Midnight Slate & Steel Blue" liquid glass, the colours of his phone, quiet enough for a train. Every colour is a token here:
+   no pure black, no purple, pink or bright orange, and no dominant green. Big cards are glass; rows inside them are plain tint,
    because glass inside glass makes a phone's GPU blur twice. */
 :root,:root[data-look="dark"]{
-  --bg:#101614; --bg2:#151D1A; --surface:#1A2420; --sunk:#222E29; --line:rgba(255,255,255,.095);
-  --ink:#EAF0EC; --muted:#93A39B; --accent:#6CC49B; --accent-ink:#0D1713; --accent-soft:rgba(108,196,155,.18); --accent-line:rgba(108,196,155,.34);
-  --teal:#7EB6B8; --sand:#C9B78E;
-  --good:#6CC49B; --warn:#C9B78E; --bad:#D9988C;--slip:#A8443A; --bar:#6CC49B; --bar2:#3A4842; color-scheme:dark;
-  --glass:linear-gradient(160deg,rgba(232,245,238,.085),rgba(20,29,25,.52)); --glass-solid:#1C2622; --glass-line:rgba(255,255,255,.095);
+  --bg:#0E131B; --bg2:#131A24; --surface:#18212E; --sunk:#1F2A3A; --line:rgba(255,255,255,.095);
+  --ink:#EAF0F6; --muted:#8E9EB2; --accent:#6CA6D9; --accent-ink:#0B141E; --accent-soft:rgba(108,166,217,.18); --accent-line:rgba(108,166,217,.36);
+  --teal:#7FAFC4; --sand:#C8B892;
+  --good:#6CA6D9; --warn:#C8B892; --bad:#D9968B; --slip:#A8443A; --bar:#6CA6D9; --bar2:#364558; color-scheme:dark;
+  --glass:linear-gradient(160deg,rgba(224,238,252,.085),rgba(16,24,36,.54)); --glass-solid:#161F2B; --glass-line:rgba(255,255,255,.095);
   --glass-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 28px -16px rgba(0,0,0,.55);
-  --bar-glass:rgba(18,26,23,.84); --tint:rgba(232,245,238,.055); --row:var(--tint); --tint2:rgba(232,245,238,.1); --track:rgba(232,245,238,.12); --edge:rgba(232,245,238,.13);
-  --mist1:rgba(74,152,118,.22); --mist2:rgba(56,122,112,.16); --mist3:rgba(163,146,114,.10);
+  --bar-glass:rgba(15,22,32,.84); --tint:rgba(224,238,252,.055); --row:var(--tint); --tint2:rgba(224,238,252,.10); --track:rgba(224,238,252,.12); --edge:rgba(224,238,252,.13);
+  --mist1:rgba(72,126,184,.22); --mist2:rgba(54,104,152,.16); --mist3:rgba(148,142,124,.09);
   --spring:cubic-bezier(.22,1.35,.36,1);
   --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 :root[data-look="light"]{
-  --bg:#EDF2EF; --bg2:#E3EAE6; --surface:#FBFDFC; --sunk:#E1E9E5; --line:rgba(22,40,32,.14);
-  --ink:#16211C; --muted:#4F5F57; --accent:#2A7453; --accent-ink:#FFFFFF; --accent-soft:rgba(42,116,83,.13); --accent-line:rgba(42,116,83,.36);
-  --teal:#2C686C; --sand:#735B28;
-  --good:#2A7453; --warn:#735B28; --bad:#9C4438;--slip:#A8443A; --bar:#2A7453; --bar2:#A9BBB2; color-scheme:light;
-  --glass:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.56)); --glass-solid:#F8FBF9; --glass-line:rgba(22,40,32,.1);
-  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 28px -18px rgba(22,40,32,.32);
-  --bar-glass:rgba(248,251,249,.8); --tint:rgba(22,40,32,.05); --row:rgba(255,255,255,.6); --tint2:rgba(22,40,32,.09); --track:rgba(22,40,32,.13); --edge:rgba(22,40,32,.16);
-  --mist1:rgba(74,152,118,.20); --mist2:rgba(56,122,112,.13); --mist3:rgba(163,146,114,.14);
+  --bg:#ECF1F6; --bg2:#E2E9F1; --surface:#FAFBFD; --sunk:#DDE6F0; --line:rgba(18,32,48,.14);
+  --ink:#141E2B; --muted:#4E5E73; --accent:#2B6496; --accent-ink:#FFFFFF; --accent-soft:rgba(43,100,150,.13); --accent-line:rgba(43,100,150,.36);
+  --teal:#356D84; --sand:#765E2C;
+  --good:#2B6496; --warn:#765E2C; --bad:#9C4438; --slip:#A8443A; --bar:#2B6496; --bar2:#A5B8CC; color-scheme:light;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.88),rgba(240,246,252,.58)); --glass-solid:#F6F9FC; --glass-line:rgba(18,32,48,.10);
+  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 28px -18px rgba(18,32,48,.32);
+  --bar-glass:rgba(246,249,252,.82); --tint:rgba(18,32,48,.05); --row:rgba(255,255,255,.64); --tint2:rgba(18,32,48,.09); --track:rgba(18,32,48,.13); --edge:rgba(18,32,48,.16);
+  --mist1:rgba(72,126,184,.20); --mist2:rgba(54,104,152,.13); --mist3:rgba(148,142,124,.12);
 }
 *{box-sizing:border-box}
 html{background:var(--bg)}
@@ -60,7 +60,7 @@ body.enter main>*:not(.dock){animation:rise .26s ease-out}
 body.hush :is(.bv,.bs,.dv,.dd,.kpi .val,.kpi .sub,.cd .sub,.hh .big,.hh .mid,.hh .sm,.hh .lg b,.hh .tank em,.hh .warnline,.pc .v,.pc .s,.hero .huge,.hero .per,.hero .row2,.bud .r,.debt .amt,.debt small,.gtb .v,.gtb .s,.drow .da,.dx,.istat .v,.istat .s,.fbox .v,.fbox .s,.wk,.bubble em,.bubble small,.store em,.store small,.cmp .cell em,.chg,.light span,.tile .num,.tile .muted,.sub-card span:last-child,.rhead .big,.rhead .note,.rstats b,[data-ring="food"] b,.alert,.wajlist .num,.wajlist .muted,.sincebig,.sincesub,.syr b,.legend b,.num,td.r,.money,#qPrev,#due .note,#since .note,#runway .pill,#runway .legend,#runway .note,#riverQ,#compareQ,#burnQ,#gaugeQ,#yearChart svg,#river svg,#burn svg,#gauge svg,#gauge .note,#saveStatus,#itemSum,#entTable input[type="number"]){filter:blur(7px);-webkit-user-select:none;user-select:none}
 #btnHush[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line)}
 @media (prefers-reduced-motion:reduce){.mist i,body.enter main>*,.pop,.gsheet,.gsheetp{animation:none!important}button,button:active{transition:none!important;transform:none!important}}
-@media (prefers-reduced-transparency:reduce){.card,.kpi,.hero,.hh,.bal,.dstrip,.cd,.pc,.quick,.drop,.glass,header.top,.dock,.gsheetp,.gsky,.grings,.gdeck,.ggro,.gx .gcard,.gviews,.cal .cseg,.cal .csky,.cal .ctl,.cal .cwd,.cal .ccard{background:var(--glass-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.mist i{display:none}}
+@media (prefers-reduced-transparency:reduce){.card,.kpi,.hero,.hh,.bal,.dstrip,.cd,.pc,.quick,.drop,.glass,header.top,.dock,.gsheetp,.gsky,.glist,.gfocs,.ghabs,.ggro,.gx .gcard,.gviews,.cal .cseg,.cal .csky,.cal .ctl,.cal .cwd,.cal .ccard{background:var(--glass-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.mist i{display:none}}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--glass-solid)}
 .wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar-glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border-bottom:1px solid var(--line)}
@@ -188,6 +188,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 .hh .tank{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;align-items:end;height:120px;margin-top:16px}
 .hh .tank div{display:grid;align-content:end;height:100%;text-align:center;font:600 10px var(--f-mono)}
 .hh .tank i{display:block;border-radius:6px 6px 3px 3px;margin-bottom:3px;min-height:3px;filter:saturate(.5) brightness(.92)}
+.hh .tank i:is([style*="52, 211, 153"],[style*="#34d399"]){background:linear-gradient(180deg,var(--good),color-mix(in srgb,var(--good) 50%,var(--bg)))!important;filter:none}
 .hh .tank em{font-style:normal;opacity:.9;margin-bottom:2px}
 .hh .warnline{margin-top:12px;padding:9px 12px;border-radius:14px;background:var(--tint);font-size:13px;line-height:1.45}
 .hh .warnline b{color:var(--sand)}
@@ -302,7 +303,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 @media (max-width:560px){.cmp{grid-template-columns:minmax(0,76px) repeat(3,minmax(0,1fr)) minmax(0,56px);gap:4px;font-size:12px}.cmp>*{min-width:0;overflow:hidden;text-overflow:ellipsis}.cmp .cell em{font-size:10px;padding-left:3px}.rhead .big{font-size:26px}}
 
 /* Chart colours: muted, but light and dark steps alternate so neighbours stay apart for colour-blind eyes too. */
-.viz{--c0:#7F8F87;--c1:#8CBBD3;--c2:#B26E45;--c3:#7CCBA4;--c4:#AE8F45;--c5:#D8C08A;--c6:#5F8F4E;--c7:#8D97CF;--c8:#C4705F}
+.viz{--c0:#7F8B9A;--c1:#4C74A6;--c2:#B26E45;--c3:#6CA6D9;--c4:#AE8F45;--c5:#D8C08A;--c6:#7E9460;--c7:#9A92D6;--c8:#C4705F}
 .viz h3{margin:0 0 2px}
 .viz .q{margin:0 0 10px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
@@ -341,7 +342,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 @media (max-width:560px){.lights{grid-template-columns:repeat(6,minmax(0,1fr))}.tiles{height:300px}.wyear{grid-template-columns:70px 1fr 64px}.wyear .muted{display:none}}
 @media (max-width:560px){.bar{grid-template-columns:96px 1fr auto}.kpi .val{font-size:20px}}
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
-:root[data-look="light"] .viz{--c0:#7A8A82;--c1:#3F88AE;--c2:#8E4F28;--c3:#3FA377;--c4:#75590F;--c5:#A5875A;--c6:#46682A;--c7:#7480C4;--c8:#96392F}
+:root[data-look="light"] .viz{--c0:#76859A;--c1:#6793C0;--c2:#8E4F28;--c3:#2B6496;--c4:#75590F;--c5:#A5875A;--c6:#5E7431;--c7:#7A72C4;--c8:#96392F}
 .sincepick{display:flex;gap:8px;align-items:center;margin:6px 0 12px;color:var(--muted);font-size:13px}
 .istat .lab .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .clr{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 12px;cursor:pointer;font:inherit}
@@ -480,7 +481,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     <div class="card" id="indiaCard"><h3 id="indiaTitle">🏡 Home money + fees</h3><p class="note q">Every row whose description says INDIA WELFARE or FEES. Averages count every calendar month, including months with nothing sent.</p><div id="india"></div></div>
     <div class="card"><h3>Warnings · tap an icon</h3><div class="chips" id="chips"></div><div id="chipText" class="alerts"></div><div class="alerts" id="alerts" hidden></div></div>
     <div class="card"><h3>Money in vs money out, payout months</h3><p class="note q" id="burnQ"></p><div id="burn"></div><div class="legend" id="burnLegend"></div></div>
-    <div class="card"><h3 id="bubblesTitle">Where it went this month</h3><p class="note q">Ring = this month against your usual (last 3 months). Green ring = normal, amber = higher, red = much higher. Tap a bubble for its entries.</p><div class="bubbles" id="bubbles"></div></div>
+    <div class="card"><h3 id="bubblesTitle">Where it went this month</h3><p class="note q">Ring = this month against your usual (last 3 months). Blue ring = normal, amber = higher, red = much higher. Tap a bubble for its entries.</p><div class="bubbles" id="bubbles"></div></div>
     <div class="card"><h3 id="runwayTitle">Runway</h3><p class="note q">Your payout comes in each month. This is what went out.</p><div id="runway"></div></div>
 
     <div class="card"><h3>Month against month</h3><p class="note q" id="compareQ"></p><div id="compare"></div></div>
@@ -492,7 +493,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
     </div>
     <div class="card"><h3 id="tilesTitle">This month in pictures</h3><p class="note q">Bigger box = more money. Tap a box to see its entries.</p><div class="tiles" id="tiles"></div></div>
     <div class="card"><h3>Paid every month</h3><p class="note q">Anything that shows up in at least 3 of the last 6 months. Giving is not included.</p><div class="subs" id="subs"></div></div>
-    <div class="card"><h3>Earning vs spending, per year</h3><p class="note q">Green = earned (from SUMMARY), blue = spent. Wajebaat and giving are not counted as spending.</p><div id="yearChart"></div></div>
+    <div class="card"><h3>Earning vs spending, per year</h3><p class="note q">Strong blue = earned (from SUMMARY), softer blue = spent. Wajebaat and giving are not counted as spending.</p><div id="yearChart"></div></div>
   </section>
 
   <!-- WAJEBAAT -->
@@ -527,13 +528,13 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 </main>
 
 
-<div id="gate" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:16px;background:radial-gradient(1200px 600px at 20% 10%,rgba(74,152,118,.22) 0,transparent 60%),radial-gradient(900px 500px at 90% 90%,rgba(163,146,114,.10) 0,transparent 55%),#101614;color:#EAF0EC;font-family:var(--f-body)">
-  <div style="max-width:360px;width:100%;text-align:center;background:linear-gradient(160deg,rgba(232,245,238,.085),rgba(20,29,25,.52));border:1px solid rgba(255,255,255,.095);border-radius:22px;padding:28px 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 28px -16px rgba(0,0,0,.55)">
+<div id="gate" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:16px;background:radial-gradient(1200px 600px at 20% 10%,rgba(72,126,184,.22) 0,transparent 60%),radial-gradient(900px 500px at 90% 90%,rgba(148,142,124,.09) 0,transparent 55%),#0E131B;color:#EAF0F6;font-family:var(--f-body)">
+  <div style="max-width:360px;width:100%;text-align:center;background:linear-gradient(160deg,rgba(224,238,252,.085),rgba(16,24,36,.54));border:1px solid rgba(255,255,255,.095);border-radius:22px;padding:28px 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 28px -16px rgba(0,0,0,.55)">
     <div style="font-size:44px">🔒</div>
     <h1 style="font-family:var(--f-display);margin:8px 0 4px;font-size:24px">Expense ledger</h1>
-    <p style="color:#93A39B;margin:0 0 18px">Private. Sign in with an allowed Google account.</p>
-    <button id="btnSignIn" style="width:100%;padding:12px 16px;border-radius:12px;border:0;font:600 16px var(--f-body);background:#6CC49B;color:#0D1713;cursor:pointer">Sign in with Google</button>
-    <p id="gateMsg" style="color:#93A39B;min-height:1.5em;margin:14px 0 0;font-size:13px" aria-live="polite"></p>
+    <p style="color:#8E9EB2;margin:0 0 18px">Private. Sign in with an allowed Google account.</p>
+    <button id="btnSignIn" style="width:100%;padding:12px 16px;border-radius:12px;border:0;font:600 16px var(--f-body);background:#6CA6D9;color:#0B141E;cursor:pointer">Sign in with Google</button>
+    <p id="gateMsg" style="color:#8E9EB2;min-height:1.5em;margin:14px 0 0;font-size:13px" aria-live="polite"></p>
   </div>
 </div>
 <script src="https://accounts.google.com/gsi/client" async></script>

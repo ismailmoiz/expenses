@@ -40,8 +40,8 @@ This repository is a **public** website. It must never contain personal data.
    spreadsheet contents to this repository. Put personal values in APP_CONFIG.
 3. To change a balance, a plan number or a bill date, edit the matching row of the APP_CONFIG tab
    (keep the leading `|` on every row; one line of code per row), not this code.
-4. Look (owner's choice, 25 Dec 2026): "Smoked Pine & Sage" liquid glass, dark by default and discreet in public. Use the
-   colour tokens at the top of `index.html` (no pure black, purple, pink or bright orange), never put a `backdrop-filter`
+4. Look (owner's choice, 27 Dec 2026): "Midnight Slate & Steel Blue" liquid glass, dark by default and discreet in public. Use the
+   colour tokens at the top of `index.html` (no pure black, purple, pink, bright orange or dominant green), never put a `backdrop-filter`
    card inside another one, and animate only transform, opacity and stroke-dashoffset. Check light mode too, and test at
    phone width (390 and 412 px): no sideways scrolling. Any new money figure must also blur under `body.hush` (the 👁 button).
 5. Never widen the OAuth scopes back to full Drive, and never ask for write access to Google Calendar. Text written to Sheets goes through
