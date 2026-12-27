@@ -3,6 +3,7 @@
 This repository is a **public** website. It must never contain personal data.
 
 ## How it fits together
+See `ARCHITECTURE.md` for the full map, including what else breaks when you change something. In short:
 - `index.html` shows a Google sign-in screen. Nothing loads before sign-in.
 - `loader.js` signs in with Google (scopes: Sheets + `drive.file`, never full Drive; plus view-only
   `calendar.events.readonly`, asked for only when the owner taps "Connect Google Calendar" on the Calendar page), then loads the
@@ -18,7 +19,7 @@ This repository is a **public** website. It must never contain personal data.
   Goals sheet tabs: GOALS, HABITS, HABIT LOG (append-only; last row for a date and habit wins), TODO
   (DATE | TASK | DONE 0/1 | NOTE), DUAS, JOURNAL, TIMES (Mumineen Sihori/Sunrise/Maghrib per day, never
   estimated), CATCHUP (things to catch up on, with private lists behind them; calm wording, never red or
-  "overdue"), and WIDGET (formulas only, read in one range `WIDGET!A1:M52` by the owner's Claude "My Day"
+  "overdue"), and WIDGET (formulas only, read in one range `WIDGET!A1:M67` by the owner's Claude "My Day"
   Android widget; don't move its rows or columns without updating that widget).
 - `app-calendar.js` is the Calendar page (Day, Week, Month), for looking ahead; Today stays the main screen. It mounts
   with the goals page, so only the owner sees it. It combines TODO and HIFZ (goals sheet), FASTS / mumDay and DUE
@@ -52,8 +53,10 @@ This repository is a **public** website. It must never contain personal data.
    and app-goals.js followed by app-calendar.js is uploaded as one separate file `goals.js` loaded by a script tag
    (the inline script must also expose DUE and CALENDARS on window, and the artifact must declare Google Calendar `list_events`). After changing code or
    APP_CONFIG, rebuild that artifact too, and re-upload goals.js when app-goals.js or app-calendar.js changes.
-8. The "My Day" Android widget lives only in Claude (no repo files). It reads the goals sheet through the
-   Google Sheets connector READ-ONLY (get_values only; a widget that writes did not load on his phone).
-   Its ticks and typed to-dos stay on the widget for that day; real ticks are made on the website. It shows
+8. The "My Day" Android widget lives only in Claude (no repo files). It uses the Google Sheets connector to read the goals
+   sheet and to save only two things there: a to-do's "done" mark and a catch-up Namaaz's "done" mark and date. Habit ticks and
+   typed to-dos stay on the widget for that day; those are saved for real on the website. It shows
    no money data: Claude widgets may not read money, so never copy spending into the goals sheet for it.
 9. Before every edit, pull the latest main. Make changes on a branch with a pull request, never directly on main.
+10. When a change alters how the parts connect (files, tabs read by position, start-up order, permissions, the Claude copies),
+   update `ARCHITECTURE.md` in the same pull request.
