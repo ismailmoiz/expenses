@@ -2308,7 +2308,7 @@ function renderGauge() {
     style: "max-width:340px;margin:0 auto"
   });
   const q = $("#gaugeQ");
-  if (q) q.textContent = "Your own food and gifts this month, in euro (giving not counted). Green up to €" + gc + ", amber to €" + (gc + 50) + ", red above.";
+  if (q) q.textContent = "Your own food and gifts this month, in euro (giving not counted). Blue up to €" + gc + ", amber to €" + (gc + 50) + ", red above.";
   svg.setAttribute("aria-label", "Food spending gauge: " + eur(food) + " of " + eur(gc));
   arc(0, gc - 1, "--good");
   arc(gc + 1, gc + 49, "--warn");
@@ -2727,7 +2727,7 @@ function renderWaj() {
   }));
   yb.append(el("p", {
     class: "note",
-    text: "Lighter bar = due (Khumus), green = paid. Tap a year for the amounts."
+    text: "Lighter bar = due (Khumus), solid blue = paid. Tap a year for the amounts."
   }));
   const W = Math.max(320, tb.clientWidth || 900), H = 200, pt = 18, pb = 22, gw = W / past.length;
   const yv = v => pt + (H - pt - pb) * (1 - Math.min(v, 120) / 120);
@@ -3478,7 +3478,7 @@ $("#btnRefresh").onclick = () => refresh(true);
 const applyTheme = t => {
   document.documentElement.dataset.look = t;
   $("#btnTheme").textContent = t === "dark" ? "☀︎" : "☾";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#EDF2EF" : "#101614");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#ECF1F6" : "#0E131B");
   try {
     localStorage.setItem("theme", t);
   } catch {}

@@ -46,7 +46,7 @@ function gEnqueue(job) {
   s.textContent = `
 /* Colours come from the tokens at the top of index.html. Glass (blur) only on the outer cards; rows inside are plain tint. */
 .gx{display:grid;gap:14px}.gx[hidden]{display:none}
-.gsky,.grings,.gdeck,.ggro,.gx .gcard{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-radius:22px;min-width:0}
+.gsky,.glist,.gfocs,.ghabs,.ggro,.gx .gcard{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-radius:22px;min-width:0}
 /* ---- to-do rows ---- */
 .gtodo{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.gtodo>*{min-width:0}
 .gtrow{display:flex;gap:6px;align-items:stretch}.gtrow>button:first-child{flex:1;min-width:0}
@@ -59,14 +59,20 @@ function gEnqueue(job) {
 .gtodo button.on .gbx{background:var(--accent)}.gundo .gbx{border-color:var(--edge);color:var(--ink)}
 button:active>.gtt,button:active>span{opacity:.9}
 .gedit{flex:0 0 42px;min-height:42px;border:1px solid var(--line);border-radius:14px;background:var(--tint);color:var(--muted);font-size:20px;font-weight:800;line-height:1;padding:0}
-/* ---- Do now ---- */
-.gdo{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.gdo>*{min-width:0}
-.gdo .gdl{font-size:12px;font-weight:700;color:var(--accent)}
-.gdo .gdor{display:flex;gap:6px;align-items:stretch}.gdo .gdor .gdob{flex:1;min-width:0}
-.gdo .gdob{border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:16px;padding:12px;display:flex;gap:11px;align-items:center;text-align:left;font-size:16px;font-weight:700;min-height:50px;overflow-wrap:anywhere}
-.gdo .gdob .gbx{width:22px;height:22px;flex-basis:22px}
-.gdo .gdn{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}.gdo .gdn>span{min-width:0;overflow-wrap:anywhere}.gdo .gdn>.gdl{flex:none}
-.gdo .gall summary{cursor:pointer;font-size:13px;font-weight:600;min-height:32px;display:flex;align-items:center;color:var(--muted)}.gdo .gall .gtodo{margin-top:6px}
+/* ---- The action list on Today: Do now, catch-up Namaaz, next to-dos ---- */
+.glist{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:12px}.glist>*{min-width:0}
+.gact{display:flex;gap:8px;align-items:center;min-height:48px;padding:2px 0 2px 10px}
+.gact .gat{flex:1;min-width:0;font-size:15px;line-height:1.3;overflow-wrap:anywhere;border:0;background:none;padding:6px 0;text-align:left;color:inherit}
+.gact .gat small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.gact .gedit{flex:0 0 36px;min-height:44px;border:0;background:none}
+.gdone,.gpray{flex:none;min-height:44px;min-width:68px;border:1px solid var(--accent-line);border-radius:999px;background:transparent;color:var(--ink);font-size:14px;font-weight:700;padding:6px 12px}
+.gact.top{border:1.5px solid var(--accent-line);background:var(--accent-soft);border-radius:16px;padding:7px 2px 7px 12px;min-height:58px}
+.gact.top .gat{font-size:16px;font-weight:700}
+.gact.top .gdone{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.gact.urgent .gat{font-weight:700}
+.gact .gundo2{flex:none;min-height:44px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 8px;white-space:nowrap}
+.gall summary{cursor:pointer;list-style:none;font-size:13px;font-weight:600;min-height:40px;padding:0 10px;display:flex;justify-content:space-between;align-items:center;color:var(--muted)}.gall summary::-webkit-details-marker{display:none}
+.gall summary::after{content:"⌄";font-size:16px}.gall[open] summary::after{transform:rotate(180deg)}.gall .gtodo{margin:2px 0 6px}
 .gsoonr{display:flex;gap:6px;align-items:center;justify-content:space-between}.gsoonr .gedit{flex:0 0 36px;min-height:36px}
 /* ---- add box, chips ---- */
 .gaddwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:4px;min-width:0}
@@ -86,37 +92,44 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 @media (max-width:900px){.gtopgrid{grid-template-columns:minmax(0,1fr)}.gtopgrid>.gnow{order:-1}}
 .gnow{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.gnow>*{min-width:0}
 .gnow .gnl,.gnl{font-size:12px;letter-spacing:.04em;color:var(--muted)}
-.gsky{padding:14px 16px;display:grid;gap:2px;position:relative;--sky:var(--teal)}
+.gsky{padding:11px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;--sky:var(--teal)}.gsky>*{min-width:0}
 .gsky[data-tone="night"]{--sky:var(--muted)}.gsky[data-tone="dawn"],.gsky[data-tone="dusk"]{--sky:var(--sand)}
-.gskyh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.gskyh>div{display:grid;gap:2px;min-width:0}
-.gskyh small{font-size:13px;color:var(--muted)}
-.gbig2{font:800 36px/1.05 var(--f-display,inherit);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
-.gsky .gnext{font-size:15px;font-weight:700}
-.garc{width:100%;height:auto;max-height:84px;display:block;margin-top:4px}
-.garc .path{stroke:var(--edge)}.garc .a{fill:var(--teal)}.garc .b{fill:var(--sand)}.garc #gSkyDot{fill:var(--sky);stroke:var(--glass-solid)}
-.garcl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
-.gcds{margin:-4px -4px 0 0;display:grid;gap:4px;border:0;background:none;color:inherit;padding:2px;justify-items:end}.gcds i,.gquick i,.gringv i{font-style:normal}
-.gskyh small.key{color:var(--ink);font-weight:600;white-space:normal}
-.gquick{display:flex;gap:8px}.gquick>button{flex:1;min-width:0;min-height:46px;display:flex;gap:7px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:16px;background:var(--row);color:inherit;font-size:15px;font-weight:700}.gquick i{font-size:18px}.gquick .on{background:var(--accent-soft);border-color:var(--accent-line)}
-.ghcov summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:40px;font-size:13px;color:var(--muted);cursor:pointer}.ghcov summary::-webkit-details-marker{display:none}.ghcov summary i{font-style:normal;font-size:17px}.ghcov .gsub{margin:0 0 6px}
-.gpill{display:inline-flex;gap:5px;align-items:center;background:var(--tint2);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
-.grings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 8px 10px}
-.gring{border:0;background:none;display:grid;justify-items:center;gap:4px;padding:4px 0;min-height:48px}
-.gringv{position:relative;width:min(92px,100%);aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:1px}.gringv i{position:relative;font-size:15px;line-height:1.15}.gringv small{position:relative;line-height:1}.gringv svg{position:absolute;inset:0;width:100%;height:100%}
-.gringv .trk{stroke:var(--track)}.gringv .arc{transition:stroke-dashoffset .7s cubic-bezier(.22,.9,.3,1)}
-.gringv b{position:relative;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gring small{font-size:12px;color:var(--muted)}
+.gsky i,.gquick i,.gcds i{font-style:normal}
+.gtimes{display:flex;align-items:center;gap:12px;min-height:30px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.gtimes>span{white-space:nowrap}
+.gtimes .nx{color:var(--accent);font-weight:800}
+.gtimes .gleftt{font-size:13.5px;font-weight:700;color:var(--ink);background:var(--tint2);border-radius:999px;padding:4px 10px}
+.garc{flex:1 1 40px;min-width:0;height:30px;display:block}
+.garc .path{stroke:color-mix(in srgb,var(--muted) 60%,transparent)}.garc #gSkyDot{fill:var(--sky)}
+/* Date, Hijri day and the three pills share one line; if his numbers or his text size need more room, the pills drop below. */
+.gfacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;font-size:13px;font-weight:600;color:var(--muted)}.gfacts>span{white-space:nowrap}
+.gpills{display:flex;gap:5px;margin-left:auto}
+.gpl{position:relative;display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--tint);color:var(--ink);min-height:32px;padding:3px 9px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gpl::after{content:"";position:absolute;inset:-6px -2px}
+.gpl.over{border-color:color-mix(in srgb,var(--sand) 55%,transparent)}
+.gmrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,34px);justify-content:space-between;gap:5px;border:0;background:none;padding:2px 0;min-height:44px;align-items:center;width:100%}
+.gmrow span{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:1px solid var(--edge);background:var(--tint);font-size:15px;line-height:1}
+.gmrow span i{opacity:.55;filter:grayscale(.6)}
+.gmrow .on{background:color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}.gmrow .on i{opacity:1;filter:none}
+/* Three countdowns in one row; a tap adds their names underneath, so nothing can overlap. */
+.gcds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;background:none;color:inherit;padding:0;width:100%}
+.gcds>span{display:grid;justify-items:center;align-content:center;min-height:44px;padding:5px 6px;border:1px solid var(--line);border-radius:16px;background:var(--row);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.gcds small{font-size:12px;font-weight:500;color:var(--muted);text-align:center}
+.gquick{display:flex;gap:6px;margin-top:2px}.gquick>button{flex:1 1 0;min-width:0;min-height:52px;display:grid;justify-items:center;align-content:center;gap:2px;border:1px solid var(--line);border-radius:14px;background:var(--row);color:inherit;padding:4px 2px;font-size:14px;font-weight:700}.gquick small{font-size:11.5px;font-weight:500;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gquick .on{background:var(--accent-soft);border-color:var(--accent-line)}
+/* Focus goals and habits */
+.gfocs,.ghabs{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}
+.gfh{font-size:14px;font-weight:700;color:var(--accent);padding:0 2px}
+.gfg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:baseline;width:100%;border:1px solid var(--line);border-radius:16px;background:var(--row);color:inherit;padding:11px 12px;text-align:left}
+.gfg b{font-size:15px;overflow-wrap:anywhere}.gfg em{font-style:normal;font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}
+.gfg small{grid-column:1/-1;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.gfbar{grid-column:1/-1;height:6px;border-radius:999px;background:var(--track);overflow:hidden}.gfbar i{display:block;height:100%;border-radius:999px;background:var(--bar);transform-origin:left;transform:scaleX(var(--p))}
+.ghcov summary{list-style:none;display:flex;justify-content:flex-end;align-items:center;min-height:32px;color:var(--muted);cursor:pointer}.ghcov summary::-webkit-details-marker{display:none}.ghcov summary i{font-style:normal;font-size:17px;padding:4px 8px}.ghcov .gsub{margin:0 0 6px}
 .gstrip,.glink{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;border:1px solid var(--line);border-radius:16px;padding:10px 13px;min-height:46px;background:var(--row);font-size:14px;font-weight:600;text-align:left}
 .gstrip span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gdeck{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}.gdeckb{padding:2px 4px 4px;min-width:0}
-/* Four tabs share the width; on a very narrow phone the row scrolls by itself instead of cutting the last one off. */
-.gdeckt{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--bg) 40%,transparent)}.gdeckt::-webkit-scrollbar{display:none}
-.gdeckt>button{flex:1 0 auto;padding:4px 8px;justify-content:center;white-space:nowrap;min-height:40px;border-color:transparent;border-radius:12px;color:var(--muted)}.gdeckt>.on{color:var(--ink)}
 .ghg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.ghg button{border:1px solid var(--line);border-radius:14px;min-height:46px;padding:6px 8px;background:var(--row);display:flex;gap:6px;align-items:center;font-size:13px;text-align:left}
-.ghg button>span{white-space:nowrap;filter:saturate(.7)}
+.ghg button{border:1px solid var(--line);border-radius:999px;min-height:46px;padding:4px 6px;background:var(--row);display:flex;gap:5px;align-items:center;font-size:12px;line-height:1.2;text-align:left}
+.ghg .ghr{flex:0 0 18px;width:18px;height:18px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--accent-ink)}.ghg .on .ghr{background:var(--accent)}
 .ghg button.on{background:var(--accent-soft);border-color:var(--accent-line)}
-.ghg button b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghg button b{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .gsoon{border-radius:16px;border:1px solid var(--line);background:var(--row);padding:6px 13px}.gsoon summary{font-size:14px;font-weight:600;min-height:34px;display:flex;align-items:center;cursor:pointer}.gsoon .gsub{margin-top:6px}
 .gnow.gin{gap:6px}
 .ggro{margin:12px 0;padding:14px}
@@ -125,7 +138,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .gnzm{font-size:14px;font-weight:600;border-radius:12px;padding:7px 11px;background:var(--tint2)}.gnzm.ok{background:var(--accent-soft)}.gnzm.bad{background:color-mix(in srgb,var(--bad) 20%,transparent)}
 .gflash{animation:gflash 1.2s ease 2}@keyframes gflash{50%{box-shadow:0 0 0 3px var(--accent)}}
 /* ---- bottom sheets ---- */
-.gsheet{position:fixed;inset:0;z-index:99;background:rgba(8,12,10,.6);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease-out}
+.gsheet{position:fixed;inset:0;z-index:99;background:rgba(8,12,18,.6);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease-out}
 .gsheetp{width:min(520px,100%);background:color-mix(in srgb,var(--glass-solid) 90%,transparent);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);border-bottom:0;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:10px;box-shadow:var(--glass-shadow);animation:sheetUp .32s cubic-bezier(.2,.9,.3,1)}
 .gring-sheet .gsheetp{max-height:86vh;overflow:auto}.gring-sheet .gfood{background:none;border:0;box-shadow:none;padding:0;margin:0;display:grid;gap:10px}
 .gsheetp input{width:100%;font-size:16px;padding:10px 12px;border-radius:14px;border:1px solid var(--edge);background:var(--tint)}
@@ -153,7 +166,7 @@ button.gx{display:inline-grid;place-items:center;gap:0;min-width:38px;min-height
 .gmusth{font-size:14px;margin:4px 0 0}.gmust .gdwc{display:grid;place-items:center}
 .gdwc.gak{background:none;font-size:15px}.gdwc.gak.bad{background:var(--slip);color:#fff;font-weight:800}
 .gdwg.gmust{grid-template-columns:112px repeat(7,minmax(0,1fr))}
-.gdwsel{background:var(--tint2);border-radius:12px;padding:8px 11px}
+.gdwsel{background:var(--tint2);color:var(--ink);border-radius:12px;padding:8px 11px}
 .gdwl{display:grid;gap:8px}.gdwday{background:var(--tint);border-radius:14px;padding:9px 11px}.gdwday.nolog{background:none;border:1px dashed var(--edge)}
 .gdwchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gdwchips span{font-size:12.5px;border-radius:999px;padding:4px 10px;border:1px solid color-mix(in srgb,var(--c) 42%,transparent);background:color-mix(in srgb,var(--c) 13%,transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .gscore{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
@@ -186,7 +199,7 @@ button.gx{display:inline-grid;place-items:center;gap:0;min-width:38px;min-height
 .gwall span{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:6px 12px;background:var(--accent-soft);border:1px solid var(--accent-line);font-size:13px}
 .gform{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.gform input{width:100%}.gduaadd .gaddrow input{width:0}
 .gsteps{display:grid;gap:8px}.gsteps .gquiet{color:var(--muted);font-size:12.5px}.gsteps .gaddrow input{width:0}
-.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 12px;border-radius:14px;background:var(--tint2)}.gkcal b{font-size:15px}.gkcal span{font-size:12.5px;color:var(--muted)}
+.gkcal{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 12px;border-radius:14px;background:var(--tint2)}.gkcal b{font-size:15px}.gkcal span{font-size:12.5px;color:color-mix(in srgb,var(--ink) 65%,var(--muted))}
 .gkrow{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;font-size:13px;margin-top:6px}.gkrow input{min-width:0}.gkrow small{color:var(--muted)}
 .gfood .gaddrow input{width:0}.gfood .gaddrow input[type=number]{flex:0 0 118px;width:118px}.gflist{display:grid;gap:8px}
 .gfrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:14px;align-items:baseline}.gfrow b{font-size:13px;color:var(--muted)}.gfpast{grid-template-columns:minmax(0,1fr);gap:2px}
@@ -379,14 +392,14 @@ function gMount() {
   gRender();
   gJump(); addEventListener("hashchange", gJump);
 }
-/* Links from the My Day widget: #namaaz, #sabak, #hifz open Today on that box, ready for one tap; #diary opens tonight's page. */
+/* Links from the My Day widget: #namaaz opens Today on that row, #sabak and #hifz open their sheet, #diary opens tonight's page. */
 function gJump() {
   const to = { "#namaaz": ["today", "gNz"], "#sabak": ["today", "gSb"], "#hifz": ["today", "gHz"], "#diary": ["goals", "gDiary"] }[location.hash];
   if (!to) return;
   if (to[1] === "gDiary") { GOALS.diaryTab = "tonight"; gSetView("reflect"); }
-  const dk = { gNz: "nz", gHz: "hz", gSb: "sb" }[to[1]]; if (dk) GOALS.deck = dk;
   if (typeof showView === "function") showView(to[0]);
   gRender();
+  if (to[1] === "gHz") gHifzSheet(); else if (to[1] === "gSb") gSabakSheet();
   const go = (n = 0) => { const el = document.getElementById(to[1]); if (!el) return n < 20 && setTimeout(() => go(n + 1), 300);
     el.scrollIntoView({ block: "center" }); el.classList.add("gflash"); setTimeout(() => el.classList.remove("gflash"), 2400); };
   go();
@@ -406,21 +419,18 @@ function gOpen(id) {
 const gShort = { fajr: "Fajr", namaaz: "Namaaz", quran: "Qur'an", study: "German+Ar", health: "Body", akhlaaq: "Akhlaaq" };
 const gWeek = id => { let n = 0; for (let k = 0; k < 7; k++) if (gDone(gIso(gDayAdd(gToday(), -k)), id)) n++; return n; };
 const FOCUS = ["g02", "g03"]; /* his two focus goals (22 Dec); Hifz gets no bar or percentage */
-/* Today: a 5-second glance. Sky (next Mumineen time), one line of money, Do now, habits, catch-up, Hifz. */
-/* Style A (his pick, 25 Dec): where the sun is between Sihori and Maghrib, 0..1, and the sky colour for that hour. */
+/* Where the sun is between Sihori and Maghrib, 0..1, and the sky colour for that hour. */
 function gSkyPos(nowD, tt) {
   if (!tt) return { f: null, tone: "night" };
   const a = +tt.sehri, b = +tt.maghrib, t = +nowD, f = t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a);
   const tone = t < a || t > b + 36e5 ? "night" : t < +tt.rise + 36e5 ? "dawn" : t > b - 36e5 ? "dusk" : "day";
   return { f, tone, up: t > a && t < b };
 }
-const gArcPt = f => { const x = 10 + 334 * f, u = (x - 177) / 167; return [x, 64 - 47 * (1 - u * u)]; };
+const gArcPt = f => { const x = 6 + 88 * f, u = (x - 50) / 44; return [x, 26 - 20 * (1 - u * u)]; };
 function gSkyArc(tt) {
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), mk = (n, at) => { const e = document.createElementNS(ns, n); for (const k in at) e.setAttribute(k, at[k]); return e; };
-  svg.setAttribute("viewBox", "0 0 354 78"); svg.setAttribute("class", "garc"); svg.setAttribute("aria-hidden", "true");
-  svg.append(mk("path", { d: "M10 64 Q177 -30 344 64", class: "path", "stroke-width": 2, fill: "none", "stroke-dasharray": "4 5" }),
-    mk("circle", { cx: 10, cy: 64, r: 4, class: "a" }), mk("circle", { cx: 344, cy: 64, r: 4, class: "b" }),
-    mk("circle", { id: "gSkyDot", r: 9, "stroke-width": 3 }));
+  svg.setAttribute("viewBox", "0 0 100 30"); svg.setAttribute("class", "garc"); svg.setAttribute("aria-hidden", "true");
+  svg.append(mk("path", { d: "M6 26 Q50 -14 94 26", class: "path", "stroke-width": 1.5, fill: "none", "stroke-dasharray": "3 4" }), mk("circle", { id: "gSkyDot", r: 4 }));
   gSkyMove(svg, tt);
   return svg;
 }
@@ -430,8 +440,7 @@ function gSkyMove(root, tt) {
   dot.setAttribute("cx", x.toFixed(1)); dot.setAttribute("cy", y.toFixed(1));
 }
 /* His ask 25 Dec: the dates that matter now, not the next month. Dates live in the private settings (FASTS, EXIT_DAY, VISA_END).
-   He reads pictures: only the icon and the days. A tap names the icons in the date line above for a few seconds. */
-let gCdT;
+   He reads pictures: only the icon and the days. A tap writes each name under its own number; another tap takes them away. */
 function gCountdowns(t0) {
   const W = typeof window !== "undefined" ? window : {}, get = (n, f) => { try { return f(); } catch { return W[n]; } };
   const fasts = get("FASTS", () => FASTS) || [], ram = fasts.find(f => /ramadan/i.test(f.name));
@@ -440,130 +449,135 @@ function gCountdowns(t0) {
   if (!list.length) return null;
   const days = d => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5);
   const left = k => k > 0 ? k + "d" : k === 0 ? "today" : "passed", on = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  return gh("button", { class: "gcds", "aria-label": list.map(([, n, d]) => n + ": " + left(days(d)) + ", " + on(d)).join(". ") + ". Tap to show the names.",
-    onclick: () => { const s = document.getElementById("gSkyDate"); if (!s) return;
-      s.dataset.date ??= s.textContent; s.textContent = list.map(([e, n]) => (e + " " + n).replace(/ /g, "\u00a0")).join(" \u00a0"); s.classList.add("key");
-      clearTimeout(gCdT); gCdT = setTimeout(() => { s.textContent = s.dataset.date; s.classList.remove("key"); }, 4000); } },
-    ...list.map(([e, , d]) => gh("span", { class: "gpill" }, gh("i", { text: e }), left(days(d)))));
+  return gh("button", { class: "gcds", "aria-expanded": String(!!GOALS.cdNames), "aria-label": list.map(([, n, d]) => n + ": " + left(days(d)) + ", " + on(d)).join(". ") + ". Tap to show or hide the names.",
+    onclick: e => { GOALS.cdNames = !GOALS.cdNames; e.currentTarget.replaceWith(gCountdowns(t0)); } },
+    ...list.map(([e, n, d]) => gh("span", {}, gh("span", {}, gh("i", { text: e }), " " + left(days(d))), GOALS.cdNames ? gh("small", { text: n }) : null)));
 }
-function gSkyNow() {
-  const nowD = new Date(), t0 = gToday(), tt = gTimes(t0);
-  let next = tt ? [["Sihori", tt.sehri], ["Sunrise", tt.rise], ["Maghrib", tt.maghrib]].find(e => e[1] > nowD) : null;
-  if (!next) { const tm = gTimes(gDayAdd(t0, 1)); if (tm) next = ["Sihori tomorrow", tm.sehri]; }
-  const mins = next ? Math.max(1, Math.ceil((next[1] - nowD) / 6e4)) : 0;
-  return { next, big: next ? "in " + (mins >= 60 ? Math.floor(mins / 60) + "h " : "") + (mins % 60) + "m" : "Times not set" };
+/* Line 1, like the widget: the next Sihori, the next Maghrib (the nearer one in blue), the sun's day, and the time left to the next prayer time. */
+function gSkyLine() {
+  const nowD = new Date(), t0 = gToday(), tt = gTimes(t0), tm = gTimes(gDayAdd(t0, 1));
+  if (!tt && !tm) return gh("div", { class: "gtimes", id: "gTimes" }, gh("span", { class: "gsub", text: "Mumineen times not set for today" }));
+  const at = k => tt && tt[k] > nowD ? tt[k] : tm ? tm[k] : tt[k], sehri = at("sehri"), mag = at("maghrib");
+  const next = [["🥣", "Sihori", tt?.sehri], ["🌅", "Sunrise", tt?.rise], ["🌇", "Maghrib", tt?.maghrib], ["🥣", "Sihori tomorrow", tm?.sehri]].find(e => e[2] && e[2] > nowD);
+  const mins = next ? Math.max(1, Math.ceil((next[2] - nowD) / 6e4)) : 0, left = (mins >= 60 ? Math.floor(mins / 60) + "h " : "") + (mins % 60) + "m";
+  const chip = (icon, name, d) => gh("span", { class: next && next[0] === icon ? "nx" : "", role: "img", "aria-label": name + " " + gHM(d), text: icon + " " + gHM(d) });
+  return gh("div", { class: "gtimes", id: "gTimes" }, chip("🥣", "Sihori", sehri), chip("🌇", "Maghrib", mag), tt ? gSkyArc(tt) : gh("span", { style: "flex:1" }),
+    next ? gh("span", { class: "gleftt", role: "img", "aria-label": next[1] + " in " + left, text: next[0] + " " + left }) : null);
 }
-/* Every minute: only the countdown text changes, so nothing he is typing is touched. A new day redraws once. */
+/* Every minute: only line 1 is redrawn, so nothing he is typing is touched. A new day redraws once. */
 function gSkyTick() {
-  const b = document.getElementById("gSkyBig");
-  if (!b) return;
+  const line = document.getElementById("gTimes");
+  if (!line) return;
   if (GOALS.skyDay && GOALS.skyDay !== gIso(gToday())) { if (!gTyping()) gRender(); return; }
-  const { next, big } = gSkyNow();
-  b.textContent = big;
-  const n = document.getElementById("gSkyNext"); if (n) n.textContent = next ? next[0] + " · " + gHM(next[1]) : "";
-  const sky = document.getElementById("gSky"), tt = gTimes(gToday());
-  if (sky) { gSkyMove(sky, tt); sky.dataset.tone = gSkyPos(new Date(), tt).tone; }
+  line.replaceWith(gSkyLine());
+  document.getElementById("gSky").dataset.tone = gSkyPos(new Date(), gTimes(gToday())).tone;
 }
+/* Line 3: his daily must-dos as one row of small squares, lit when DONE LOG has them today. He tells Claude what he did, so this row only shows; a tap opens the week. */
+function gMustRow(today) {
+  const must = GOALS.must || []; if (!must.length) return null;
+  const did = m => (GOALS.doneLog || []).some(x => x.day === today && x.must === m.id), n = must.filter(did).length;
+  return gh("button", { class: "gmrow", "aria-label": "Must-dos today: " + n + " of " + must.length + " done. " + must.map(m => m.name + (did(m) ? ", done" : ", still to do")).join(". ") + ". Opens the week.",
+    onclick: () => { gSetView("week"); if (typeof showView === "function") showView("goals"); gRender(); window.scrollTo({ top: 0 }); } },
+    ...must.map(m => gh("span", { class: did(m) ? "on" : "", title: m.name }, gh("i", { text: m.e || "•" }))));
+}
+/* Today, in the same order as his My Day widget (his ask, 27 Dec): times, countdowns, calendar, one action list, focus goals, habits. */
 const gRenderNow = gKept(function gRenderNow0() {
   const box = document.getElementById("gNow");
   if (!box) return;
   box.textContent = "";
   if (GOALS.err) { box.append(gh("div", { class: "gnl", text: "Today" }), gh("div", { text: "Couldn't read your goals sheet: " + GOALS.err })); return; }
   const nowD = new Date(), t0 = gToday(), fast = gFastToday(t0), today = gIso(t0);
-  /* 1. sky */
-  const { next, big } = gSkyNow();
-  const date = nowD.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (fast ? " · " + fast.f.name.split(" ")[0] + " " + fast.day : "");
-  const tt = gTimes(t0);
-  box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, tt).tone },
-    gh("div", { class: "gskyh" }, gh("div", {}, gh("small", { id: "gSkyDate", text: date }), gh("div", { class: "gbig2", id: "gSkyBig", text: big }),
-      gh("div", { class: "gnext", id: "gSkyNext", text: next ? next[0] + " · " + gHM(next[1]) : "" })), gCountdowns(t0)),
-    tt ? gSkyArc(tt) : null,
-    tt ? gh("div", { class: "garcl" }, gh("span", { text: "Sihori " + gHM(tt.sehri) }), gh("span", { text: "Maghrib " + gHM(tt.maghrib) })) : null));
+  box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, gTimes(t0)).tone }, gSkyLine(),
+    gh("div", { class: "gfacts" }, gh("span", { text: nowD.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }), fast ? gh("span", { text: fast.day + " " + fast.f.name.split(" ")[0] }) : null, gPills(today)),
+    gMustRow(today)));
   GOALS.skyDay = today;
-  /* 2. three rings: food money left, steps, calories. Never red. Tap opens a sheet. */
-  box.append(gRings(today));
-  /* 2b. today's Miqaats, Google events and bills, one slim line; tap opens the Calendar on today */
-  const strip = gTodayStrip(t0); if (strip) box.append(strip);
-  /* 3. one deck: Do now / catch-up Namaaz (its number stays on the switch) / Hifz / sabaks */
-  box.append(gDeck(today));
-  /* 4. one row of icons: grocery list, coming days (quiet until tapped: today first, his ask 22 Dec), diary */
-  const gl = GOALS.grocery.filter(x => !x.done).length, wrote = GOALS.journal.some(j => j.day === today);
-  const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(t0, 6))).sort((x, y) => x.day.localeCompare(y.day));
-  const quick = (icon, n, name, onclick, open) => gh("button", { class: open ? "on" : "", "aria-label": name, "aria-expanded": open == null ? null : String(open), onclick }, gh("i", { text: icon }), n);
-  box.append(gh("div", { class: "gquick" },
-    gl ? quick("🛒", String(gl), "Grocery list: " + gl + " to buy", () => typeof showView === "function" && showView("add")) : null,
-    soon.length ? quick("📅", String(soon.length), "Coming days: " + soon.length + " to-dos", () => { GOALS.soonOpen = !GOALS.soonOpen; gRender(); }, !!GOALS.soonOpen) : null,
-    quick("📔", wrote ? "✓" : "+", wrote ? "Diary: tonight's page saved" : "Diary: write tonight's line", () => { GOALS.diaryTab = "tonight"; gSetView("reflect"); if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); })));
-  if (soon.length && GOALS.soonOpen) box.append(gh("div", { class: "gsoon" }, gh("b", { text: "Coming days" }),
-    ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))));
-  const done = GOALS.habits.filter(h => gDone(today, h.id)).length;
-  const hg = gh("div", { class: "ghg" });
-  GOALS.habits.forEach(h => { const on = gDone(today, h.id), wk = gWeek(h.id);
-    hg.append(gh("button", { class: on ? "on" : "", title: h.covers, "aria-pressed": on ? "true" : "false", "aria-label": h.name + (on ? ", done today" : ", not done yet") + ", " + wk + " of 7 this week", onclick: () => gTick(h.id, !on) },
-      gh("span", { class: on ? gPopCls(h.id).trim() : "", text: (on ? "✓ " : "") + h.emoji }), gh("b", { text: gShort[h.id] || h.name.split(/ [&,]/)[0] }))); });
-  /* Daily habits sit low (24 Dec, his ask): they have no goal or timeline yet, so they come after what he acts on. */
-  box.append(gh("details", { class: "ghcov" }, gh("summary", { "aria-label": "Daily habits, " + done + " of " + GOALS.habits.length + " done today. Tap for what each one covers." }, gh("span", { text: "Daily habits · " + done + " of " + GOALS.habits.length }), gh("i", { text: "ⓘ" })),
-    ...GOALS.habits.map(h => gh("div", { class: "gsub", dir: "auto", text: h.emoji + " " + h.name + (h.covers ? ": " + h.covers : "") })),
-    gh("div", { class: "gsub", text: "Goals for these are still to be set." })), hg);
+  /* today's Miqaats, Google events and bills: one slim line; tap opens the Calendar on today */
+  box.append(...[gCountdowns(t0), gTodayStrip(t0), gActions(today), gFocusToday(today), gHabits(today)].filter(Boolean));
 });
-/* ---------- Today, Style A (his pick 25 Dec) ---------- */
-/* The arc draws itself from where it last stood. Today is rebuilt after every tick, so each ring remembers its last sweep. */
-const gRingAt = {};
-function gRingFrom(key, p) {
-  const r = gRingAt[key], t = performance.now(), k = r ? Math.min(1, (t - r.at) / 700) : 1;
-  const from = r ? r.from + (r.to - r.from) * (1 - (1 - k) ** 3) : 0;
-  if (!r || r.to !== p) gRingAt[key] = { from, to: p, at: t };
-  return from;
-}
-function gRingSvg(p, color, key) {
-  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), C = 2 * Math.PI * 38, off = v => (C * (1 - v)).toFixed(1);
-  svg.setAttribute("viewBox", "0 0 96 96"); svg.setAttribute("aria-hidden", "true");
-  p = Math.max(0, Math.min(1, p));
-  const c = at => { const e = document.createElementNS(ns, "circle"); for (const [k, v] of Object.entries({ cx: 48, cy: 48, r: 38, fill: "none", "stroke-width": 9, ...at })) e.setAttribute(k, v); svg.append(e); return e; };
-  c({ class: "trk" });
-  if (p > 0) {
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const arc = c({ class: "arc", "stroke-linecap": "round", "stroke-dasharray": C.toFixed(1), "stroke-dashoffset": off(calm ? p : gRingFrom(key, p)), transform: "rotate(-90 48 48)" });
-    arc.style.stroke = color;
-    if (!calm) requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute("stroke-dashoffset", off(p))));
-  }
-  return svg;
-}
-function gRing(p, color, big, icon, aria, onclick, key, over) {
-  return gh("button", { class: "gring", "data-ring": key, "aria-label": aria, onclick }, gh("span", { class: "gringv" }, gRingSvg(p, color, key), gh("i", { text: icon }), gh("b", { text: big }), over ? gh("small", { text: "over" }) : null));
-}
-function gRings(today) {
-  const fmt = v => Math.round(v).toLocaleString("en-GB"), row = gh("div", { class: "grings", id: "gRings" });
-  /* food money: drawn from the ledger's own food rule */
-  let fl = null, ft = 0;
-  const loaded = (() => { try { return typeof rows === "undefined" || rows.length > 0; } catch { return true; } })(); /* before EXPENSES arrives, show "€ –", not a full budget */
-  try { if (loaded && typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(); ft = foodTarget(); fl = ft - foodSpent(n.getFullYear(), n.getMonth()); } } catch {}
-  row.append(fl != null && isFinite(fl)
-    ? gRing(ft ? Math.max(0, fl) / ft : 0, "var(--good)", (fl < 0 ? "+" : "") + "€" + fmt(Math.abs(fl)), "💶", "Food money: " + (fl < 0 ? "€" + fmt(-fl) + " over" : "€" + fmt(fl) + " left") + " this month. Opens Money.", () => typeof showView === "function" && showView("money"), "food", fl < 0)
-    : gRing(0, "var(--good)", "€ –", "💶", "Food money. Opens Money.", () => typeof showView === "function" && showView("money"), "food"));
-  const auto = GOALS.autoSteps || {}, st = GOALS.steps.get(today) ?? auto[today], stT = GOALS.stepsTarget || 10000;
-  row.append(gRing(st ? st / stT : 0, "var(--teal)", st != null ? fmt(st) : "–", "👣", "Steps today: " + (st != null ? fmt(st) + " of " + fmt(stT) : "none yet") + ". Opens steps.", () => gSheet("👣 Steps today", () => gStepsBox(today, "sheet-")), "steps"));
+/* The three pills: food money left, steps, calories. Never red. The money figure sits in <b>, which the 👁 button blurs. */
+function gPills(today) {
+  const fmt = v => Math.round(v).toLocaleString("en-GB"), row = gh("div", { class: "gpills", id: "gPills" });
+  const pill = (key, icon, val, aria, onclick, over) => gh("button", { class: "gpl" + (over ? " over" : ""), "data-ring": key, "aria-label": aria, onclick }, gh("i", { text: icon }), gh("b", { text: val }));
+  /* food money: the ledger's own food rule. Before EXPENSES arrives it shows "€ –", not a full budget. */
+  let left = null;
+  const loaded = (() => { try { return typeof rows === "undefined" || rows.length > 0; } catch { return true; } })();
+  try { if (loaded && typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(); left = foodTarget() - foodSpent(n.getFullYear(), n.getMonth()); } } catch {}
+  const known = left != null && isFinite(left), over = known && left < 0;
+  row.append(pill("food", "💶", known ? (over ? "+" : "") + "€" + fmt(Math.abs(left)) : "€ –", "Food money" + (known ? ": €" + fmt(Math.abs(left)) + (over ? " over" : " left") + " this month" : "") + ". Opens Money.", () => typeof showView === "function" && showView("money"), over));
+  const st = GOALS.steps.get(today) ?? (GOALS.autoSteps || {})[today], stT = GOALS.stepsTarget || 10000;
+  row.append(pill("steps", "👣", st != null ? fmt(st) : "–", "Steps today: " + (st != null ? fmt(st) + " of " + fmt(stT) : "none yet") + ". Opens steps.", () => gSheet("👣 Steps today", () => gStepsBox(today, "sheet-"))));
   const kd = gKcalDay(today), kT = GOALS.kcalTarget || 2000;
-  row.append(gRing(kd.est ? kd.sum / kT : 0, "var(--sand)", kd.est ? "≈" + fmt(kd.sum) : kd.n ? kd.n + " ate" : "–", "🍽️", "Calories today: " + (kd.est ? "about " + fmt(kd.sum) + " of " + fmt(kT) : "none logged") + ". Opens the food diary.", () => gSheet("🍽️ Food today", () => { const c = gFoodCard("sheet-"); c.id = "gFoodSheet"; c.querySelector("h2")?.remove(); return c; }), "kcal"));
+  row.append(pill("kcal", "🍽️", kd.est ? fmt(kd.sum) : kd.n ? kd.n + " ate" : "–", "Calories today: " + (kd.est ? "about " + fmt(kd.sum) + " of " + fmt(kT) : "none logged") + ". Opens the food diary.",
+    () => gSheet("🍽️ Food today", () => { const c = gFoodCard("sheet-"); c.id = "gFoodSheet"; c.querySelector("h2")?.remove(); return c; })));
   return row;
 }
-/* Redraw only the rings: the ledger calls this after EXPENSES loads and after every save; steps from Google Health too. */
-function gRenderRings() { const r = document.getElementById("gRings"); if (r && GOALS.habits) r.replaceWith(gRings(gIso(gToday()))); }
+/* Redraw only the pills: the ledger calls this after EXPENSES loads and after every save; steps from Google Health too. */
+function gRenderRings() { const r = document.getElementById("gPills"); if (r && GOALS.habits) r.replaceWith(gPills(gIso(gToday()))); }
 if (typeof window !== "undefined") window.gRenderRings = gRenderRings;
-function gDeck(today) {
-  const nz = gNamaazBox(today), hz = gHifzBox(today, true), sb = gSabakBox();
-  const nzNext = (GOALS.namaaz || []).find(x => !x.done);
-  const tabs = [["do", "☑️", "Do now", () => gDoNow(today)], nz && ["nz", "🕌", "Namaaz", () => nz, nzNext ? " #" + nzNext.n : ""], hz && ["hz", "📖", "Hifz", () => hz], sb && ["sb", "🎧", "Sabaks", () => sb]].filter(Boolean);
-  let cur = tabs.find(t => t[0] === GOALS.deck) ? GOALS.deck : "do";
-  /* Only the open tab shows its name; the others are icons (his ask, 25 Dec). */
-  const body = gh("div", { class: "gdeckb" }), bar = gh("div", { class: "gchips gdeckt", role: "tablist" });
-  const draw = () => {
-    bar.replaceChildren(...tabs.map(t => gh("button", { class: t[0] === cur ? "on" : "", role: "tab", "aria-selected": String(t[0] === cur), "aria-label": t[2] + (t[4] || ""), text: t[1] + (t[0] === cur ? " " + t[2] : "") + (t[4] || ""), onclick: () => { cur = GOALS.deck = t[0]; draw(); } })));
-    const t = tabs.find(x => x[0] === cur), el = t[3](); if (t[0] !== "do") el.id = { nz: "gNz", hz: "gHz", sb: "gSb" }[t[0]];
-    body.replaceChildren(el);
-  };
-  draw();
-  return gh("div", { class: "gdeck" }, bar, body);
+const gFrom = (t, today) => t.day && t.day < today ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "";
+/* One list, the widget's order: Do now, catch-up Namaaz, the next three to-dos, what is done, a quick add, then the website's extras. */
+function gActions(today) {
+  const top = t => /^TOP\b/i.test(t.note || "") ? 0 : 1; /* NOTE starting "TOP" = his urgent ones, first (25 Dec) */
+  const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => top(a) - top(b) || (a.day || "").localeCompare(b.day || ""));
+  const done = GOALS.todo.filter(t => t.done && t.day === today), more = open.slice(4), box = gh("div", { class: "glist" });
+  const row = (t, lead) => gh("div", { class: "gact" + (lead ? " top" : top(t) ? "" : " urgent") }, gh("span", { class: "gat", dir: "auto", text: t.task + gFrom(t, today) }),
+    gh("button", { class: "gdone", "aria-label": "Done: " + t.task, text: "Done", onclick: () => gTodoTick(t) }), gEditBtn(t));
+  box.append(open[0] ? row(open[0], true) : gh("div", { class: "gact top" }, gh("span", { class: "gat", text: "Nothing left for today. Alhamdulillah." })));
+  box.append(...[gNamaazRow(today), ...open.slice(1, 4).map(t => row(t))].filter(Boolean));
+  if (done.length || more.length) {
+    const d = gh("details", { class: "gall" }, gh("summary", {}, gh("span", { class: GOALS.pop?.key?.task ? gPopCls(GOALS.pop.key).trim() : "", text: [done.length ? "✓ " + done.length + " done today" : "", more.length ? more.length + " more" : ""].filter(Boolean).join(" · ") })), gTodoRows([...more, ...done], today));
+    if (GOALS.allOpen) d.open = true; d.ontoggle = () => { GOALS.allOpen = d.open; }; box.append(d);
+  }
+  box.append(gTodoAdd(today), ...gQuick(today));
+  return box;
+}
+/* Catch-up Namaaz: only the next in his order can be marked, only the last can be undone. A tap on the words opens the whole box. */
+function gNamaazRow(today) {
+  const all = GOALS.namaaz || []; if (!all.length) return null;
+  const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done), name = x => x.name + (x.qasr ? " (Qasr)" : "");
+  const row = gh("div", { class: "gact" }, gh("button", { class: "gat", "aria-label": "Catch-up Namaaz" + (next ? ", next is number " + next.n + ", " + name(next) + ", of " + all.length : ", all prayed") + ". Opens the list.", onclick: () => gSheet("🕌 Catch-up Namaaz", () => gNamaazBox(today)) },
+      ...(next ? [gh("b", { text: "🕌 ↻ Next #" + next.n }), gh("small", { text: " " + name(next) })] : ["🕌 All " + all.length + " prayed. Alhamdulillah."])),
+    last ? gh("button", { class: "gundo2", "aria-label": "Undo #" + last.n + " " + name(last), disabled: !!GOALS.nzBusy, text: "↶ Undo", onclick: () => gNamaazSet(last, false, today) }) : null,
+    next ? gh("button", { class: "gpray", "aria-label": "Prayed: #" + next.n + " " + name(next), disabled: !!GOALS.nzBusy, text: "Prayed", onclick: () => gNamaazSet(next, true, today) }) : null);
+  const m = GOALS.nzMsg; /* what happened to the last tap, so same-named prayers never look unchanged */
+  return gh("div", { id: "gNz" }, row, m ? gh("div", { class: "gnzm " + (m.ok === false ? "bad" : m.ok ? "ok" : ""), role: "status", text: m.text }) : null);
+}
+const gHifzSheet = () => GOALS.hifz.length && gSheet("📖 Hifz", () => { const b = gHifzBox(gIso(gToday())); b.id = "gHz"; return b; });
+const gSabakSheet = () => gSabakBox() && gSheet("🎧 Pending sabaks", () => { const b = gSabakBox(); b.id = "gSb"; return b; });
+/* The website's extras: Hifz, sabaks, grocery list, coming days (today first, his ask 22 Dec, so folded), diary. */
+function gQuick(today) {
+  const buy = GOALS.grocery.filter(x => !x.done).length, wrote = GOALS.journal.some(j => j.day === today), sb = GOALS.catchup.find(x => x.id === "c02");
+  const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(gToday(), 6))).sort((x, y) => x.day.localeCompare(y.day));
+  const b = (icon, n, word, aria, onclick, open) => gh("button", { class: open ? "on" : "", "aria-label": aria, "aria-expanded": open == null ? null : String(open), onclick }, gh("span", {}, gh("i", { text: icon }), n === "" ? null : " " + n), gh("small", { text: word }));
+  const row = gh("div", { class: "gquick" },
+    GOALS.hifz.length ? b("📖", "", "Hifz", "Hifz: opens the next surah", gHifzSheet) : null,
+    sb ? b("🎧", sb.total != null ? Math.max(0, sb.total - sb.done) : "", "Sabaks", "Pending sabaks" + (sb.total != null ? ": " + Math.max(0, sb.total - sb.done) + " left" : ""), gSabakSheet) : null,
+    b("🛒", buy, "Grocery", "Grocery list: " + buy + " to buy", () => typeof showView === "function" && showView("add")),
+    b("📅", soon.length, "Coming", "Coming days: " + soon.length + " to-dos", () => { GOALS.soonOpen = !GOALS.soonOpen; gRender(); }, !!GOALS.soonOpen),
+    b("📔", wrote ? "✓" : "", "Diary", wrote ? "Diary: tonight's page saved" : "Diary: write tonight's line", () => { GOALS.diaryTab = "tonight"; gSetView("reflect"); if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); }));
+  const list = GOALS.soonOpen ? gh("div", { class: "gsoon" }, gh("b", { text: "Coming days" }), soon.length ? null : gh("div", { class: "gsub", text: "Nothing planned for the next 6 days." }),
+    ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))) : null;
+  return [row, list].filter(Boolean);
+}
+/* His two focus goals, as on the widget. Hifz shows no bar (his rule, 22 Dec). A tap opens the goal with its milestones. */
+function gFocusToday(today) {
+  const list = FOCUS.map(id => GOALS.goals.find(g => g.id === id)).filter(Boolean); if (!list.length) return null;
+  return gh("div", { class: "gfocs" }, gh("div", { class: "gfh", text: "Focus goals" }), ...list.map(g => {
+    const due = g.deadline ? gParseDay(g.deadline) : "", left = due ? Math.round((new Date(due + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5) : 0, p = g.ms.length ? Math.min(1, g.msDone / g.ms.length) : 0;
+    return gh("button", { class: "gfg", onclick: () => gOpen(g.id) }, gh("b", { dir: "auto", text: g.emoji + " " + g.title }), left > 0 ? gh("em", { text: left + " d left" }) : null,
+      g.ms.length && g.id !== "g03" ? gh("span", { class: "gfbar", role: "img", "aria-label": g.msDone + " of " + g.ms.length + " milestones reached", style: "--p:" + Math.max(.02, p).toFixed(3) }, gh("i")) : null,
+      gh("small", { dir: "auto", text: "Next: " + (g.next || "set a next step") })); }));
+}
+/* Daily habits sit low (24 Dec, his ask): they have no goal or timeline yet, so they come after what he acts on. */
+function gHabits(today) {
+  const H = GOALS.habits; if (!H.length) return null;
+  const grid = gh("div", { class: "ghg" });
+  H.forEach(h => { const on = gDone(today, h.id), wk = gWeek(h.id);
+    grid.append(gh("button", { class: on ? "on" : "", title: h.covers, "aria-pressed": on ? "true" : "false", "aria-label": h.name + (on ? ", done today" : ", not done yet") + ", " + wk + " of 7 this week", onclick: () => gTick(h.id, !on) },
+      gh("span", { class: "ghr" + (on ? gPopCls(h.id) : ""), text: on ? "✓" : "" }), gh("b", { text: h.emoji + " " + (gShort[h.id] || h.name.split(/ [&,]/)[0]) }))); });
+  return gh("div", { class: "ghabs" }, gh("div", { class: "gfh", text: "Daily habits · " + H.filter(h => gDone(today, h.id)).length + " of " + H.length }), grid,
+    gh("details", { class: "ghcov" }, gh("summary", { "aria-label": "What each habit covers" }, gh("i", { text: "ⓘ" })),
+      ...H.map(h => gh("div", { class: "gsub", dir: "auto", text: h.emoji + " " + h.name + (h.covers ? ": " + h.covers : "") })), gh("div", { class: "gsub", text: "Goals for these are still to be set." })));
 }
 /* One bottom sheet at a time; it redraws with Today after a save, unless he is typing in it. */
 function gSheet(title, build) {
@@ -615,29 +629,11 @@ function gTodayStrip(t0) {
   return gh("button", { class: "gstrip", "aria-label": "Today in your calendar: " + all.join(", ") + ". Open the Calendar.", onclick: () => { if (typeof CAL !== "undefined") CAL.day = gToday(); if (typeof showView === "function") showView("calendar"); } },
     gh("span", { dir: "auto", text: all.slice(0, 3).join(" · ") + (all.length > 3 ? " · +" + (all.length - 3) : "") }), gh("span", { text: "›" }));
 }
-/* Do now: the first open to-do as a sage card, one "next up" line, and a quick add. */
-function gDoNow(today) {
-  const top = t => /^TOP\b/i.test(t.note || "") ? 0 : 1; /* NOTE starting "TOP" = his urgent ones, first (25 Dec) */
-  const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => top(a) - top(b) || (a.day || "").localeCompare(b.day || ""));
-  const doneN = GOALS.todo.filter(t => t.done && t.day === today).length, first = open[0], second = open[1];
-  const card = gh("div", { class: "gdo" });
-  if (first) card.append(gh("div", { class: "gdor" }, gh("button", { class: "gdob", "aria-label": "Done: " + first.task, onclick: () => gTodoTick(first) }, gh("span", { class: "gbx" }), gh("span", { dir: "auto", text: first.task + (first.day && first.day < today ? " · from " + first.day.slice(8) + "/" + first.day.slice(5, 7) : "") })), gEditBtn(first)));
-  else card.append(gh("div", { class: "gdob", text: "Nothing left for today. Alhamdulillah." }));
-  if (second || doneN) card.append(gh("div", { class: "gdn" }, gh("span", { dir: "auto", text: second ? "Next up: " + second.task : "" }),
-    doneN ? gh("span", { class: "gdl" + (GOALS.pop?.key?.task ? gPopCls(GOALS.pop.key) : ""), text: "✓ " + doneN + " done" }) : null));
-  const all = GOALS.todo.filter(t => (!t.done && (!t.day || t.day <= today)) || t.day === today);
-  if (all.length > 1) { const d = gh("details", { class: "gall" }, gh("summary", { text: "All today's to-dos · " + all.length }), gTodoList(today, true)); if (GOALS.allOpen) d.open = true; d.ontoggle = () => { GOALS.allOpen = d.open; }; card.append(d); }
-  card.append(gTodoAdd(today));
-  return card;
-}
 /* To-dos: today's, plus older ones not done yet (they carry over), plus what was ticked today. */
-function gTodoList(today, noAdd) {
-  const list = GOALS.todo.filter(t => (!t.done && (!t.day || t.day <= today)) || (t.day === today)).sort((a, b) => a.done - b.done || (a.day || "").localeCompare(b.day || ""));
+function gTodoRows(list, today) {
   const box = gh("div", { class: "gtodo" });
   list.forEach(t => box.append(gh("div", { class: "gtrow" }, gh("button", { class: t.done ? "on" : "", "aria-pressed": t.done ? "true" : "false", onclick: () => gTodoTick(t) },
-    gh("span", { class: "gbx" + (t.done ? gPopCls(t) : ""), text: t.done ? "✓" : "" }), gh("span", { class: "gtt", dir: "auto", text: t.task + (t.day && t.day < today && !t.done ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "") })), t.done ? null : gEditBtn(t))));
-  if (!list.length) box.append(gh("div", { class: "gsub", text: "Nothing planned yet." }));
-  if (!noAdd) box.append(gTodoAdd(today));
+    gh("span", { class: "gbx" + (t.done ? gPopCls(t) : ""), text: t.done ? "✓" : "" }), gh("span", { class: "gtt", dir: "auto", text: t.task + (t.done ? "" : gFrom(t, today)) })), t.done ? null : gEditBtn(t))));
   return box;
 }
 /* Take one item back out after a failed save. A reload may already have replaced the list: then there is nothing to remove. */
@@ -770,12 +766,9 @@ function gSabakBox() {
   return box;
 }
 /* Hifz: only the next surah in his order can be marked done; the last one can be undone. No percentages. */
-function gHifzBox(today, compact) {
+function gHifzBox(today) {
   const all = GOALS.hifz; if (!all.length) return null;
   const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done);
-  if (compact) { if (!next) return null;
-    return gh("div", { class: "gtodo" }, gh("button", { "aria-label": "Memorised: " + next.name, onclick: () => gHifzSet(next, true, today) }, gh("span", { class: "gbx", text: "" }),
-      gh("span", { class: "gtt", text: "📖 Hifz · half a page today · Surah " + next.name + " (" + next.no + (next.part ? ", " + next.part : "") + ") · tick when memorised" }))); }
   const days = d => Math.round((new Date(d + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5);
   const dm = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const box = gh("div", { class: "gtodo" });
@@ -1086,7 +1079,7 @@ function gPixels() {
       grid.append(gh("i", { style, title: key + ": " + c + " of " + H + " bundles" + (j?.mood ? " · mood " + j.mood + "/5" : "") }));
     }
   }
-  return gh("div", { class: "gcard" }, gh("h2", { text: "🌿 " + y + " in pixels" }), gh("div", { class: "gsub", text: "Brighter green = more bundles done that day. A coloured edge = your mood from Close the day." }), grid);
+  return gh("div", { class: "gcard" }, gh("h2", { text: "🌿 " + y + " in pixels" }), gh("div", { class: "gsub", text: "Brighter = more bundles done that day. A coloured edge = your mood from Close the day." }), grid);
 }
 
 function gShelf() {
@@ -1319,7 +1312,7 @@ function gDiaryWins() {
   const month = GOALS.journal.filter(j => j.day.startsWith(key));
   const nWins = month.reduce((a, j) => a + j.wins.length, 0);
   const jm = new Map(GOALS.journal.map(j => [j.day, j]));
-  const grid = gh("div", { class: "gmgrid", role: "img", "aria-label": "Mood for each day this month; a green ring marks a day with a win" });
+  const grid = gh("div", { class: "gmgrid", role: "img", "aria-label": "Mood for each day this month; a ring marks a day with a win" });
   const dim = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= dim; d++) {
     const k = gIso(new Date(y, m, d)), j = jm.get(k);
