@@ -124,7 +124,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .gspark .ln{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--len,600);stroke-dashoffset:0;animation:gspdraw .75s ease-out}
 @keyframes gspdraw{from{stroke-dashoffset:var(--len,600)}}
 .gspark .pt{fill:var(--surface);stroke:var(--accent);stroke-width:2;cursor:pointer;transition:transform .2s var(--spring)}
-.gspark .pt.on{fill:var(--accent);stroke:var(--ink);stroke-width:2}
+.gspark .pt.off{fill:var(--muted);stroke:none;opacity:.55}
+.gspark .pt.on{fill:var(--accent);stroke:var(--ink);stroke-width:2;opacity:1}
 .gspark .hit{fill:transparent;cursor:pointer}
 .gstkrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gstkbox{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:9px 11px;display:grid;gap:4px;align-content:start}
@@ -604,15 +605,20 @@ const gRenderNow = gKept(function gRenderNow0() {
   /* today's Miqaats, Google events and bills: one slim line; tap opens the Calendar on today */
   box.append(...[gReviewPill(), gCountdowns(t0), gTodayStrip(t0), gActions(today), gFocusToday(today), gHabits(today)].filter(Boolean));
 });
+/* This month's own food money, or null until EXPENSES has arrived: an unread sheet must never look like a full budget. */
+function gFoodMonth() {
+  try {
+    if (typeof foodSpent !== "function" || typeof foodTarget !== "function" || (typeof rows !== "undefined" && !rows.length)) return null;
+    const n = new Date(), spent = foodSpent(n.getFullYear(), n.getMonth()), cap = foodTarget(); /* months count 0-11 here, like app-main (#1) */
+    return isFinite(spent) && isFinite(cap) ? { spent, cap, left: cap - spent } : null;
+  } catch { return null; }
+}
 /* The three pills: food money left, steps, calories. Never red. The money figure sits in <b>, which the 👁 button blurs. */
 function gPills(today) {
   const fmt = v => Math.round(v).toLocaleString("en-GB"), row = gh("div", { class: "gpills", id: "gPills" });
   const pill = (key, icon, val, aria, onclick, over) => gh("button", { class: "gpl" + (over ? " over" : ""), "data-ring": key, "aria-label": aria, onclick }, gh("i", { text: icon }), gh("b", {}, gRoll(val, "pill-" + key)));
   /* food money: the ledger's own food rule. Before EXPENSES arrives it shows "€ –", not a full budget. */
-  let left = null;
-  const loaded = (() => { try { return typeof rows === "undefined" || rows.length > 0; } catch { return true; } })();
-  try { if (loaded && typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(); left = foodTarget() - foodSpent(n.getFullYear(), n.getMonth()); } } catch {}
-  const known = left != null && isFinite(left), over = known && left < 0;
+  const food = gFoodMonth(), known = !!food, left = food?.left, over = known && left < 0;
   row.append(pill("food", "💶", known ? (over ? "+" : "") + "€" + fmt(Math.abs(left)) : "€ –", "Food money" + (known ? ": €" + fmt(Math.abs(left)) + (over ? " over" : " left") + " this month" : "") + ". Opens Money.", () => typeof showView === "function" && showView("money"), over));
   const st = GOALS.steps.get(today) ?? (GOALS.autoSteps || {})[today], stT = GOALS.stepsTarget || 10000;
   row.append(pill("steps", "👣", st != null ? fmt(st) : "–", "Steps today: " + (st != null ? fmt(st) + " of " + fmt(stT) : "none yet") + ". Opens steps.", () => gSheet("👣 Steps today", () => gStepsBox(today, "sheet-"))));
@@ -621,8 +627,14 @@ function gPills(today) {
     () => gSheet("🍽️ Food today", () => { const c = gFoodCard("sheet-"); c.id = "gFoodSheet"; c.querySelector("h2")?.remove(); return c; })));
   return row;
 }
-/* Redraw only the pills: the ledger calls this after EXPENSES loads and after every save; steps from Google Health too. */
-function gRenderRings() { const r = document.getElementById("gPills"); if (r && GOALS.habits) r.replaceWith(gPills(gIso(gToday()))); }
+/* Redraw only what shows food money: the ledger calls this after EXPENSES loads and after every save; steps from Google Health too.
+   The two Week cards have no text boxes, so nothing typed can be lost. */
+function gRenderRings() {
+  if (!GOALS.habits) return;
+  document.getElementById("gPills")?.replaceWith(gPills(gIso(gToday())));
+  document.getElementById("gBento")?.replaceWith(gBento());
+  document.querySelector(".gthisw")?.replaceWith(gThisWeek());
+}
 if (typeof window !== "undefined") window.gRenderRings = gRenderRings;
 /* The ledger calls this when receipts arrive, so an open Week in Review fills in its food figure. */
 if (typeof window !== "undefined") window.gFoodReady = () => { if (GOALS.sheet?.build === wrDeck) gSheetRedraw(); };
@@ -1422,17 +1434,9 @@ function gBento() {
     gh("span", { class: "gs" + (opts.money ? " money" : "") }, ...(Array.isArray(sub) ? sub : [sub])));
   const mustSub = w.diff ? [gh("span", { class: "delta " + (w.diff > 0 ? "up" : "dn"), text: (w.diff > 0 ? "▲ +" : "▼ ") + Math.abs(w.diff) + "%" }), "vs last wk"]
     : (w.n ? w.n + " day" + (w.n === 1 ? "" : "s") + " logged" : "this week");
-  let foodVal = "€ –", foodSub = "this month";
-  try {
-    if (typeof foodSpent === "function" && typeof foodTarget === "function") {
-      const n = new Date(), spent = foodSpent(n.getFullYear(), n.getMonth()), cap = foodTarget();
-      if (isFinite(spent) && isFinite(cap)) {
-        const left = cap - spent;
-        foodVal = left >= 0 ? gRoll("€" + Math.round(left), "bto-fd") : "€" + Math.round(-left) + " over";
-        foodSub = "of €" + Math.round(cap) + " month";
-      }
-    }
-  } catch {}
+  const food = gFoodMonth();
+  const foodVal = !food ? "€ –" : food.left >= 0 ? gRoll("€" + Math.round(food.left), "bto-fd") : "€" + Math.round(-food.left) + " over";
+  const foodSub = food ? "of €" + Math.round(food.cap) + " month" : "this month";
   const goTab = k => () => { gSetView(k); gRender(); };
   const tiles = [
     tile("✓ Tasks", gRoll(tdDone + "/" + tdTot, "bto-td"), tdOpen ? tdOpen + " open" : (tdTot ? "all clear" : "no tasks"), { on: () => { if (typeof showView === "function") showView("today"); } }),
@@ -1464,19 +1468,24 @@ function gSparkCard() {
     const p = of ? done / of : 0;
     pts.push({ k, d, x: +(10 + 300 * k / 27).toFixed(1), y: +(78 - 64 * p).toFixed(1), done, of, pct: Math.round(p * 100), logged });
   }
-  let len = 0;
-  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
   const ns = "http://www.w3.org/2000/svg", mk = (n, at) => { const e = document.createElementNS(ns, n); for (const k in at) e.setAttribute(k, at[k]); return e; };
   const svg = mk("svg", { viewBox: "0 0 320 96", class: "gspark", role: "img", "aria-label": "28-day consistency sparkline" });
   const defs = mk("defs", {}), grad = mk("linearGradient", { id: "gSpGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
   grad.append(mk("stop", { offset: "0%", "stop-color": "var(--accent)", "stop-opacity": "0.26" }), mk("stop", { offset: "100%", "stop-color": "var(--accent)", "stop-opacity": "0" }));
   defs.append(grad); svg.append(defs);
   [14, 46, 78].forEach(y => svg.append(mk("line", { x1: "10", y1: y, x2: "310", y2: y, stroke: "var(--edge)", "stroke-dasharray": "2 4", "stroke-width": "1" })));
-  const poly = pts.map(p => p.x + "," + p.y).join(" ");
-  svg.append(mk("polygon", { points: "10,78 " + poly + " 310,78", fill: "url(#gSpGrad)" }));
-  const line = mk("polyline", { points: poly, class: "ln" });
-  line.style.setProperty("--len", Math.ceil(len + 10));
-  svg.append(line);
+  /* A day with nothing logged is unknown, not 0%: the line breaks there and only a faint dot marks the day. */
+  const runs = [];
+  pts.forEach((p, i) => { if (!p.logged) return; if (i && pts[i - 1].logged) runs[runs.length - 1].push(p); else runs.push([p]); });
+  runs.filter(r => r.length > 1).forEach(r => {
+    const poly = r.map(p => p.x + "," + p.y).join(" ");
+    let len = 0;
+    for (let i = 1; i < r.length; i++) len += Math.hypot(r[i].x - r[i - 1].x, r[i].y - r[i - 1].y);
+    svg.append(mk("polygon", { points: r[0].x + ",78 " + poly + " " + r[r.length - 1].x + ",78", fill: "url(#gSpGrad)" }));
+    const line = mk("polyline", { points: poly, class: "ln" });
+    line.style.setProperty("--len", Math.ceil(len + 10));
+    svg.append(line);
+  });
   [0, 13, 27].forEach(idx => {
     const lbl = mk("text", { x: pts[idx].x, y: "92", "text-anchor": idx === 0 ? "start" : idx === 27 ? "end" : "middle", fill: "var(--muted)", "font-size": "9" });
     lbl.textContent = wrFmt(pts[idx].d); svg.append(lbl);
@@ -1492,7 +1501,7 @@ function gSparkCard() {
     info.textContent = wrDow(p.d) + " " + wrFmt(p.d) + " · " + (p.logged ? p.done + " of " + p.of + " " + unit + " (" + p.pct + "%)" : "not logged");
   };
   pts.forEach((p, i) => {
-    const dot = mk("circle", { cx: p.x, cy: p.y, r: p.logged ? "3.2" : "2.2", class: "pt" + (i === selIdx ? " on" : "") });
+    const dot = mk("circle", { cx: p.x, cy: p.y, r: p.logged ? "3.2" : "1.6", class: "pt" + (p.logged ? "" : " off") + (i === selIdx ? " on" : "") });
     const hit = mk("circle", { cx: p.x, cy: p.y, r: "8", class: "hit" });
     hit.addEventListener("click", () => select(i));
     dot.addEventListener("click", () => select(i));
@@ -1507,7 +1516,7 @@ function gSparkCard() {
   );
   return gh("div", { class: "gcard", id: "gSparkCard" },
     gh("h2", { text: "📈 28-day rhythm" }),
-    gh("div", { class: "gsub", text: (useMust ? "Must-do consistency" : "Habit bundles") + " · tap any point" }),
+    gh("div", { class: "gsub", text: (useMust ? "Must-do consistency" : "Habit bundles") + " · tap any point · faint dot = nothing logged" }),
     gh("div", { class: "gspark-wrap" }, svg, info, stats));
 }
 function gBadges() {
@@ -1568,8 +1577,8 @@ function gThisWeek() {
   const parts = [["✅", "Habits " + Math.round(100 * ticks / (H * days)) + "%"]];
   if (GOALS.namaaz.length) parts.push(["🕌", "Catch-up Namaaz " + nz + " prayed"]);
   if (GOALS.hifz.length) parts.push(["📖", "Hifz " + hz + " surah" + (hz === 1 ? "" : "s")]);
-  try { if (typeof foodSpent === "function" && typeof foodTarget === "function") { const n = new Date(), f = foodSpent(n.getFullYear(), n.getMonth()) /* months count 0-11 here, like app-main (#1) */;
-    if (isFinite(f)) parts.push(["🍽️", "Food this month €" + Math.round(f) + " of €" + Math.round(foodTarget())]); } } catch {}
+  const food = gFoodMonth();
+  if (food) parts.push(["🍽️", "Food this month €" + Math.round(food.spent) + " of €" + Math.round(food.cap)]);
   parts.push(["📔", "Diary " + nights + " night" + (nights === 1 ? "" : "s")]);
   return gh("div", { class: "gcard gthisw" }, gh("h2", { text: "🗓️ This week" }), gh("div", { class: "gsub", text: "Monday to today" }),
     gh("div", { class: "gwkl" }, ...parts.map(([i, t]) => gh("span", {}, gh("b", { text: i }), gh("span", { class: /€/.test(t) ? "money" : null, text: " " + t })))));
