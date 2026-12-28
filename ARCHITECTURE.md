@@ -114,7 +114,7 @@ are in a separate sheet.
 | `ledgerCalendar`, `ledgerSteps` | `loader.js` | Calendar and goals. Missing in the artifact |
 | `ledgerSignOut` | `loader.js` | The Sign out button in `index.html` |
 | `showView`, `layoutDock`, `viewPicked` | `app-main.js` | Goals uses `showView` and `viewPicked`; `app-start.js` runs `layoutDock` |
-| `gRenderRings` | `app-goals.js` | `renderAll()` in `app-main.js`, so the food figure on Today updates |
+| `gRenderRings` | `app-goals.js` | `renderAll()` in `app-main.js`, so the food figure on Today and the two food figures in Goals → Week update |
 | `gFoodReady` | `app-goals.js` | The receipt and item readers in `app-main.js`, so an open Week in Review fills in its food figure |
 | `calOpen` | `app-calendar.js` | `showView()` in `app-main.js` |
 
