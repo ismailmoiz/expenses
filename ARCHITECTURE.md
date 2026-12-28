@@ -114,7 +114,7 @@ are in a separate sheet.
 | `ledgerCalendar`, `ledgerSteps` | `loader.js` | Calendar and goals. Missing in the artifact |
 | `ledgerSignOut` | `loader.js` | The Sign out button in `index.html` |
 | `showView`, `layoutDock`, `viewPicked` | `app-main.js` | Goals uses `showView` and `viewPicked`; `app-start.js` runs `layoutDock` |
-| `gRenderRings` | `app-goals.js` | `renderAll()` in `app-main.js`, so the food figure on Today and the two food figures in Goals → Week update |
+| `gRenderRings` | `app-goals.js` | `renderAll()` in `app-main.js`, so the food figures on Today and in Goals → Week update |
 | `gFoodReady` | `app-goals.js` | The receipt and item readers in `app-main.js`, so an open Week in Review fills in its food figure, and Recently achieved its food weeks |
 | `calOpen` | `app-calendar.js` | `showView()` in `app-main.js` |
 
@@ -131,7 +131,8 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
   `APP_CONFIG`, the reverse of the website. `GOALS_SHEET` doesn't exist yet at that point, so the inline script sets `GOALS.id` afterwards.
   `goals.js` is also **outside** the shared scope, so the inline script puts what it needs on `window`. A new shared name used by the goals or calendar code works on the website and
   fails in the artifact until it is added there.
-  The Week in Review needs `foodBetween` there, next to `foodSpent` and `foodTarget`; without it the week's food shows `€ –`.
+  The Week in Review needs `foodBetween` there, next to `foodSpent` and `foodTarget`; without it the week's food shows `€ –`. The same goes for `rows` (a getter, because the list is replaced on every load):
+  without it this month's food money shows `€ –`.
 - Only the artifact can read a receipt photo with AI. On the website the receipt is typed by hand.
 - Only the website can read Google Health steps.
 - `APP_CONFIG` is a copy from the day of the rebuild, so a changed balance shows on the website at the next load but in the artifact only after a rebuild.

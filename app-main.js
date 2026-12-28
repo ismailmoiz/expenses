@@ -33,7 +33,7 @@ function renderDaily() {
   chip(left < 0 ? "over" : "ok", "💶 Left this month", (left < 0 ? "−" : "") + e2(left), left > 0 ? e2(left / restDays) + "/day for " + restDays + " days" : "over the €" + TGT);
   const isSmallGive = r => r.cat === "GIVING" && /SADAQA|NAZAR|QARD/.test(up(r.desc));
   const given = rows.filter((r => r.year === y && r.mon === m && isFinite(r.amt) && isSmallGive(r))).reduce(((s, r) => s + r.amt), 0) / RATE;
-  /* No giving target (Moiz, 25 Dec): he gives when he finds someone and notes it. Show only what was given. */
+  /* No giving target (owner's rule): giving is noted when it happens. Show only what was given. */
   chip("give", "🤲 Giving this month", e2(given), given > 0 ? "✓ given and noted, thank you" : "nothing noted yet this month");
 }
 
