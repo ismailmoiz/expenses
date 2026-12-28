@@ -54,12 +54,25 @@ button:not(:disabled):active{transform:scale(.95)}
 @keyframes sheetUp{from{transform:translateY(100%)}}
 @keyframes fadeIn{from{opacity:0}}
 @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}}
-body.enter main>*:not(.dock){animation:rise .26s ease-out}
+body.enter main>*:not(.dock){animation:rise .28s ease-out both}
+body.enter main>*:not(.dock):nth-child(2){animation-delay:.03s}
+body.enter main>*:not(.dock):nth-child(3){animation-delay:.06s}
+body.enter main>*:not(.dock):nth-child(4){animation-delay:.09s}
+body.enter main>*:not(.dock):nth-child(5){animation-delay:.12s}
 .pop{animation:pop .32s var(--spring)}
+/* Odometer digit roll (Tidemark-inspired): vertical digit strips, GPU transform only. */
+.roll{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums;line-height:1.1}
+.roll .rd{display:inline-block;height:1.1em;overflow:hidden;vertical-align:bottom}
+.roll .rt{display:flex;flex-direction:column;transform:translateY(calc(var(--v,0)*-1.1em));transition:transform .46s cubic-bezier(.22,1.08,.36,1) var(--d,0ms)}
+.roll .rt i{display:block;height:1.1em;line-height:1.1;font-style:normal;text-align:center}
+.roll .rs{display:inline-block;line-height:1.1;white-space:pre}
+.delta{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--tint2);color:var(--muted)}
+.delta.up{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+.delta.dn{background:color-mix(in srgb,var(--sand) 16%,transparent);color:var(--sand);border:1px solid color-mix(in srgb,var(--sand) 36%,transparent)}
 /* 👁 in the header: money figures go soft, so a glance from the next seat reads nothing. It hides, it does not lock. */
 body.hush :is(.bv,.bs,.dv,.dd,.kpi .val,.kpi .sub,.cd .sub,.hh .big,.hh .mid,.hh .sm,.hh .lg b,.hh .tank em,.hh .warnline,.pc .v,.pc .s,.hero .huge,.hero .per,.hero .row2,.bud .r,.debt .amt,.debt small,.gtb .v,.gtb .s,.drow .da,.dx,.istat .v,.istat .s,.fbox .v,.fbox .s,.wk,.bubble em,.bubble small,.store em,.store small,.cmp .cell em,.chg,.light span,.tile .num,.tile .muted,.sub-card span:last-child,.rhead .big,.rhead .note,.rstats b,[data-ring="food"] b,.alert,.wajlist .num,.wajlist .muted,.sincebig,.sincesub,.syr b,.legend b,.num,td.r,.money,#qPrev,#due .note,#since .note,#runway .pill,#runway .legend,#runway .note,#riverQ,#compareQ,#burnQ,#gaugeQ,#yearChart svg,#river svg,#burn svg,#gauge svg,#gauge .note,#saveStatus,#itemSum,#entTable input[type="number"]){filter:blur(7px);-webkit-user-select:none;user-select:none}
 #btnHush[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line)}
-@media (prefers-reduced-motion:reduce){.mist i,body.enter main>*,.pop,.gsheet,.gsheetp{animation:none!important}button,button:active{transition:none!important;transform:none!important}}
+@media (prefers-reduced-motion:reduce){.mist i,body.enter main>*,.pop,.gsheet,.gsheetp,.gsky-amb *,.gspark .ln,.gfc-ring .arc{animation:none!important}button,button:active{transition:none!important;transform:none!important}.roll .rt{transition:none!important}}
 @media (prefers-reduced-transparency:reduce){.card,.kpi,.hero,.hh,.bal,.dstrip,.cd,.pc,.quick,.drop,.glass,header.top,.dock,.gsheetp,.gsky,.glist,.gfocs,.ghabs,.ggro,.gx .gcard,.gviews,.cal .cseg,.cal .csky,.cal .ctl,.cal .cwd,.cal .ccard{background:var(--glass-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.mist i{display:none}}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--glass-solid)}
 .wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}

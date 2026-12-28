@@ -59,7 +59,7 @@ function renderBalances() {
     n.textContent = icon + " " + name;
     const v = document.createElement("div");
     v.className = "bv";
-    v.textContent = val;
+    v.append(rollNode(val, "bal-" + cls));
     const s2 = document.createElement("div");
     s2.className = "bs";
     s2.textContent = sub;
@@ -228,6 +228,28 @@ const el = (tag, props = {}, ...kids) => {
 
 /* Text with its money amounts in <span class="money">, so the 👁 button can blur just those. */
 const cash = t => String(t).split(/([€₹]\s?[\d.,]*\d|AED\s?[\d.,]*\d)/).map((x, i) => i % 2 ? el("span", { class: "money", text: x }) : x);
+
+/* Odometer digit roll: animates digits vertically only when a figure first appears or changes; respects prefers-reduced-motion. */
+const rollPrev = new Map();
+function rollNode(text, key) {
+  const s = String(text ?? ""), calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const old = key ? rollPrev.get(key) : null;
+  if (key) rollPrev.set(key, s);
+  if (calm || old === s || !/\d/.test(s)) return s;
+  const wrap = el("span", { class: "roll", "aria-label": s }), reels = [];
+  let di = 0;
+  for (const ch of s) {
+    if (ch >= "0" && ch <= "9") {
+      const target = +ch, from = old ? (target + 8) % 10 : 0;
+      const track = el("span", { class: "rt", style: `--v:${from};--d:${Math.min(180, di * 28)}ms` }, ...[0,1,2,3,4,5,6,7,8,9].map(n => el("i", { text: String(n) })));
+      reels.push([track, target]);
+      wrap.append(el("span", { class: "rd", "aria-hidden": "true" }, track));
+      di++;
+    } else wrap.append(el("span", { class: "rs", "aria-hidden": "true", text: ch }));
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => reels.forEach(([tr, v]) => tr.style.setProperty("--v", String(v)))));
+  return wrap;
+}
 
 const fmt = (n, d = 0) => (isFinite(n) ? n : 0).toLocaleString("en-US", {
   minimumFractionDigits: d,
@@ -813,9 +835,8 @@ function renderHero() {
     class: "lab",
     text: (left >= 0 ? "Left to spend · " : "Over this month · ") + MONTHS[selMon] + " " + selYear + " · " + word
   }), el("div", {
-    class: "huge",
-    text: (left < 0 ? "−" : "") + eur(Math.abs(left))
-  }), el("div", {
+    class: "huge"
+  }, rollNode((left < 0 ? "−" : "") + eur(Math.abs(left)), "hero-" + selYear + "-" + selMon)), el("div", {
     class: "per",
     text: left >= 0 ? isNow ? eur(left / daysLeft) + " a day for the " + daysLeft + " days left" : "left over from this month's " + eur(PAYOUT) : "spent beyond this month's " + eur(PAYOUT) + " payout"
   }), el("div", {
@@ -3574,7 +3595,7 @@ let enterT;
 function enterView() {
   const b = document.body; clearTimeout(enterT);
   b.classList.remove("enter"); void b.offsetWidth; b.classList.add("enter");
-  enterT = setTimeout(() => b.classList.remove("enter"), 320);
+  enterT = setTimeout(() => b.classList.remove("enter"), 460);
 }
 function showView(v) {
   if (!VIEWS.some((x => x[0] === v))) v = "money";

@@ -96,6 +96,9 @@ are in a separate sheet.
   next week's three priorities, to the `WEEKLY` tab, after reading that tab's rows again because the weekly report writes there too. Its food figure comes
   from `foodBetween` in `app-main.js` (dated receipts minus their giving, household and reimbursable items) and is never saved in the goals sheet.
   It shows wins the owner typed, never diary thoughts or Muhasaba text. The recap picture is drawn on a canvas on the device and is not uploaded.
+- The Week bento (`gBento`), 28-day sparkline (`gSparkCard`), Focus goal rings (`gFocus`) and Milestone badges (`gBadges`) in `app-goals.js` are also
+  worked out on the device from already-loaded tabs, make no extra sheet reads or writes, and never display diary thoughts or Muhasaba text. The
+  digit-roll helper is defined separately in `app-main.js` (`rollNode`) and `app-goals.js` (`gRoll`) so `goals.js` needs no extra `window` bridge in the Claude artifact.
 - Redraws rebuild the goals cards. A new text or number box there needs its own unique `data-k`, or unsaved typing in it is lost.
 - Goals data is read by `gLoad()` and turned into objects by `gParse()` in `app-goals.js`. Those two are the reference for its tabs and columns.
 - Goals writes wait in one queue (`gEnqueue`), so quick taps save in order. Log-style tabs only grow, and the last row for a day wins.

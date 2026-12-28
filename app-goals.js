@@ -92,14 +92,61 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 @media (max-width:900px){.gtopgrid{grid-template-columns:minmax(0,1fr)}.gtopgrid>.gnow{order:-1}}
 .gnow{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.gnow>*{min-width:0}
 .gnow .gnl,.gnl{font-size:12px;letter-spacing:.04em;color:var(--muted)}
-.gsky{padding:11px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;--sky:var(--teal)}.gsky>*{min-width:0}
-.gsky[data-tone="night"]{--sky:var(--muted)}.gsky[data-tone="dawn"],.gsky[data-tone="dusk"]{--sky:var(--sand)}
+.gsky{position:relative;overflow:hidden;padding:11px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;--sky:var(--teal)}.gsky>*{min-width:0;position:relative;z-index:1}
+.gsky[data-tone="night"]{--sky:var(--accent)}.gsky[data-tone="dawn"],.gsky[data-tone="dusk"]{--sky:var(--sand)}
+/* Ambient Midnight Horizon (Tidemark-inspired): subtle time-of-day sky glow & drifting tide shimmer inside .gsky (no extra blur layer). */
+.gsky-amb{position:absolute!important;inset:0;z-index:0!important;pointer-events:none;overflow:hidden;border-radius:inherit}
+.gsky-glow{position:absolute;inset:-20% -10% auto;height:95%;opacity:.32;background:radial-gradient(65% 80% at 50% 0%,color-mix(in srgb,var(--sky) 55%,transparent),transparent 72%)}
+.gsky[data-tone="night"] .gsky-glow{opacity:.26;background:radial-gradient(65% 80% at 72% 0%,color-mix(in srgb,var(--accent) 42%,transparent),transparent 72%)}
+.gsky-wave{position:absolute;left:-25%;width:150%;bottom:-14px;height:46px;opacity:.22;animation:gwave 18s ease-in-out infinite alternate}
+.gsky-stars{position:absolute;inset:0;opacity:0;transition:opacity .6s ease}
+.gsky[data-tone="night"] .gsky-stars{opacity:.75}
+.gsky-stars i{position:absolute;width:2.5px;height:2.5px;border-radius:50%;background:var(--ink);animation:gtwink 5s ease-in-out infinite alternate}
+.gsky-stars i:nth-child(2){animation-delay:1.4s}.gsky-stars i:nth-child(3){animation-delay:2.9s}.gsky-stars i:nth-child(4){animation-delay:4.1s}
+@keyframes gwave{from{transform:translate3d(-3%,0,0)}to{transform:translate3d(3%,0,0)}}
+@keyframes gtwink{from{opacity:.2;transform:scale(.85)}to{opacity:.9;transform:scale(1.15)}}
 .gsky i,.gquick i,.gcds i{font-style:normal}
 .gtimes{display:flex;align-items:center;gap:8px;min-height:30px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.gtimes>span{white-space:nowrap}
 .gtimes .nx{color:var(--accent);font-weight:800}
 .gtimes .gleftt{font-size:13.5px;font-weight:700;color:var(--ink);background:var(--tint2);border-radius:999px;padding:4px 10px}
 .garc{flex:1 1 20px;min-width:0;height:30px;display:block}
-.garc .path{stroke:color-mix(in srgb,var(--muted) 60%,transparent)}.garc #gSkyDot{fill:var(--sky)}
+.garc .path{stroke:color-mix(in srgb,var(--muted) 60%,transparent)}.garc #gSkyDot{fill:var(--sky)}.garc #gSkyHalo{fill:var(--sky);opacity:.26}
+/* ---- Life OS Bento, 28-Day Sparkline, Tally Marks, Goal Rings & Badges ---- */
+.gvbody.in>*{animation:rise .28s ease-out both}.gvbody.in>*:nth-child(2){animation-delay:.03s}.gvbody.in>*:nth-child(3){animation-delay:.06s}.gvbody.in>*:nth-child(4){animation-delay:.09s}
+.gbento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:460px){.gbento{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gbto{border:1px solid var(--line);border-radius:16px;background:var(--row);color:inherit;padding:10px 11px;min-height:76px;display:grid;align-content:space-between;gap:4px;text-align:left;min-width:0}
+.gbto .gl{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbto .gv{font:800 22px/1.1 var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbto .gs{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.gspark-wrap{display:grid;gap:10px}
+.gspark{width:100%;height:auto;display:block;overflow:visible}
+.gspark .ln{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--len,600);stroke-dashoffset:0;animation:gspdraw .75s ease-out}
+@keyframes gspdraw{from{stroke-dashoffset:var(--len,600)}}
+.gspark .pt{fill:var(--surface);stroke:var(--accent);stroke-width:2;cursor:pointer;transition:transform .2s var(--spring)}
+.gspark .pt.on{fill:var(--accent);stroke:var(--ink);stroke-width:2}
+.gspark .hit{fill:transparent;cursor:pointer}
+.gstkrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gstkbox{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:9px 11px;display:grid;gap:4px;align-content:start}
+.gstkbox .gl{font-size:12px;color:var(--muted)}.gstkbox .gv{font:800 20px/1.1 var(--f-display);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gtally{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.gtally svg{height:16px;width:auto;display:block}.gtally line{stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+.gfc-hd{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:center}
+.gfc-ring{position:relative;width:68px;height:68px;display:grid;place-items:center}
+.gfc-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.gfc-ring circle{fill:none;stroke-width:6.5}.gfc-ring .trk{stroke:var(--track)}
+.gfc-ring .arc{stroke:var(--bar);stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--o);animation:gwrr .8s ease-out}
+.gfc-ring b{position:relative;font:800 15px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.gfc-meta{display:grid;gap:4px;min-width:0}
+.grow-bar{grid-column:2;height:4px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:4px}.grow-bar i{display:block;height:100%;border-radius:99px;background:var(--bar);transform-origin:left;transform:scaleX(var(--p))}
+.gbadges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:460px){.gbadges{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gbadge{border:1px solid var(--line);border-radius:16px;background:var(--tint);color:inherit;padding:10px;display:grid;gap:5px;text-align:left;align-content:start;min-height:84px;min-width:0}
+.gbadge.on{background:var(--accent-soft);border-color:var(--accent-line)}
+.gbadge .bh{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:18px;line-height:1}
+.gbadge .bh em{font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
+.gbadge b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}.gbadge small{font-size:11.5px;color:var(--muted);line-height:1.25}
+.gbadge .bbar{height:4px;border-radius:99px;background:var(--track);overflow:hidden}.gbadge .bbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transform-origin:left;transform:scaleX(var(--p))}
 /* Date, Hijri day and the three pills share one line; if his numbers or his text size need more room, the pills drop below. */
 .gfacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;font-size:13px;font-weight:600;color:var(--muted)}.gfacts>span{white-space:nowrap}
 .gpills{display:flex;gap:5px;margin-left:auto}
@@ -154,7 +201,7 @@ button.gx{display:inline-grid;place-items:center;gap:0;min-width:38px;min-height
 .gviews{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:18px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
 .gviews i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent-line);transform:translateX(calc(100%*var(--i)));transition:transform .34s cubic-bezier(.22,1.2,.36,1)}
 .gviews button{position:relative;border:0;background:none;min-height:44px;padding:4px 2px;font-size:14px;font-weight:700;color:var(--muted)}.gviews button[aria-selected="true"]{color:var(--ink)}
-.gvbody{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.gvbody.in>*{animation:rise .26s ease-out}
+.gvbody{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .gnextstep{display:grid;gap:8px}.gsmall{justify-self:start;border:1px solid var(--edge);background:transparent;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;min-height:34px}
 .gwkl{display:flex;flex-wrap:wrap;gap:6px}.gwkl>span{background:var(--tint2);border-radius:999px;padding:6px 11px;font-size:13px}.gwkl b{filter:saturate(.7)}
 .gdwh{display:grid;grid-template-columns:38px 1fr 38px;gap:8px;align-items:center}.gdwh h2{font-size:16px;margin:0}.gdwh .gx:disabled{opacity:.3}
@@ -184,9 +231,9 @@ button.gx{display:inline-grid;place-items:center;gap:0;min-width:38px;min-height
 .gms button.on{border-color:var(--accent-line);background:var(--accent-soft)}
 .gms .dot{width:14px;height:14px;flex:none;border:2px solid var(--edge)}.gms .on .dot{background:var(--accent);border-color:var(--accent)}
 .grows{display:grid;gap:7px}
-.grow{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;border-radius:14px;padding:10px 12px;min-height:50px;background:var(--tint)}
+.grow{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;column-gap:10px;align-items:center;text-align:left;border-radius:14px;padding:10px 12px;min-height:50px;background:var(--tint)}
 .grow.on{border-color:var(--accent-line)}
-.grow>span:first-child{grid-row:1/3;font-size:20px}.grow>b{font-size:15px}.grow>small{grid-column:2;color:var(--muted);font-size:12.5px}.grow>span:last-child{grid-row:1/3;grid-column:3;color:var(--muted)}
+.grow>span:first-child{grid-row:1/4;font-size:20px}.grow>b{font-size:15px}.grow>small{grid-column:2;color:var(--muted);font-size:12.5px}.grow>span:last-child{grid-row:1/4;grid-column:3;color:var(--muted)}
 .gdet{border-radius:16px;padding:14px;background:var(--tint);display:grid;gap:9px}
 .gtabs{display:flex;flex-wrap:wrap;gap:6px}
 .gtabs button{border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px;background:transparent;border-color:var(--edge)}
@@ -439,11 +486,59 @@ function gSkyPos(nowD, tt) {
   const tone = t < a || t > b + 36e5 ? "night" : t < +tt.rise + 36e5 ? "dawn" : t > b - 36e5 ? "dusk" : "day";
   return { f, tone, up: t > a && t < b };
 }
+/* Odometer digit roll (standalone in goals.js so the Claude artifact needs no extra window bridge). */
+const gRollPrev = new Map();
+function gRoll(text, key) {
+  const s = String(text ?? ""), calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const old = key ? gRollPrev.get(key) : null;
+  if (key) gRollPrev.set(key, s);
+  if (calm || old === s || !/\d/.test(s)) return s;
+  const wrap = gh("span", { class: "roll", "aria-label": s }), reels = [];
+  let di = 0;
+  for (const ch of s) {
+    if (ch >= "0" && ch <= "9") {
+      const target = +ch, from = old ? (target + 8) % 10 : 0;
+      const track = gh("span", { class: "rt", style: `--v:${from};--d:${Math.min(180, di * 28)}ms` }, ...[0,1,2,3,4,5,6,7,8,9].map(n => gh("i", { text: String(n) })));
+      reels.push([track, target]);
+      wrap.append(gh("span", { class: "rd", "aria-hidden": "true" }, track));
+      di++;
+    } else wrap.append(gh("span", { class: "rs", "aria-hidden": "true", text: ch }));
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => reels.forEach(([tr, v]) => tr.style.setProperty("--v", String(v)))));
+  return wrap;
+}
+/* Five-group tally marks (Tidemark-inspired): compact SVG strokes for small weekly counts. */
+function gTally(n) {
+  const k = Math.max(0, Math.round(n || 0)); if (!k) return gh("span", { class: "gsub", text: "–" });
+  const shown = Math.min(k, 20), groups = Math.ceil(shown / 5), w = groups * 24 - 4;
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${w} 16`); svg.setAttribute("aria-hidden", "true");
+  const ln = (x1, y1, x2, y2) => { const e = document.createElementNS(ns, "line"); e.setAttribute("x1", x1); e.setAttribute("y1", y1); e.setAttribute("x2", x2); e.setAttribute("y2", y2); svg.append(e); };
+  for (let g = 0; g < groups; g++) {
+    const rem = Math.min(5, shown - g * 5), ox = g * 24;
+    for (let i = 0; i < Math.min(4, rem); i++) ln(ox + 2 + i * 4.5, 2.5, ox + 2 + i * 4.5, 13.5);
+    if (rem === 5) ln(ox + 0.5, 13, ox + 17, 3);
+  }
+  return gh("span", { class: "gtally", role: "img", "aria-label": String(k) }, svg, k > 20 ? gh("small", { class: "gsub", text: "+" + (k - 20) }) : null);
+}
+/* Ambient Midnight Horizon layer inside Today's sky card: pure SVG + CSS transform/opacity, zero nested blur. */
+function gSkyHorizon() {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 360 46"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "gsky-wave"); svg.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(ns, "path");
+  p.setAttribute("d", "M0 24 Q45 10 90 24 T180 24 T270 24 T360 24 L360 46 L0 46 Z");
+  p.setAttribute("fill", "var(--sky)"); svg.append(p);
+  const stars = gh("div", { class: "gsky-stars" },
+    gh("i", { style: "left:14%;top:18%" }), gh("i", { style: "left:44%;top:12%" }),
+    gh("i", { style: "left:76%;top:22%" }), gh("i", { style: "left:88%;top:14%" }));
+  return gh("div", { class: "gsky-amb", "aria-hidden": "true" }, gh("div", { class: "gsky-glow" }), stars, svg);
+}
 const gArcPt = f => { const x = 6 + 88 * f, u = (x - 50) / 44; return [x, 26 - 20 * (1 - u * u)]; };
 function gSkyArc(tt) {
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), mk = (n, at) => { const e = document.createElementNS(ns, n); for (const k in at) e.setAttribute(k, at[k]); return e; };
   svg.setAttribute("viewBox", "0 0 100 30"); svg.setAttribute("class", "garc"); svg.setAttribute("aria-hidden", "true");
-  svg.append(mk("path", { d: "M6 26 Q50 -14 94 26", class: "path", "stroke-width": 1.5, fill: "none", "stroke-dasharray": "3 4" }), mk("circle", { id: "gSkyDot", r: 4 }));
+  svg.append(mk("path", { d: "M6 26 Q50 -14 94 26", class: "path", "stroke-width": 1.5, fill: "none", "stroke-dasharray": "3 4" }),
+    mk("circle", { id: "gSkyHalo", r: 7.5 }), mk("circle", { id: "gSkyDot", r: 3.8 }));
   gSkyMove(svg, tt);
   return svg;
 }
@@ -451,6 +546,7 @@ function gSkyMove(root, tt) {
   const dot = root.querySelector ? root.querySelector("#gSkyDot") : null; if (!dot) return;
   const { f } = gSkyPos(new Date(), tt), [x, y] = gArcPt(f ?? 0);
   dot.setAttribute("cx", x.toFixed(1)); dot.setAttribute("cy", y.toFixed(1));
+  const halo = root.querySelector("#gSkyHalo"); if (halo) { halo.setAttribute("cx", x.toFixed(1)); halo.setAttribute("cy", y.toFixed(1)); }
 }
 /* His ask 25 Dec: the dates that matter now, not the next month. Dates live in the private settings (FASTS, EXIT_DAY, VISA_END).
    He reads pictures: only the icon and the days. A tap writes each name under its own number; another tap takes them away. */
@@ -464,7 +560,7 @@ function gCountdowns(t0) {
   const left = k => k > 0 ? k + "d" : k === 0 ? "today" : "passed", on = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   return gh("button", { class: "gcds", "aria-expanded": String(!!GOALS.cdNames), "aria-label": list.map(([, n, d]) => n + ": " + left(days(d)) + ", " + on(d)).join(". ") + ". Tap to show or hide the names.",
     onclick: e => { GOALS.cdNames = !GOALS.cdNames; e.currentTarget.replaceWith(gCountdowns(t0)); } },
-    ...list.map(([e, n, d]) => gh("span", {}, gh("span", {}, gh("i", { text: e }), " " + left(days(d))), GOALS.cdNames ? gh("small", { text: n }) : null)));
+    ...list.map(([e, n, d]) => gh("span", {}, gh("span", {}, gh("i", { text: e }), " ", gRoll(left(days(d)), "cd-" + n)), GOALS.cdNames ? gh("small", { text: n }) : null)));
 }
 /* Line 1, like the widget: the next Sihori, the next Maghrib (the nearer one in blue), the sun's day, and the time left to the next prayer time. */
 function gSkyLine() {
@@ -501,7 +597,7 @@ const gRenderNow = gKept(function gRenderNow0() {
   if (GOALS.err) { box.append(gh("div", { class: "gnl", text: "Today" }), gh("div", { text: "Couldn't read your goals sheet: " + GOALS.err })); return; }
   const nowD = new Date(), t0 = gToday(), fast = gFastToday(t0), today = gIso(t0);
   const hijri = typeof calHijri === "function" ? calHijri(t0) : fast ? fast.day + " " + fast.f.name.split(" ")[0] : "";
-  box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, gTimes(t0)).tone }, gSkyLine(),
+  box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, gTimes(t0)).tone }, gSkyHorizon(), gSkyLine(),
     gh("div", { class: "gfacts" }, gh("span", { text: nowD.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }), hijri ? gh("span", { text: hijri }) : null, gPills(today)),
     gMustRow(today)));
   GOALS.skyDay = today;
@@ -511,7 +607,7 @@ const gRenderNow = gKept(function gRenderNow0() {
 /* The three pills: food money left, steps, calories. Never red. The money figure sits in <b>, which the 👁 button blurs. */
 function gPills(today) {
   const fmt = v => Math.round(v).toLocaleString("en-GB"), row = gh("div", { class: "gpills", id: "gPills" });
-  const pill = (key, icon, val, aria, onclick, over) => gh("button", { class: "gpl" + (over ? " over" : ""), "data-ring": key, "aria-label": aria, onclick }, gh("i", { text: icon }), gh("b", { text: val }));
+  const pill = (key, icon, val, aria, onclick, over) => gh("button", { class: "gpl" + (over ? " over" : ""), "data-ring": key, "aria-label": aria, onclick }, gh("i", { text: icon }), gh("b", {}, gRoll(val, "pill-" + key)));
   /* food money: the ledger's own food rule. Before EXPENSES arrives it shows "€ –", not a full budget. */
   let left = null;
   const loaded = (() => { try { return typeof rows === "undefined" || rows.length > 0; } catch { return true; } })();
@@ -836,7 +932,7 @@ const gRender = gKept(function gRender0() {
   gGrocery();
 });
 /* Growth (25 Dec, his ask): four short pages instead of one long scroll. The choice is kept in GOALS.gTab and on this phone. */
-const G_VIEWS = [["week", "Week", () => [gReviewCard(), gDoneWeek(), gThisWeek(), gScore(), gWeeks4(), gPixels()]], ["goals", "Goals", () => [gFocus(), gOthers(), gShelf(), gDuas(), gWall()]],
+const G_VIEWS = [["week", "Week", () => [gReviewCard(), gBento(), gDoneWeek(), gSparkCard(), gThisWeek(), gScore(), gWeeks4(), gPixels()]], ["goals", "Goals", () => [gFocus(), gOthers(), gBadges(), gShelf(), gDuas(), gWall()]],
   ["health", "Health", () => [gStepsCard(), gFoodCard()]], ["reflect", "Reflect", () => [gDiary(), gMuhasaba()]]];
 try { GOALS.gTab = localStorage.getItem("goals.tab"); } catch {}
 const gViewAt = () => Math.max(0, G_VIEWS.findIndex(v => v[0] === GOALS.gTab));
@@ -847,7 +943,7 @@ function gViews() {
     if (G_VIEWS[gViewAt()][0] === k) return;
     gSetView(k); nav.style.setProperty("--i", gViewAt());
     [...nav.querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-selected", String(i === gViewAt())));
-    const kept = gKeep(), body = gViewBody(); body.classList.add("in"); setTimeout(() => body.classList.remove("in"), 320);
+    const kept = gKeep(), body = gViewBody(); body.classList.add("in"); setTimeout(() => body.classList.remove("in"), 420);
     nav.nextElementSibling.replaceWith(body); gRestore(kept); window.scrollTo({ top: 0 });
   };
   nav.append(...G_VIEWS.map(([k, t], i) => gh("button", { role: "tab", "aria-selected": String(i === gViewAt()), text: t, onclick: () => pick(k) })));
@@ -856,12 +952,17 @@ function gViews() {
 const gViewBody = () => gh("div", { class: "gvbody", role: "tabpanel" }, ...G_VIEWS[gViewAt()][2]().filter(Boolean));
 const gStepsCard = () => gh("div", { class: "gcard" }, gh("h2", { text: "👣 Steps" }), gStepsBox(gIso(gToday())));
 function gFocus() {
-  const today = gIso(gToday()), wrap = gh("div", { class: "gfocus" });
+  const today = gIso(gToday()), wrap = gh("div", { class: "gfocus" }), circ = 2 * Math.PI * 28;
   FOCUS.map(id => GOALS.goals.find(g => g.id === id)).filter(Boolean).forEach(g => {
     const due = g.deadline ? gParseDay(g.deadline) : "", left = due ? Math.round((new Date(due + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5) : null;
-    const card = gh("div", { class: "gcard gfc", id: "g-" + g.id }, gh("h2", { text: g.emoji + " " + g.title }),
+    const { of, k, p, unit } = gProgress(g), pct = of ? Math.round(p * 100) : null;
+    const ring = gh("div", { class: "gfc-ring", role: "img", "aria-label": pct != null ? pct + " percent complete" : "In progress", style: `--c:${circ.toFixed(1)};--o:${(circ * (1 - (of ? p : 0))).toFixed(1)}` });
+    ring.innerHTML = '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="trk" cx="34" cy="34" r="28"/>' + (of && p > 0 ? '<circle class="arc" cx="34" cy="34" r="28"/>' : "") + "</svg>";
+    ring.append(gh("b", {}, pct != null ? gRoll(pct + "%", "gfc-" + g.id) : "—"));
+    const meta = gh("div", { class: "gfc-meta" }, gh("h2", { text: g.emoji + " " + g.title }),
       gh("div", { class: "gsub", text: [g.target, left != null && left > 0 ? left + " days left" : ""].filter(Boolean).join(" · ") }),
-      gNextStep(g));
+      of ? gh("div", { class: "gsub", text: k + " of " + of + " " + unit }) : null);
+    const card = gh("div", { class: "gcard gfc", id: "g-" + g.id }, gh("div", { class: "gfc-hd" }, ring, meta), gNextStep(g));
     if (g.id === "g03" && GOALS.hifz.length) card.append(gh("div", { class: "gnow gin" }, gHifzBox(today)));
     else if (g.ms.length) { const ms = gh("div", { class: "gms" });
       g.ms.forEach((m, i) => { const on = i < g.msDone; ms.append(gh("button", { class: on ? "on" : "", onclick: () => gSetMs(g, on && i === g.msDone - 1 ? i : i + 1) }, gh("span", { class: "dot" }), gh("span", { text: m }))); });
@@ -873,9 +974,11 @@ function gFocus() {
 function gOthers() {
   const rows = gh("div", { class: "grows" });
   GOALS.goals.filter(g => g.list === "Active" && !FOCUS.includes(g.id)).forEach(g => {
-    const sel = GOALS.sel === g.id;
+    const sel = GOALS.sel === g.id, { of, p } = gProgress(g);
     rows.append(gh("button", { class: "grow" + (sel ? " on" : ""), id: "g-" + g.id, "aria-expanded": sel ? "true" : "false", onclick: () => { GOALS.sel = sel ? null : g.id; gRender(); } },
-      gh("span", { text: g.emoji }), gh("b", { text: g.title }), gh("small", { text: g.next ? "Next: " + g.next : "" }), gh("span", { text: sel ? "⌄" : "›" })));
+      gh("span", { text: g.emoji }), gh("b", { text: g.title }), gh("small", { text: g.next ? "Next: " + g.next : "" }),
+      of ? gh("div", { class: "grow-bar", "aria-hidden": "true" }, gh("i", { style: "--p:" + Math.max(.02, p).toFixed(3) })) : null,
+      gh("span", { text: sel ? "⌄" : "›" })));
     if (sel) rows.append(gDetail(g));
   });
   return gh("div", { class: "gcard" }, gh("h2", { text: "🏔️ Other active goals" }), rows);
@@ -1088,10 +1191,14 @@ function gReviewCard() {
   if (!(GOALS.must || []).length) return null;
   const off = wrOff(), w = wrWeek(off), card = gh("div", { class: "gcard gwrh", id: "gReview", onclick: () => gReviewOpen(off) });
   const step = n => e => { e.stopPropagation(); WR.off = Math.min(0, off + n); card.replaceWith(gReviewCard()); };
+  const trendEl = w.diff ? gh("div", { class: "gwrt", style: "display:flex;align-items:center;gap:6px;flex-wrap:wrap" },
+    gh("span", { class: "delta " + (w.diff > 0 ? "up" : "dn"), text: (w.diff > 0 ? "▲ +" : "▼ ") + Math.abs(w.diff) + "%" }))
+    : gh("div", { class: "gwrt", text: wrTrend(w) });
   card.append(gh("div", { class: "gdwh" }, gh("button", { class: "gx", "aria-label": "Earlier week", text: "‹", onclick: step(-1) }),
     gh("div", {}, gh("h2", { style: "display:block", text: "✨ Week in Review" }), gh("div", { class: "gsub", text: wrRange(w) + (w.sofar ? " · so far" : "") })),
     gh("button", { class: "gx", "aria-label": "Later week", text: "›", disabled: off >= 0, onclick: step(1) })),
-    gh("div", { class: "gwrm" }, gh("div", { class: "gbig", text: w.pct == null ? "–" : w.pct + "%" }), gh("div", { style: "flex:1;min-width:0" }, gh("div", { class: "gwrt", text: w.diff ? wrTrend(w).replace(" vs week before", "") : wrTrend(w) }), gh("div", { class: "gsub", text: w.diff ? "vs week before" : "Must-dos" + (w.n && w.n < 7 ? " · " + w.n + " day" + (w.n === 1 ? "" : "s") + " logged" : "") })),
+    gh("div", { class: "gwrm" }, gh("div", { class: "gbig" }, w.pct == null ? "–" : gRoll(w.pct + "%", "wr-pct-" + off)),
+      gh("div", { style: "flex:1;min-width:0" }, trendEl, gh("div", { class: "gsub", text: w.diff ? "vs week before" : "Must-dos" + (w.n && w.n < 7 ? " · " + w.n + " day" + (w.n === 1 ? "" : "s") + " logged" : "") })),
       gh("button", { class: "gadd", text: "Replay week ›", onclick: e => { e.stopPropagation(); gReviewOpen(off); } })));
   return card;
 }
@@ -1285,6 +1392,172 @@ async function wrImage(w, wk) {
     document.body.append(a); a.click(); a.remove(); WR.img = url; WR.imgMoney = !document.body.classList.contains("hush"); WR.msg = null;
   } catch { WR.msg = { ok: false, text: "Couldn't make the picture on this device." }; }
   wrTap(() => {}); document.querySelector(".gwrimg")?.scrollIntoView({ block: "nearest" });
+}
+/* ---- Life OS Bento, 28-Day Sparkline, Tally Marks & Milestone Badges (computed on-device from already-loaded tabs) ---- */
+function gStreakSummary(w) {
+  if (w?.items?.length) {
+    const curTop = w.items.reduce((a, b) => b.cur > a.cur ? b : a, w.items[0]);
+    const bestTop = w.items.reduce((a, b) => b.best > a.best ? b : a, w.items[0]);
+    return {
+      cur: curTop.cur || 0, curSub: gMustShort(curTop.m) + (curTop.paused ? " · paused" : ""),
+      best: bestTop.best || 0, bestSub: gMustShort(bestTop.m)
+    };
+  }
+  /* Fallback when MUST_DOS is empty: longest streak of days with >=1 habit bundle ticked. */
+  const t0 = gToday(), H = GOALS.habits || [];
+  let cur = 0, best = 0, run = 0;
+  for (let k = 0; k < 180; k++) {
+    const d = gIso(gDayAdd(t0, -k)), any = H.some(h => gDone(d, h.id));
+    if (any) { run++; if (k === run - 1 || (k === 1 && run === 1)) cur = run; if (run > best) best = run; }
+    else if (k > 0) run = 0;
+  }
+  return { cur, curSub: "habit bundles", best, bestSub: "habit bundles" };
+}
+function gBento() {
+  const w = wrWeek(0), st = gStreakSummary(w), nf = v => Math.round(v).toLocaleString("en-GB");
+  const tdDone = (GOALS.todo || []).filter(x => x.done).length, tdTot = (GOALS.todo || []).length, tdOpen = tdTot - tdDone;
+  const tile = (lbl, val, sub, opts = {}) => gh("button", { class: "gbto", onclick: opts.on || null, type: "button" },
+    gh("span", { class: "gl", text: lbl }),
+    gh("span", { class: "gv" + (opts.money ? " money" : "") }, val),
+    gh("span", { class: "gs" + (opts.money ? " money" : "") }, ...(Array.isArray(sub) ? sub : [sub])));
+  const mustSub = w.diff ? [gh("span", { class: "delta " + (w.diff > 0 ? "up" : "dn"), text: (w.diff > 0 ? "▲ +" : "▼ ") + Math.abs(w.diff) + "%" }), "vs last wk"]
+    : (w.n ? w.n + " day" + (w.n === 1 ? "" : "s") + " logged" : "this week");
+  let foodVal = "€ –", foodSub = "this month";
+  try {
+    if (typeof foodSpent === "function" && typeof foodTarget === "function") {
+      const n = new Date(), spent = foodSpent(n.getFullYear(), n.getMonth()), cap = foodTarget();
+      if (isFinite(spent) && isFinite(cap)) {
+        const left = cap - spent;
+        foodVal = left >= 0 ? gRoll("€" + Math.round(left), "bto-fd") : "€" + Math.round(-left) + " over";
+        foodSub = "of €" + Math.round(cap) + " month";
+      }
+    }
+  } catch {}
+  const goTab = k => () => { gSetView(k); gRender(); };
+  const tiles = [
+    tile("✓ Tasks", gRoll(tdDone + "/" + tdTot, "bto-td"), tdOpen ? tdOpen + " open" : (tdTot ? "all clear" : "no tasks"), { on: () => { if (typeof showView === "function") showView("today"); } }),
+    tile("◎ Must-dos", w.pct != null ? gRoll(w.pct + "%", "bto-ms") : "–", mustSub, { on: () => { if ((GOALS.must || []).length) gReviewOpen(0); } }),
+    tile("🔥 Streak", gRoll(st.cur + " d", "bto-sk"), st.curSub || "active", { on: () => document.getElementById("gSparkCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" }) }),
+    tile("👣 Steps · wk", w.steps ? gRoll(nf(w.steps.sum), "bto-st") : "–", w.steps ? "avg " + nf(w.steps.sum / w.steps.n) + "/d" : "tap Health", { on: goTab("health") }),
+    tile("📚 Study · wk", w.study ? gRoll(nf(w.study.sum) + "m", "bto-sy") : "–", w.study?.lang.length ? w.study.lang.map(([l, m]) => l + " " + m + "m").join(" · ") : "this week"),
+    tile("🍽️ Food left", foodVal, foodSub, { money: true, on: goTab("health") })
+  ];
+  return gh("div", { class: "gcard", id: "gBento" }, gh("h2", { text: "📊 Week at a glance" }), gh("div", { class: "gbento" }, ...tiles));
+}
+function gSparkCard() {
+  const t0 = gToday(), start = gDayAdd(t0, -27), w = wrWeek(0), M = w.M, st = gStreakSummary(w);
+  const useMust = (GOALS.must || []).length > 0 && (GOALS.doneLog || []).length > 0;
+  const mDays = useMust ? new Set([...M.done, ...M.missed].map(k => k.split("|")[0])) : null;
+  const hDays = useMust ? null : new Set([...(GOALS.log?.keys() || [])].map(k => k.split("|")[0]));
+  const pts = [];
+  for (let k = 0; k < 28; k++) {
+    const dObj = gDayAdd(start, k), d = gIso(dObj);
+    let done = 0, of = 1, logged = false;
+    if (useMust) {
+      of = GOALS.must.length; logged = mDays.has(d);
+      done = logged ? GOALS.must.filter(m => M.done.has(d + "|" + m.id)).length : 0;
+    } else {
+      of = GOALS.habits.length || 1;
+      done = GOALS.habits.filter(h => gDone(d, h.id)).length;
+      logged = done > 0 || hDays.has(d);
+    }
+    const p = of ? done / of : 0;
+    pts.push({ k, d, x: +(10 + 300 * k / 27).toFixed(1), y: +(78 - 64 * p).toFixed(1), done, of, pct: Math.round(p * 100), logged });
+  }
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  const ns = "http://www.w3.org/2000/svg", mk = (n, at) => { const e = document.createElementNS(ns, n); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const svg = mk("svg", { viewBox: "0 0 320 96", class: "gspark", role: "img", "aria-label": "28-day consistency sparkline" });
+  const defs = mk("defs", {}), grad = mk("linearGradient", { id: "gSpGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
+  grad.append(mk("stop", { offset: "0%", "stop-color": "var(--accent)", "stop-opacity": "0.26" }), mk("stop", { offset: "100%", "stop-color": "var(--accent)", "stop-opacity": "0" }));
+  defs.append(grad); svg.append(defs);
+  [14, 46, 78].forEach(y => svg.append(mk("line", { x1: "10", y1: y, x2: "310", y2: y, stroke: "var(--edge)", "stroke-dasharray": "2 4", "stroke-width": "1" })));
+  const poly = pts.map(p => p.x + "," + p.y).join(" ");
+  svg.append(mk("polygon", { points: "10,78 " + poly + " 310,78", fill: "url(#gSpGrad)" }));
+  const line = mk("polyline", { points: poly, class: "ln" });
+  line.style.setProperty("--len", Math.ceil(len + 10));
+  svg.append(line);
+  [0, 13, 27].forEach(idx => {
+    const lbl = mk("text", { x: pts[idx].x, y: "92", "text-anchor": idx === 0 ? "start" : idx === 27 ? "end" : "middle", fill: "var(--muted)", "font-size": "9" });
+    lbl.textContent = wrFmt(pts[idx].d); svg.append(lbl);
+  });
+  let selIdx = pts.length - 1;
+  for (let i = pts.length - 1; i >= 0; i--) { if (pts[i].logged) { selIdx = i; break; } }
+  const info = gh("div", { class: "gsub", role: "status" });
+  const circles = [];
+  const select = idx => {
+    selIdx = idx;
+    circles.forEach((c, i) => c.classList.toggle("on", i === idx));
+    const p = pts[idx], unit = useMust ? "must-dos" : "habit bundles";
+    info.textContent = wrDow(p.d) + " " + wrFmt(p.d) + " · " + (p.logged ? p.done + " of " + p.of + " " + unit + " (" + p.pct + "%)" : "not logged");
+  };
+  pts.forEach((p, i) => {
+    const dot = mk("circle", { cx: p.x, cy: p.y, r: p.logged ? "3.2" : "2.2", class: "pt" + (i === selIdx ? " on" : "") });
+    const hit = mk("circle", { cx: p.x, cy: p.y, r: "8", class: "hit" });
+    hit.addEventListener("click", () => select(i));
+    dot.addEventListener("click", () => select(i));
+    circles.push(dot); svg.append(dot, hit);
+  });
+  select(selIdx);
+  const stats = gh("div", { class: "gstkrow" },
+    gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🔥 Best active streak" }), gh("div", { class: "gv" }, gRoll(st.cur + " d", "sp-cur")), gh("span", { class: "gsub", text: st.curSub || "active" })),
+    gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🏅 All-time best" }), gh("div", { class: "gv" }, gRoll(st.best + " d", "sp-best")), gh("span", { class: "gsub", text: st.bestSub || "in log" })),
+    gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🕌 Catch-up Namaaz" }), gh("div", { class: "gv" }, gTally(w.nz), gh("span", { text: String(w.nz) })), gh("span", { class: "gsub", text: "this week" })),
+    gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🎧 Catch-up Sabaks" }), gh("div", { class: "gv" }, gTally(w.sabak), gh("span", { text: String(w.sabak) })), gh("span", { class: "gsub", text: "this week" }))
+  );
+  return gh("div", { class: "gcard", id: "gSparkCard" },
+    gh("h2", { text: "📈 28-day rhythm" }),
+    gh("div", { class: "gsub", text: (useMust ? "Must-do consistency" : "Habit bundles") + " · tap any point" }),
+    gh("div", { class: "gspark-wrap" }, svg, info, stats));
+}
+function gBadges() {
+  const t0 = gToday(), w = wrWeek(0), st = gStreakSummary(w);
+  const mDaysCount = new Set([...w.M.done, ...w.M.missed].map(k => k.split("|")[0])).size;
+  const hDaysCount = new Set([...(GOALS.log?.keys() || [])].map(k => k.split("|")[0])).size;
+  const daysLogged = (GOALS.must || []).length && (GOALS.doneLog || []).length ? mDaysCount : hDaysCount;
+  const nzDone = (GOALS.namaaz || []).filter(x => x.done).length;
+  const hzDone = (GOALS.hifz || []).filter(x => x.done).length;
+  const studyTot = (GOALS.study || []).reduce((a, x) => a + (x.min || 0), 0);
+  let steps7 = 0;
+  for (let k = 0; k < 7; k++) { const d = gIso(gDayAdd(t0, -k)); steps7 += GOALS.steps.get(d) ?? (GOALS.autoSteps || {})[d] ?? 0; }
+  /* Counts distinct diary dates only — never reads or displays private journal or Muhasaba text. */
+  const diaryDays = new Set((GOALS.journal || []).map(j => j.day).filter(Boolean)).size;
+  const msDone = (GOALS.goals || []).reduce((a, g) => a + (g.msDone || 0), 0);
+  const defs = [
+    ["🌱", "First Rhythm", "Log 3 days", daysLogged, 3, "days"],
+    ["🔥", "7-Day Flame", "7-day streak", st.best, 7, "days"],
+    ["🏔️", "21-Day Anchor", "21-day streak", st.best, 21, "days"],
+    ["🕌", "Catch-Up Steady", "10 catch-up Namaaz", nzDone, 10, "prayed"],
+    ["📖", "Hifz Journey", "5 surahs memorised", hzDone, 5, "surahs"],
+    ["📚", "Deep Study", "300 study minutes", Math.round(studyTot), 300, "min"],
+    ["👣", "50k Stride", "50,000 steps in 7d", Math.round(steps7), 50000, "steps"],
+    ["📔", "Night Writer", "7 diary nights", diaryDays, 7, "nights"],
+    ["🎯", "Milestone Maker", "5 goal milestones", msDone, 5, "milestones"]
+  ];
+  const unlocked = defs.filter(x => x[3] >= x[4]).length;
+  const detail = gh("div", { class: "gdwsel", role: "status", style: "display:none" });
+  const grid = gh("div", { class: "gbadges" });
+  let picked = -1;
+  const btns = [];
+  defs.forEach(([ic, title, desc, cur, goal, unit], idx) => {
+    const on = cur >= goal, p = Math.min(1, goal ? cur / goal : 0);
+    const btn = gh("button", { class: "gbadge" + (on ? " on" : ""), type: "button", "aria-pressed": "false", onclick: () => {
+      picked = picked === idx ? -1 : idx;
+      btns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === picked)));
+      if (picked < 0) { detail.style.display = "none"; return; }
+      detail.style.display = "block";
+      detail.textContent = ic + " " + title + " · " + (on ? "Unlocked (" + cur.toLocaleString("en-GB") + " " + unit + ")" : cur.toLocaleString("en-GB") + " of " + goal.toLocaleString("en-GB") + " " + unit + " so far");
+    } },
+      gh("div", { class: "bh" }, gh("span", { text: ic }), on ? gh("em", { text: "✓" }) : null),
+      gh("b", { text: title }),
+      gh("small", { text: on ? desc : cur.toLocaleString("en-GB") + " / " + goal.toLocaleString("en-GB") }),
+      !on ? gh("span", { class: "bbar", "aria-hidden": "true" }, gh("i", { style: "--p:" + Math.max(.04, p).toFixed(3) })) : null);
+    btns.push(btn); grid.append(btn);
+  });
+  return gh("div", { class: "gcard", id: "gBadges" },
+    gh("h2", { text: "🏅 Milestones · " + unlocked + " of " + defs.length }),
+    gh("div", { class: "gsub", text: "Earned automatically from your logs · tap any badge for progress." }),
+    grid, detail);
 }
 function gThisWeek() {
   const t0 = gToday(), mon = gDayAdd(t0, -((t0.getDay() + 6) % 7)), from = gIso(mon), to = gIso(t0);
