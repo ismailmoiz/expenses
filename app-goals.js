@@ -268,11 +268,14 @@ function gNumber(v) {
   return parseFloat(t);
 }
 function gParse(r) {
-  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp, dl, md] = r.map(x => x?.payload?.values || []);
-  /* DONE LOG (25 Dec, his way to rebuild goals from real days): DATE | TIME | WHAT HE DID | NOTE | TYPE, one item a row. */
-  GOALS.doneLog = (dl || []).map(v => ({ day: gParseDay(v[0]), time: String(v[1] || "").trim(), what: String(v[2] || "").trim(), type: String(v[4] || "").trim() || "Other", must: String(v[5] || "").trim().toLowerCase() })).filter(x => x.day && x.what);
+  const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp, dl, md, sy, wk] = r.map(x => x?.payload?.values || []);
+  /* DONE LOG (25 Dec, his way to rebuild goals from real days): DATE | TIME | WHAT HE DID | NOTE | TYPE | MUST DO ID | STATUS (blank = done, "missed") | MISSED ID, one item a row. */
+  GOALS.doneLog = (dl || []).map(v => ({ day: gParseDay(v[0]), time: String(v[1] || "").trim(), what: String(v[2] || "").trim(), type: String(v[4] || "").trim() || "Other", must: String(v[5] || "").trim().toLowerCase(), status: String(v[6] || "").trim().toLowerCase(), missed: String(v[7] || "").trim().toLowerCase() })).filter(x => x.day && x.what);
   /* MUST DO (his non-negotiables, 25 Dec): ID | EMOJI | HABIT | DAYS A WEEK (blank = not set) | NOTE | ORDER. A day counts only from a DONE LOG row whose column F names the ID. */
   GOALS.must = (md || []).map(v => ({ id: String(v[0] || "").trim().toLowerCase(), e: v[1] || "•", name: String(v[2] || "").trim(), per: String(v[3] ?? "").trim() === "" ? null : +v[3] || 0, ord: +v[5] || 99 })).filter(x => x.id && x.name).sort((a, b) => a.ord - b.ord);
+  /* STUDY: DATE | LANG | MINUTES | TOPIC | NOTE. WEEKLY: WEEK_START | TARGET_1..3 | REVIEW, the last row for a week wins. null = the tab couldn't be read. */
+  GOALS.study = r[16] ? sy.map(v => ({ day: gParseDay(v[0]), lang: String(v[1] || "").trim() || "Study", min: Math.round(gNumber(v[2])) || 0 })).filter(x => x.day && x.min > 0) : null;
+  GOALS.weekly = r[17] ? new Map(wk.map(v => [gParseDay(v[0]), [v[1], v[2], v[3]].map(x => String(x || "").trim())]).filter(x => x[0])) : null;
   /* Muhasaba (Gunaah diary): DATE | HOW | TAWBA 0/1 | TOMORROW | DETAILS. The last row for a day wins. Shown only in its own closed card. */
   const mm = new Map(); mu.forEach(v => { const day = gParseDay(v[0]); if (day) mm.set(day, { day, how: String(v[1] || "").trim(), tawba: String(v[2] ?? "").trim() === "1", next: String(v[3] || "").trim(), det: String(v[4] || "") }); });
   GOALS.mu = [...mm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
@@ -305,7 +308,7 @@ function gParse(r) {
   GOALS.journal = [...jm.values()].sort((a, b) => a.day < b.day ? -1 : 1);
 }
 async function gLoad() {
-  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C", "STEPS!A2:C", "'DONE LOG'!A2:F", "'MUST DO'!A2:F"];
+  const ranges = ["GOALS!A2:M", "HABITS!A2:F", "'HABIT LOG'!A2:C", "DUAS!A2:D", "JOURNAL!A2:H", "TODO!A2:D", "NAMAAZ!A2:E", "CATCHUP!A2:G", "HIFZ!A2:H", "GROCERY!A2:E", "FOOD!A2:F", "MUHASABA!A2:E", "SETTINGS!A2:C", "STEPS!A2:C", "'DONE LOG'!A2:H", "'MUST DO'!A2:F", "STUDY!A2:E", "WEEKLY!A2:E"];
   /* GOALS decides whether this account may see the page; a missing side tab only leaves that part empty. */
   const r = await Promise.all(ranges.map((range, i) => gCall("get_values", { range }).catch(e => { if (i === 0) throw e; return null; })));
   gParse(r);
@@ -314,7 +317,7 @@ async function gLoad() {
 /* Steps from Google Health (website only, after his tap on "Count steps automatically"). A typed number for a day wins. */
 function gHealthSteps() {
   const H = window.ledgerSteps; if (!H || !H.on()) return;
-  H.days(7).then(m => { GOALS.autoSteps = m; GOALS.stepsErr = ""; gRenderSteps(); })
+  H.days(14).catch(() => H.days(7)).then(m => /* 14 days: the Week in Review looks back over last week */ { GOALS.autoSteps = m; GOALS.stepsErr = ""; gRenderSteps(); })
     .catch(e => { GOALS.stepsErr = gStepsWhy(e); gRenderSteps(); });
 }
 const gStepsWhy = e => /disabled|not been used|SERVICE_DISABLED/i.test(e?.message || "") ? "api"
@@ -396,8 +399,14 @@ function gMount() {
   gRender();
   gJump(); addEventListener("hashchange", gJump);
 }
-/* Links from the My Day widget: #namaaz opens Today on that row, #sabak and #hifz open their sheet, #diary opens tonight's page. */
+/* #week-review (Monday reminder) opens the Week in Review. Links from the My Day widget: #namaaz opens Today on that row, #sabak and #hifz open their sheet, #diary opens tonight's page. */
 function gJump() {
+  if (location.hash === "#week-review") {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch {} /* so a reload, or the same link again, works as expected */
+    GOALS.sheet?.close(); gSetView("week"); if (typeof showView === "function") showView("goals");
+    WR.off = null; gRender(); if ((GOALS.must || []).length) gReviewOpen();
+    return;
+  }
   const to = { "#namaaz": ["today", "gNz"], "#sabak": ["today", "gSb"], "#hifz": ["today", "gHz"], "#diary": ["goals", "gDiary"] }[location.hash];
   if (!to) return;
   if (to[1] === "gDiary") { GOALS.diaryTab = "tonight"; gSetView("reflect"); }
@@ -479,7 +488,7 @@ function gSkyTick() {
 /* Line 3: his daily must-dos as one row of small squares, lit when DONE LOG has them today. He tells Claude what he did, so this row only shows; a tap opens the week. */
 function gMustRow(today) {
   const must = GOALS.must || []; if (!must.length) return null;
-  const did = m => (GOALS.doneLog || []).some(x => x.day === today && x.must === m.id), n = must.filter(did).length;
+  const did = m => (GOALS.doneLog || []).some(x => x.day === today && x.must === m.id && x.status !== "missed"), n = must.filter(did).length;
   return gh("button", { class: "gmrow", "aria-label": "Must-dos today: " + n + " of " + must.length + " done. " + must.map(m => m.name + (did(m) ? ", done" : ", still to do")).join(". ") + ". Opens the week.",
     onclick: () => { gSetView("week"); if (typeof showView === "function") showView("goals"); gRender(); window.scrollTo({ top: 0 }); } },
     ...must.map(m => gh("span", { class: did(m) ? "on" : "", title: m.name }, gh("i", { text: m.e || "•" }))));
@@ -497,7 +506,7 @@ const gRenderNow = gKept(function gRenderNow0() {
     gMustRow(today)));
   GOALS.skyDay = today;
   /* today's Miqaats, Google events and bills: one slim line; tap opens the Calendar on today */
-  box.append(...[gCountdowns(t0), gTodayStrip(t0), gActions(today), gFocusToday(today), gHabits(today)].filter(Boolean));
+  box.append(...[gReviewPill(), gCountdowns(t0), gTodayStrip(t0), gActions(today), gFocusToday(today), gHabits(today)].filter(Boolean));
 });
 /* The three pills: food money left, steps, calories. Never red. The money figure sits in <b>, which the 👁 button blurs. */
 function gPills(today) {
@@ -519,6 +528,8 @@ function gPills(today) {
 /* Redraw only the pills: the ledger calls this after EXPENSES loads and after every save; steps from Google Health too. */
 function gRenderRings() { const r = document.getElementById("gPills"); if (r && GOALS.habits) r.replaceWith(gPills(gIso(gToday()))); }
 if (typeof window !== "undefined") window.gRenderRings = gRenderRings;
+/* The ledger calls this when receipts arrive, so an open Week in Review fills in its food figure. */
+if (typeof window !== "undefined") window.gFoodReady = () => { if (GOALS.sheet?.build === wrDeck) gSheetRedraw(); };
 const gFrom = (t, today) => t.day && t.day < today ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "";
 /* One list, the widget's order: Do now, catch-up Namaaz, the next three to-dos, what is done, a quick add, then the website's extras. */
 function gActions(today) {
@@ -569,10 +580,9 @@ function gFocusToday(today) {
   const list = FOCUS.map(id => GOALS.goals.find(g => g.id === id)).filter(Boolean); if (!list.length) return null;
   return gh("div", { class: "gfocs" }, gh("div", { class: "gfh", text: "Focus goals" }), ...list.map(g => {
     const due = g.deadline ? gParseDay(g.deadline) : "", left = due ? Math.round((new Date(due + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5) : 0;
-    /* Hifz counts the surahs of his HIFZ list, so the bar moves with each one; other goals count milestones */
-    const hz = g.id === "g03" ? GOALS.hifz : [], of = hz.length || g.ms.length, k = hz.length ? hz.filter(x => x.done).length : g.msDone, p = of ? Math.min(1, k / of) : 0;
+    const { of, k, p, unit } = gProgress(g);
     return gh("button", { class: "gfg", onclick: () => gOpen(g.id) }, gh("b", { dir: "auto", text: g.emoji + " " + g.title }), left > 0 ? gh("em", { text: left + " d left" }) : null,
-      of ? gh("span", { class: "gfbar", role: "img", "aria-label": k + " of " + of + (hz.length ? " surahs memorised" : " milestones reached"), style: "--p:" + Math.max(.02, p).toFixed(3) }, gh("i")) : null,
+      of ? gh("span", { class: "gfbar", role: "img", "aria-label": k + " of " + of + " " + unit, style: "--p:" + Math.max(.02, p).toFixed(3) }, gh("i")) : null,
       gh("small", { dir: "auto", text: "Next: " + (g.next || "set a next step") })); }));
 }
 /* Daily habits sit low (24 Dec, his ask): they have no goal or timeline yet, so they come after what he acts on. */
@@ -587,13 +597,13 @@ function gHabits(today) {
       ...H.map(h => gh("div", { class: "gsub", dir: "auto", text: h.emoji + " " + h.name + (h.covers ? ": " + h.covers : "") })), gh("div", { class: "gsub", text: "Goals for these are still to be set." })));
 }
 /* One bottom sheet at a time; it redraws with Today after a save, unless he is typing in it. */
-function gSheet(title, build) {
+function gSheet(title, build, keepTyped) { /* keepTyped: unsaved typing waits in gStash after closing */
   document.querySelector(".gsheet.gring-sheet")?.remove();
   const body = gh("div", { class: "gsheetbody" }, build());
-  const close = () => { GOALS.sheet = null; wrap.remove(); gRender(); };
+  const close = () => { const k = keepTyped ? gKeep() : null; GOALS.sheet = null; wrap.remove(); if (k) gRestore(k); gRender(); };
   const wrap = gh("div", { class: "gsheet gring-sheet", role: "dialog", "aria-modal": "true", "aria-label": title, onclick: e => { if (e.target === wrap) close(); } },
     gh("div", { class: "gsheetp" }, gh("div", { class: "gsheeth" }, gh("b", { text: title }), gh("button", { class: "gx", "aria-label": "Close", text: "✕", onclick: close })), body));
-  GOALS.sheet = { body, build };
+  GOALS.sheet = { body, build, close };
   document.body.append(wrap);
 }
 function gSheetRedraw() {
@@ -826,7 +836,7 @@ const gRender = gKept(function gRender0() {
   gGrocery();
 });
 /* Growth (25 Dec, his ask): four short pages instead of one long scroll. The choice is kept in GOALS.gTab and on this phone. */
-const G_VIEWS = [["week", "Week", () => [gDoneWeek(), gThisWeek(), gScore(), gWeeks4(), gPixels()]], ["goals", "Goals", () => [gFocus(), gOthers(), gShelf(), gDuas(), gWall()]],
+const G_VIEWS = [["week", "Week", () => [gReviewCard(), gDoneWeek(), gThisWeek(), gScore(), gWeeks4(), gPixels()]], ["goals", "Goals", () => [gFocus(), gOthers(), gShelf(), gDuas(), gWall()]],
   ["health", "Health", () => [gStepsCard(), gFoodCard()]], ["reflect", "Reflect", () => [gDiary(), gMuhasaba()]]];
 try { GOALS.gTab = localStorage.getItem("goals.tab"); } catch {}
 const gViewAt = () => Math.max(0, G_VIEWS.findIndex(v => v[0] === GOALS.gTab));
@@ -843,7 +853,7 @@ function gViews() {
   nav.append(...G_VIEWS.map(([k, t], i) => gh("button", { role: "tab", "aria-selected": String(i === gViewAt()), text: t, onclick: () => pick(k) })));
   return nav;
 }
-const gViewBody = () => gh("div", { class: "gvbody", role: "tabpanel" }, ...G_VIEWS[gViewAt()][2]());
+const gViewBody = () => gh("div", { class: "gvbody", role: "tabpanel" }, ...G_VIEWS[gViewAt()][2]().filter(Boolean));
 const gStepsCard = () => gh("div", { class: "gcard" }, gh("h2", { text: "👣 Steps" }), gStepsBox(gIso(gToday())));
 function gFocus() {
   const today = gIso(gToday()), wrap = gh("div", { class: "gfocus" });
@@ -875,9 +885,17 @@ function gOthers() {
 /* Hifz has three parts (his words 25 Dec): Murajaah, Juz Haali, Jadid; each gets its own row. */
 const gTypeC = { "Ibadat": ["🕌", "var(--good)"], "Hifz · Murajaah": ["🔁", "var(--teal)"], "Hifz · Juz Haali": ["📖", "var(--teal)"], "Hifz · Jadid": ["✨", "var(--teal)"], "Study": ["📚", "var(--good)"], "Body": ["💪", "var(--sand)"], "Family & Khidmat": ["🤝", "var(--sand)"] };
 const gTc = t => gTypeC[t] || ["•", "var(--muted)"];
+/* His ask 25 Dec: a day with a slip he told about gets a warning, a finished day without one a proud mark. Icons only: nothing of the diary shows.
+   Days before his first diary night stay blank, and so does "Not sure". "kept"/"clean"/"good"/"none" in HOW means no slip. */
+function gAkh(d, today) {
+  const mu = GOALS.mu || [], x = mu.find(x => x.day === d); if (!mu.length || /^unsure$/i.test(x?.how || "")) return "";
+  if (x?.how && !/^(kept|clean|good|none|no)$/i.test(x.how)) return "bad";
+  return d >= mu[0].day && d < today ? "proud" : "";
+}
+const gMustShort = m => ({ fajr: "Fajr", adiyat: "Adiyat", khazaain: "Khazaain", hifz: "Hifz", tasbeeh: "Tasbeeh", duakamil: "Dua Kamil", tajweed: "Tajweed", walk: "Walk" }[m.id] || m.name.split(" ")[0]);
 function gDoneWeek() {
   const t0 = gToday(), off = GOALS.wkOff || 0, mon = gDayAdd(t0, -((t0.getDay() + 6) % 7) + 7 * off), days = [...Array(7)].map((_, k) => gIso(gDayAdd(mon, k))), today = gIso(t0);
-  const log = (GOALS.doneLog || []).filter(x => x.day >= days[0] && x.day <= days[6]);
+  const all = (GOALS.doneLog || []).filter(x => x.day >= days[0] && x.day <= days[6]), log = all.filter(x => x.status !== "missed"); /* a "missed" row is a note, never something done */
   const types = [...Object.keys(gTypeC), ...new Set(log.map(x => x.type).filter(t => !gTypeC[t]))];
   const fmtD = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const card = gh("div", { class: "gcard gdw", id: "gDoneWeek" });
@@ -886,7 +904,7 @@ function gDoneWeek() {
     gh("div", {}, gh("h2", { text: "✅ What I did · " + fmtD(days[0]) + " – " + fmtD(days[6]) }), gh("div", { class: "gsub", text: log.length ? log.length + " thing" + (log.length === 1 ? "" : "s") + " logged" : "Tell Claude what you did; it lands here." })),
     gh("button", { class: "gx", "aria-label": "Later week", text: "›", disabled: off >= 0, onclick: () => { GOALS.wkOff = Math.min(0, off + 1); GOALS.wkSel = null; redraw(); } })));
   const must = GOALS.must || [];
-  if (must.length) { const short = m => ({ fajr: "Fajr", adiyat: "Adiyat", khazaain: "Khazaain", hifz: "Hifz", tasbeeh: "Tasbeeh", duakamil: "Dua Kamil", tajweed: "Tajweed", walk: "Walk" }[m.id] || m.name.split(" ")[0]);
+  if (must.length) { const short = gMustShort;
     const mg = gh("div", { class: "gdwg gmust" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
     const did = (d, m) => log.some(x => x.day === d && x.must === m.id), left = [];
     must.forEach(m => { const n = days.filter(d => d <= today && did(d, m)).length;
@@ -894,16 +912,12 @@ function gDoneWeek() {
       days.forEach(d => { if (d > today) return mg.append(gh("span", { class: "gdwc fut" }));
         const ok = did(d, m); if (d === today && !ok) left.push(m.e + " " + short(m));
         mg.append(gh("span", { class: "gdwc" + (ok ? " has" : d === today ? " pend" : ""), style: ok ? "--c:var(--accent);--n:55%" : "", text: ok ? "✓" : "", role: "img", "aria-label": m.name + ", " + d + ": " + (ok ? "done" : d === today ? "still to do" : "not logged") })); }); });
-    /* His ask 25 Dec: a day with a slip he told about gets a warning, a finished day without one a proud mark. Icons only: nothing of the diary shows.
-       Days before his first diary night stay blank. "kept"/"clean"/"good"/"none" in HOW means no slip. */
-    const mu = GOALS.mu || [], first = mu.length ? mu[0].day : null, slip = d => mu.some(x => x.day === d && x.how && !/^(kept|clean|good|none|no)$/i.test(x.how));
-    const unsure = d => mu.some(x => x.day === d && /^unsure$/i.test(x.how)); /* "Not sure" is neither: the day stays blank */
-    if (first) { mg.append(gh("span", { class: "gdwt", title: "Akhlaaq", text: "🛡️ Akhlaaq" }));
-      days.forEach(d => { const bad = !unsure(d) && slip(d), proud = !bad && !unsure(d) && d >= first && d < today;
+    if ((GOALS.mu || []).length) { mg.append(gh("span", { class: "gdwt", title: "Akhlaaq", text: "🛡️ Akhlaaq" }));
+      days.forEach(d => { const a = gAkh(d, today), bad = a === "bad", proud = a === "proud";
         mg.append(gh("span", { class: "gdwc gak" + (bad ? " bad" : ""), text: bad ? "!" : proud ? "🌟" : "", role: "img", "aria-label": d + ": " + (bad ? "warning" : proud ? "proud day" : "no mark yet") })); }); }
     card.append(gh("h3", { class: "gmusth", text: "🔒 Must-do · daily" }), mg);
     if (off === 0) card.append(gh("div", { class: "gsub gdwsel", text: left.length ? "Still to do today: " + left.join(" · ") : "✓ All must-dos done today" })); }
-  const logged = new Set(log.map(x => x.day));
+  const logged = new Set(all.map(x => x.day));
   const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
   types.forEach(t => { const [e, c] = gTc(t);
     grid.append(gh("span", { class: "gdwt", title: t, text: e + " " + ({ "Hifz · Murajaah": "Murajaah", "Hifz · Juz Haali": "Juz Haali", "Hifz · Jadid": "Jadid", "Family & Khidmat": "Family" }[t] || t) }));
@@ -918,9 +932,359 @@ function gDoneWeek() {
   const list = gh("div", { class: "gdwl" });
   days.filter(d => d <= today).forEach(d => { const it = log.filter(x => x.day === d), dn = new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
     list.append(it.length ? gh("div", { class: "gdwday" }, gh("b", { text: dn }), gh("div", { class: "gdwchips" }, ...it.map(x => { const [e, c] = gTc(x.type); return gh("span", { dir: "auto", style: "--c:" + c, text: e + " " + x.what }); })))
-      : gh("div", { class: "gdwday nolog" }, gh("b", { text: dn }), gh("span", { class: "gsub", text: " · nothing logged" }))); });
+      : gh("div", { class: "gdwday nolog" }, gh("b", { text: dn }), gh("span", { class: "gsub", text: logged.has(d) ? " · nothing marked done" : " · nothing logged" }))); });
   card.append(list);
   return card;
+}
+/* ---------- Week in Review (28 Dec, his ask) ----------
+   A card at the top of Goals > Week opens five slides about one Monday-to-Sunday week. Everything is worked out from tabs already read:
+   MUST DO + DONE LOG (must-dos, streaks), JOURNAL (only the wins he typed), STEPS, STUDY, NAMAAZ, HIFZ, WEEKLY, and food money from RECEIPTS.
+   Diary thoughts and Muhasaba words are never shown here or in the picture; the clean days are a count only. */
+(function reviewCss() {
+  const s = document.createElement("style");
+  s.textContent = `
+.gwrh{cursor:pointer}.gwrh .gdwh h2{text-align:center}.gwrh .gdwh .gsub{text-align:center}
+.gwrm{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.gwrm .gbig{font:800 44px/1 var(--f-display);color:var(--accent);letter-spacing:-.02em}
+.gwrt{font-size:14px;font-weight:700;color:var(--ink)}
+.gwrm .gadd{min-height:46px;border-radius:999px}
+.gwrp{display:flex;align-items:center;border:1px solid var(--accent-line);border-radius:16px;background:var(--accent-soft)}
+.gwrp button{border:0;background:none;min-height:44px;padding:4px 13px;font-size:14px;font-weight:600;text-align:left}.gwrp button:first-child{flex:1;min-width:0}.gwrp button:last-child{color:var(--muted)}
+/* The deck stands in the one bottom sheet, which is the only blurred layer; everything inside is plain tint. */
+.gwr{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;touch-action:pan-y}
+.gwrseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.gwrseg button{border:0;background:none;padding:0;min-height:32px;display:grid;align-items:center}
+.gwrseg i{display:block;height:5px;border-radius:99px;background:var(--track);overflow:hidden}.gwrseg i::after{content:"";display:block;height:100%;border-radius:99px;background:var(--bar);transform-origin:left;transform:scaleX(0)}
+.gwrseg .on i::after{transform:none}.gwr.go .gwrseg .now i::after{animation:gwrx .4s ease-out}
+.gwrs{height:min(560px,58vh);overflow:hidden auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;padding:2px}
+.gwrs>*{min-width:0}.gwrs h3{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}
+.gwr.go .gwrs{animation:gwrin .28s ease-out}.gwr.go.back .gwrs{animation-name:gwrout}
+@keyframes gwrin{from{opacity:0;transform:translateX(26px)}}@keyframes gwrout{from{opacity:0;transform:translateX(-26px)}}
+@keyframes gwrx{from{transform:scaleX(0)}}@keyframes gwry{from{transform:scaleY(0)}}@keyframes gwrr{from{stroke-dashoffset:var(--c)}}
+.gwrnav{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.gwrnav button{min-height:48px;border-radius:14px;font-weight:700;background:var(--tint)}.gwrnav .primary{background:var(--accent)}.gwrnav button:disabled{opacity:.35}
+.gwro{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
+.gwrring{position:relative;width:132px;height:132px}.gwrring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.gwrring circle{fill:none;stroke-width:10;stroke:var(--track)}.gwrring .v{stroke:var(--bar);stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--o)}.gwr.go .gwrring .v{animation:gwrr .9s ease-out}
+.gwrring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.gwrring b{font:800 32px/1 var(--f-display)}.gwrring small{font-size:12px;color:var(--muted)}
+.gwrf{display:grid;gap:8px;font-size:14px}.gwrf>div{background:var(--tint);border-radius:14px;padding:8px 11px;overflow-wrap:anywhere}
+.gwrb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.gwrb button{border:1px solid transparent;background:none;border-radius:12px;padding:5px 0 4px;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.gwrb button[aria-pressed="true"]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--ink)}
+.gwrb b{font-size:13px;color:var(--ink)}.gwrb .c{height:84px;width:22px;display:flex;align-items:flex-end}
+.gwrb .c i{display:block;width:100%;height:calc(100%*var(--p));border-radius:4px 4px 0 0;background:var(--bar);transform-origin:bottom}.gwr.go .gwrb .c i{animation:gwry .5s ease-out}
+.gwrd{background:var(--tint);border-radius:14px;padding:10px 12px}.gwrd .gdwchips span{white-space:normal}.gwrd .gdwchips .no{border-style:dashed;background:none;color:var(--muted)}
+.gwr4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gwr4>div{background:var(--tint);border-radius:16px;padding:11px 12px;display:grid;gap:2px;align-content:start}
+.gwr4 b{font:800 21px/1.2 var(--f-display);overflow-wrap:anywhere}.gwr4 span{font-size:12.5px;color:var(--muted)}
+.gwrn{display:grid;gap:6px;width:100%;border:1px solid var(--line);border-radius:14px;background:var(--row);color:inherit;padding:9px 12px;text-align:left}
+.gwrn .t{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}.gwrn .t span{min-width:0;overflow-wrap:anywhere}.gwrn .t b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.gwrbar{display:block;height:8px;border-radius:99px;background:var(--track);overflow:hidden}.gwrbar i{display:block;height:100%;border-radius:99px;background:var(--k,var(--bar));transform-origin:left;transform:scaleX(var(--p))}.gwr.go .gwrbar i{animation:gwrx .5s ease-out}
+.gwrn .m{font-size:13px;color:var(--muted);display:grid;gap:5px}
+.gwrdots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.gwrdots i{font-style:normal;border-radius:8px;padding:3px 0;background:var(--tint2);font-size:12px}.gwrdots i.on{background:var(--accent-soft);color:var(--ink);font-weight:700}
+.gwr input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:14px;border:1px solid var(--edge);background:var(--tint)}
+.gwr .gadd{min-height:46px}.gwrimg{width:100%;max-width:260px;justify-self:center;border-radius:14px;border:1px solid var(--line)}
+@media (max-height:640px){.gwrs{height:52vh}}
+@media (prefers-reduced-motion:reduce){.gwr.go .gwrs,.gwr.go .gwrseg i::after,.gwr.go .v,.gwr.go i{animation:none!important}}
+`;
+  document.head.append(s);
+})();
+const WR = { off: null, slide: 0, day: "", open: "", go: "", msg: null, img: "" };
+const WR_TITLES = ["Overview", "Achieved", "Needs cover", "Priority goals", "Next week"];
+const wrMonday = (off = 0) => { const t = gToday(); return gDayAdd(t, -((t.getDay() + 6) % 7) + 7 * off); };
+const wrFmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const wrDow = (d, weekday = "short") => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday });
+/* The week worth reviewing: last week, until Sunday 18:00, when this one is nearly complete. */
+const wrDefault = (n = new Date()) => n.getDay() === 0 && n.getHours() >= 18 ? 0 : -1;
+const wrOff = () => WR.off ?? wrDefault();
+/* Any text that names an amount is blurred with the money figures under the 👁 button. */
+const WR_MONEY = /[€$₹£]|\b(EUR|AED|INR|USD|Rs|euros?|dirhams?|rupees?)\b/i;
+const wrCls = t => WR_MONEY.test(t) ? "money" : null;
+
+/* Must-dos by day. A DONE LOG row counts by its MUST DO id; "missed" rows carry theirs in column H (or F, if it was typed there) and never count as done. */
+function wrMarks() {
+  const done = new Set(), missed = new Set(); let start = "";
+  const known = new Set((GOALS.must || []).map(m => m.id));
+  (GOALS.doneLog || []).forEach(x => {
+    const no = x.status === "missed", id = no ? x.missed || x.must : x.must; if (!known.has(id)) return;
+    (no ? missed : done).add(x.day + "|" + id);
+    if (!start || x.day < start) start = x.day;
+  });
+  return { done, missed, start };
+}
+/* A day stays open until Sihori ends the next morning: until then a blank there is "not told yet", not a blank day. */
+function wrOpen(day) {
+  const t0 = gToday(), today = gIso(t0);
+  if (day >= today) return true;
+  if (day !== gIso(gDayAdd(t0, -1))) return false;
+  const tt = gTimes(t0); return !!tt && new Date() < tt.sehri;
+}
+/* His fair rule (27 Dec): one blank day pauses a streak, two blank days in a row or a "missed" end it. */
+function wrStreak(id, end, M) {
+  let cur = 0, best = 0, blank = 0;
+  if (M.start) for (let d = new Date(M.start + "T12:00:00"), k = gIso(d); k <= end; d = gDayAdd(d, 1), k = gIso(d)) {
+    if (M.done.has(k + "|" + id)) { cur++; blank = 0; best = Math.max(best, cur); }
+    else if (M.missed.has(k + "|" + id)) { cur = 0; blank = 0; }
+    else if (!wrOpen(k) && ++blank >= 2) cur = 0;
+  }
+  return { cur, best, paused: cur > 0 && blank === 1 };
+}
+/* The must-do share of a week. Days before the log began are left out, and today joins once something is logged for it. */
+function wrShare(off, M = wrMarks()) {
+  const mon = wrMonday(off), days = [...Array(7)].map((_, k) => gIso(gDayAdd(mon, k))), today = gIso(gToday()), must = GOALS.must || [];
+  const byDay = days.map(d => must.filter(m => M.done.has(d + "|" + m.id)).length);
+  const live = days.map((d, i) => !!M.start && d >= M.start && (d < today || (d === today && byDay[i] > 0)));
+  const n = live.filter(Boolean).length, sum = byDay.reduce((s, v, i) => s + (live[i] ? v : 0), 0);
+  return { days, byDay, live, n, sum, pct: n && must.length ? Math.round(100 * sum / (n * must.length)) : null };
+}
+/* DONE LOG lines that read like something finished, not a daily tick. */
+const WR_MILE = /\ball of (?:juz|surah) [\w-]+|\bjuz \d+ (?:done|complete)|\b(?:paper|exam|imtihan)s? (?:done|given|passed)|\b(?:memori[sz]ed|completed|finished|passed|khatam)\b/i;
+function wrWins(w) {
+  const inW = d => d >= w.days[0] && d <= w.days[6];
+  const mine = GOALS.journal.filter(j => inW(j.day)).flatMap(j => j.wins.map(t => ({ t, day: j.day })));
+  const seen = new Set(), miles = [];
+  (GOALS.doneLog || []).forEach(x => {
+    if (!inW(x.day) || x.status === "missed" || /\b(not|left|missed)\b/i.test(x.what)) return;
+    const m = x.what.match(WR_MILE), key = m && (/^all of/i.test(m[0]) ? m[0].toLowerCase() : x.what.toLowerCase());
+    if (m && !seen.has(key)) { seen.add(key); miles.push({ t: gTc(x.type)[0] + " " + x.what, day: x.day }); }
+  });
+  const out = []; for (let i = 0; i < Math.max(mine.length, miles.length); i++) [mine[i], miles[i]].forEach(x => x && out.push(x));
+  /* A quiet week still has something to show: its own numbers. */
+  if (w.nz) out.push({ t: "🕌 " + w.nz + " catch-up Namaaz prayed" });
+  if (w.sabak) out.push({ t: "🎧 " + w.sabak + " pending sabak" + (w.sabak === 1 ? "" : "s") + " done" });
+  const top = Math.max(0, ...w.byDay); if (top) { const i = w.byDay.lastIndexOf(top); out.push({ t: "🌟 Best day: " + top + " of " + w.of + " must-dos", day: w.days[i] }); }
+  return out.slice(0, 3);
+}
+/* Pending sabaks in one log line: "1 pending sabak viewed (#3)" is 1, "2 pending sabaqs done" is 2. The line must say pending or catch-up, so
+   an ordinary sabak or class isn't counted, and "5 pending sabaks left" is a count of what remains, not something done. */
+function wrSabaks(t) {
+  if (!/\b(pending|catch-?up)\b/i.test(t) || !/\bsaba[kq]s?\b/i.test(t) || /\bsaba[kq]s?\s+(are\s+|still\s+)*(left|remaining|to go)\b/i.test(t)) return 0;
+  const m = t.match(/(?:^|[^#\d])(\d{1,2})\s+(?:pending\s+|catch-?up\s+)?saba[kq]/i); return m ? +m[1] : 1;
+}
+function wrWeek(off) {
+  const M = wrMarks(), s = wrShare(off, M), prev = wrShare(off - 1, M), today = gIso(gToday()), days = s.days;
+  const inW = d => d >= days[0] && d <= days[6], log = (GOALS.doneLog || []).filter(x => inW(x.day)), must = GOALS.must || [];
+  const w = { ...s, off, M, log, of: must.length, end: days[6] < today ? days[6] : today, sofar: days[6] >= today,
+    diff: s.pct != null && prev.pct != null ? s.pct - prev.pct : null, clean: days.filter(d => gAkh(d, today) === "proud").length,
+    /* out of the finished days since his first diary night: today can't be a clean day yet, so it isn't counted against him */
+    cleanOf: (GOALS.mu || []).length ? days.filter(d => d < today && d >= GOALS.mu[0].day).length : 0 };
+  w.items = must.map(m => ({ m, n: days.filter((d, i) => s.live[i] && M.done.has(d + "|" + m.id)).length, ...wrStreak(m.id, w.end, M) })).sort((a, b) => a.n - b.n || a.m.ord - b.m.ord);
+  const st = days.filter(d => d <= today).map(d => [d, GOALS.steps.get(d) ?? (GOALS.autoSteps || {})[d]]).filter(x => x[1] != null);
+  w.steps = st.length ? { sum: st.reduce((a, x) => a + x[1], 0), n: st.length, best: st.reduce((a, x) => x[1] > a[1] ? x : a) } : null;
+  const sy = (GOALS.study || []).filter(x => inW(x.day)), lang = new Map(); sy.forEach(x => lang.set(x.lang, (lang.get(x.lang) || 0) + x.min));
+  w.study = GOALS.study ? { sum: sy.reduce((a, x) => a + x.min, 0), lang: [...lang] } : null;
+  w.nz = GOALS.namaaz.filter(x => x.done && inW(x.on)).length; w.hz = GOALS.hifz.filter(x => x.done && inW(x.on)).length;
+  w.sabak = log.reduce((a, x) => a + (x.status === "missed" ? 0 : wrSabaks(x.what)), 0);
+  /* Food money comes from the ledger's dated receipts at the moment of drawing; it is never saved in the goals sheet. */
+  try { w.food = typeof foodBetween === "function" ? foodBetween(days[0], days[6]) : null; } catch { w.food = null; }
+  try { w.cap = typeof foodTarget === "function" ? days.reduce((a, d) => a + foodTarget() / new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate(), 0) : null; } catch { w.cap = null; }
+  w.wins = wrWins(w);
+  return w;
+}
+const wrRange = w => wrFmt(w.days[0]) + " – " + wrFmt(w.days[6]);
+const wrTrend = w => w.pct == null ? "Nothing logged yet" : w.diff == null ? "First week logged" : w.diff === 0 ? "Same as the week before" : (w.diff > 0 ? "▲ " : "▼ ") + Math.abs(w.diff) + " vs week before";
+const wrEur = v => "€" + v.toFixed(2);
+
+/* ---- the card on Goals > Week, and the line on Today ---- */
+function gReviewCard() {
+  if (!(GOALS.must || []).length) return null;
+  const off = wrOff(), w = wrWeek(off), card = gh("div", { class: "gcard gwrh", id: "gReview", onclick: () => gReviewOpen(off) });
+  const step = n => e => { e.stopPropagation(); WR.off = Math.min(0, off + n); card.replaceWith(gReviewCard()); };
+  card.append(gh("div", { class: "gdwh" }, gh("button", { class: "gx", "aria-label": "Earlier week", text: "‹", onclick: step(-1) }),
+    gh("div", {}, gh("h2", { style: "display:block", text: "✨ Week in Review" }), gh("div", { class: "gsub", text: wrRange(w) + (w.sofar ? " · so far" : "") })),
+    gh("button", { class: "gx", "aria-label": "Later week", text: "›", disabled: off >= 0, onclick: step(1) })),
+    gh("div", { class: "gwrm" }, gh("div", { class: "gbig", text: w.pct == null ? "–" : w.pct + "%" }), gh("div", { style: "flex:1;min-width:0" }, gh("div", { class: "gwrt", text: w.diff ? wrTrend(w).replace(" vs week before", "") : wrTrend(w) }), gh("div", { class: "gsub", text: w.diff ? "vs week before" : "Must-dos" + (w.n && w.n < 7 ? " · " + w.n + " day" + (w.n === 1 ? "" : "s") + " logged" : "") })),
+      gh("button", { class: "gadd", text: "Replay week ›", onclick: e => { e.stopPropagation(); gReviewOpen(off); } })));
+  return card;
+}
+/* From Sunday 18:00 to Monday noon, once per week: opening or closing it puts it away on this device. */
+function gReviewPill() {
+  const n = new Date(); if (!(GOALS.must || []).length || !((n.getDay() === 0 && n.getHours() >= 18) || (n.getDay() === 1 && n.getHours() < 12))) return null;
+  const off = wrDefault(n), s = wrShare(off); let seen = ""; try { seen = localStorage.getItem("wr.seen") || ""; } catch {}
+  if (s.pct == null || seen === s.days[0]) return null;
+  return gh("div", { class: "gwrp", id: "gReviewPill" }, gh("button", { text: "✨ Your week in review is ready ›", onclick: () => gReviewOpen(off) }),
+    gh("button", { "aria-label": "Hide this", text: "✕", onclick: () => { wrSeen(s.days[0]); gRender(); } }));
+}
+const wrSeen = day => { try { localStorage.setItem("wr.seen", day); } catch {} document.getElementById("gReviewPill")?.remove(); };
+
+/* ---- the deck ---- */
+function gReviewOpen(off = wrDefault()) {
+  Object.assign(WR, { off, slide: 0, day: "", open: "", go: "go", msg: null, img: "" });
+  if (off === wrDefault()) wrSeen(gIso(wrMonday(off)));
+  gSheet("✨ Week in Review", wrDeck, true);
+  gRestore(gKeep()); /* priorities typed earlier and not saved come back */
+  const wrap = document.querySelector(".gsheet.gring-sheet");
+  wrap.onkeydown = e => { if (e.key === "Escape") return GOALS.sheet?.close(); if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.key === "ArrowRight") wrGo(WR.slide + 1); if (e.key === "ArrowLeft") wrGo(WR.slide - 1); };
+  wrap.querySelector(".gwrnav .primary")?.focus({ preventScroll: true });
+}
+/* Redraws only the deck. gSheetRedraw() steps aside while a box has the focus; a tap on Next must not. */
+const wrDraw = gKept(() => { const sh = GOALS.sheet; if (sh?.build === wrDeck && sh.body.isConnected) sh.body.replaceChildren(wrDeck()); });
+function wrGo(n) {
+  if (n < 0 || n > 4 || n === WR.slide) return;
+  WR.go = n > WR.slide ? "go" : "go back"; WR.slide = n; WR.msg = null; WR.img = "";
+  document.activeElement?.blur?.(); wrDraw();
+  document.querySelector(".gwrnav .primary")?.focus({ preventScroll: true });
+}
+/* A tap inside a slide redraws it in place: same scroll, no replayed animation. */
+function wrTap(fn) {
+  const y = document.querySelector(".gwrs")?.scrollTop || 0; fn(); wrDraw();
+  const s = document.querySelector(".gwrs"); if (s) s.scrollTop = y;
+}
+function wrDeck() {
+  const w = wrWeek(wrOff()), go = WR.go; WR.go = "";
+  const deck = gh("div", { class: ("gwr " + go).trim() });
+  deck.append(gh("div", { class: "gwrseg", role: "group", "aria-label": "Slides" }, ...WR_TITLES.map((t, i) => gh("button", { class: (i <= WR.slide ? "on" : "") + (i === WR.slide ? " now" : ""), "aria-label": "Slide " + (i + 1) + " of 5: " + t, "aria-current": i === WR.slide ? "step" : null, onclick: () => wrGo(i) }, gh("i")))),
+    gh("div", { class: "gsub" }, gh("b", { text: ["Overview", "Achieved 🏆", "Needs cover", "Priority goals", "Next week · 3 priorities"][WR.slide] }), " · " + wrRange(w) + (w.sofar ? " · so far" : "")),
+    gh("div", { class: "gwrs" }, ...[wrOverview, wrAchieved, wrCover, wrGoals, wrNext][WR.slide](w).filter(Boolean)),
+    gh("div", { class: "gwrnav" }, gh("button", { text: "‹ Back", disabled: WR.slide === 0, onclick: () => wrGo(WR.slide - 1) }),
+      gh("button", { class: "primary", text: WR.slide === 4 ? "Done" : "Next ›", onclick: () => WR.slide === 4 ? GOALS.sheet?.close() : wrGo(WR.slide + 1) })));
+  let p = null;
+  deck.addEventListener("touchstart", e => { p = e.touches.length === 1 && !e.target.closest("input") ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  deck.addEventListener("touchend", e => { if (!p) return; const dx = e.changedTouches[0].clientX - p[0], dy = e.changedTouches[0].clientY - p[1]; p = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 1.6 * Math.abs(dy)) wrGo(WR.slide + (dx < 0 ? 1 : -1)); }, { passive: true });
+  return deck;
+}
+function wrRing(pct) {
+  const c = 2 * Math.PI * 45, box = gh("div", { class: "gwrring", role: "img", "aria-label": "Must-dos " + (pct == null ? "not logged yet" : pct + " percent done") });
+  box.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/>' + (pct ? '<circle class="v" cx="50" cy="50" r="45"/>' : "") + "</svg>";
+  box.style.cssText = "--c:" + c.toFixed(1) + ";--o:" + (c * (1 - (pct || 0) / 100)).toFixed(1);
+  box.append(gh("div", {}, gh("b", { text: pct == null ? "–" : pct + "%" }), gh("small", { text: "must-dos" })));
+  return box;
+}
+function wrOverview(w) {
+  const today = gIso(gToday());
+  const bars = gh("div", { class: "gwrb" }, ...w.days.map((d, i) => gh("button", { "aria-pressed": String(WR.day === d), "aria-label": wrDow(d, "long") + " " + wrFmt(d) + ": " + (w.live[i] ? w.byDay[i] + " of " + w.of + " must-dos" : d > today ? "still to come" : "nothing logged") + ". Shows the day.",
+    onclick: () => wrTap(() => { WR.day = WR.day === d ? "" : d; }) }, gh("b", { text: w.live[i] ? String(w.byDay[i]) : "·" }), gh("span", { class: "c" }, gh("i", { style: "--p:" + (w.of ? w.byDay[i] / w.of : 0).toFixed(3) })), gh("span", { text: wrDow(d) }))));
+  const it = WR.day ? w.log.filter(x => x.day === WR.day) : [];
+  const day = WR.day ? gh("div", { class: "gwrd" }, gh("b", { text: wrDow(WR.day, "long") + " " + wrFmt(WR.day) }), it.length ? gh("div", { class: "gdwchips" }, ...it.map(x => { const [e, c] = gTc(x.type); return gh("span", { dir: "auto", class: [x.status === "missed" ? "no" : "", wrCls(x.what) || ""].join(" ").trim() || null, style: "--c:" + c, text: e + " " + x.what }); })) : gh("div", { class: "gsub", text: "Nothing logged." })) : gh("div", { class: "gsub", text: "Tap a day to see what was logged." });
+  return [gh("div", { class: "gwro" }, wrRing(w.pct), gh("div", { class: "gwrf" }, gh("div", { class: "gwrt", text: wrTrend(w) }),
+      w.cleanOf ? gh("div", { role: "img", "aria-label": w.clean + " of " + w.cleanOf + " clean days", text: "🌟 " + w.clean + " of " + w.cleanOf }) : null,
+      gh("div", {}, "🛒 ", gh("b", { class: "money", text: w.food == null ? "€ –" : wrEur(w.food) }), gh("span", { class: "gsub", text: " food" })))),
+    gh("h3", { text: "Must-dos each day, out of " + w.of }), bars, day];
+}
+function wrTiles(w) {
+  const nf = v => Math.round(v).toLocaleString("en-GB");
+  return [["👣 Steps", w.steps ? nf(w.steps.sum) : "–", w.steps ? "Best " + wrDow(w.steps.best[0]) + " " + nf(w.steps.best[1]) : "No steps saved"],
+    ["📚 Study", w.study ? nf(w.study.sum) + " min" : "–", w.study?.lang.length ? w.study.lang.map(([l, m]) => l + " " + m).join(" · ") : "Nothing logged"],
+    ["↺ Catch-up", "🕌 " + w.nz + " · 🎧 " + w.sabak + " · 📖 " + w.hz, "Namaaz · sabaks · Hifz"],
+    ["🛒 Food", w.food == null ? "€ –" : wrEur(w.food), w.cap ? "of " + wrEur(w.cap) + " for the week" : "", true]];
+}
+function wrAchieved(w) {
+  return [gh("h3", { text: "Top wins" }), w.wins.length ? gh("div", { class: "gwins" }, ...w.wins.map((x, i) => gh("div", { class: "gwin" }, gh("span", { dir: "auto", class: wrCls(x.t), text: ["🥇", "🥈", "🥉"][i] + " " + x.t }), x.day ? gh("small", { class: "gsub", text: wrDow(x.day) }) : null))) : gh("div", { class: "gsub", text: "Wins you write in the Diary show here." }),
+    gh("div", { class: "gwr4" }, ...wrTiles(w).map(([t, v, s, money]) => gh("div", {}, gh("span", { text: t }), gh("b", { class: money ? "money" : null, style: v.length > 12 ? "font-size:16px;line-height:1.6" : null, text: v }), gh("span", { class: money ? "money" : null, text: s })))),
+    gh("div", { class: "gsub", text: "Food counts dated receipts only, without giving or household items." })];
+}
+/* 5-7 of 7 is steady, 3-4 is building, 0-2 needs cover. A week with fewer logged days is judged on the same share. */
+const wrBand = (n, of) => { const v = of ? 7 * n / of : 0; return v >= 5 ? ["var(--accent)", "steady", "#6CA6D9"] : v >= 3 ? ["var(--sand)", "building", "#C8B892"] : ["var(--bad)", "needs cover", "#D9968B"]; };
+function wrCover(w) {
+  if (!w.n) return [gh("div", { class: "gsub", text: "No must-dos logged for this week." })];
+  return [gh("div", { class: "gsub", text: "Weakest first. Tap one for its streak." }), ...w.items.map(x => {
+    const [k, word] = wrBand(x.n, w.n), on = WR.open === x.m.id;
+    return gh("button", { class: "gwrn", "aria-expanded": String(on), onclick: () => wrTap(() => { WR.open = on ? "" : x.m.id; }) },
+      gh("span", { class: "t" }, gh("span", { dir: "auto", text: x.m.e + " " + x.m.name }), gh("b", { text: x.n + "/" + w.n })),
+      gh("span", { class: "gwrbar", style: "--k:" + k + ";--p:" + (x.n / w.n).toFixed(3) }, gh("i")),
+      on ? gh("span", { class: "m" }, gh("span", { class: "gwrdots" }, ...w.days.map((d, i) => { const ok = w.M.done.has(d + "|" + x.m.id); return gh("i", { class: ok ? "on" : null, text: wrDow(d, "narrow") + (ok ? " ✓" : w.live[i] ? " –" : "") }); })),
+        gh("span", { text: "🔥 Streak " + x.cur + (x.paused ? " (paused, not lost)" : "") + " · best " + x.best + " · " + word }), gh("span", { text: "One blank day pauses a streak. Two in a row, or a missed day, start it again." })) : null);
+  })];
+}
+/* Hifz counts the surahs of his HIFZ list, other goals count milestones. Shared with the focus goals on Today. */
+function gProgress(g) {
+  const hz = g.id === "g03" ? GOALS.hifz : [], of = hz.length || g.ms.length, k = hz.length ? hz.filter(x => x.done).length : g.msDone;
+  return { of, k, p: of ? Math.min(1, k / of) : 0, unit: hz.length ? "surahs memorised" : "milestones reached" };
+}
+function wrGoals() {
+  const today = gIso(gToday()), left = g => { const due = gParseDay(g.deadline); return due ? Math.round((new Date(due + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5) : null; };
+  const focus = FOCUS.map(id => GOALS.goals.find(g => g.id === id)).filter(Boolean);
+  const dated = GOALS.goals.filter(g => g.list === "Active" && !FOCUS.includes(g.id) && g.deadline && (left(g) == null || left(g) >= 0)).sort((a, b) => (left(a) ?? 1e6) - (left(b) ?? 1e6));
+  const card = g => { const { of, k, p, unit } = gProgress(g), n = left(g);
+    return gh("button", { class: "gwrn", onclick: () => { GOALS.sheet?.close(); gOpen(g.id); } },
+      gh("span", { class: "t" }, gh("span", { dir: "auto", class: wrCls(g.title), text: g.emoji + " " + g.title }), gh("b", { text: n != null ? (n > 0 ? n + " d left" : n === 0 ? "today" : "") : g.deadline ? String(g.deadline) : "" })),
+      of ? gh("span", { class: "gwrbar", style: "--p:" + Math.max(.02, p).toFixed(3) }, gh("i")) : null,
+      gh("span", { class: "m" }, of ? gh("span", { text: k + " of " + of + " " + unit }) : null, gh("span", { dir: "auto", class: wrCls(g.next), text: "Next: " + (g.next || "set a next step") + " ›" }))); };
+  return [gh("h3", { text: "Focus goals" }), ...focus.map(card), dated.length ? gh("h3", { text: "Coming deadlines" }) : null, ...dated.map(card), focus.length || dated.length ? null : gh("div", { class: "gsub", text: "No focus goals yet." })];
+}
+/* The 3 priorities live in WEEKLY: WEEK_START | TARGET_1..3 | REVIEW. The last row for a week wins, like the log tabs. */
+function wrNext(w) {
+  const wk = gIso(gDayAdd(new Date(w.days[0] + "T12:00:00"), 7)), end = gIso(gDayAdd(new Date(wk + "T12:00:00"), 6)), saved = GOALS.weekly?.get(wk) || ["", "", ""], key = i => "wr-" + wk + "-" + i;
+  const out = [gh("div", { class: "gsub", text: "For " + wrFmt(wk) + " – " + wrFmt(end) })];
+  if (end < gIso(gToday())) out.push(...(saved.some(Boolean) ? saved.filter(Boolean).map((t, i) => gh("div", { class: "gwin" }, gh("span", { dir: "auto", class: wrCls(t), text: (i + 1) + ". " + t }))) : [gh("div", { class: "gsub", text: "No priorities were set for that week." })]));
+  else if (!GOALS.weekly) out.push(gh("div", { class: "gsub", text: "Couldn't read the WEEKLY tab of your goals sheet. Refresh to try again." }));
+  else {
+    const inp = saved.map((t, i) => gh("input", { type: "text", class: wrCls(t), "data-k": key(i), value: t, maxlength: 160, placeholder: "Priority " + (i + 1), "aria-label": "Priority " + (i + 1) + " for next week" }));
+    const save = gh("button", { class: "gadd", text: WR.saving ? "Saving…" : "Save priorities", disabled: !!WR.saving, onclick: () => wrSave(wk, inp.map(x => x.value.trim()), key) });
+    inp.forEach(x => { x.onkeydown = e => { if (e.key === "Enter") save.click(); }; });
+    out.push(...inp, save);
+  }
+  if (WR.msg) out.push(gh("div", { class: "gnzm " + (WR.msg.ok ? "ok" : "bad"), role: "status", text: WR.msg.text }));
+  out.push(gh("button", { class: "gwrsave", style: "min-height:46px;border-radius:14px;font-weight:700", text: "⬇ Save Weekly Recap Image", onclick: () => wrImage(w, wk) }));
+  /* A picture drawn with its amounts showing blurs with the other money figures; one drawn under the 👁 button has none to hide. */
+  if (WR.img) out.push(gh("img", { class: "gwrimg" + (WR.imgMoney ? " money" : ""), src: WR.img, alt: "Your weekly recap picture" }), gh("div", { class: "gsub", style: "text-align:center", text: "No download? Press and hold the picture to save it." }));
+  return out;
+}
+async function wrSave(wk, t, key) {
+  if (WR.saving) return;
+  WR.saving = true; WR.msg = null; wrTap(() => {});
+  try {
+    await gEnqueue(async () => {
+      /* Read the rows again first: the Monday report writes to this tab too. */
+      const v = (await gCall("get_values", { range: "WEEKLY!A2:A" }))?.payload?.values || []; let row = 0;
+      v.forEach((x, i) => { if (gParseDay(x[0]) === wk) row = i + 2; });
+      if (row) await gCall("update_values", { range: "WEEKLY!B" + row + ":D" + row, values: [t] });
+      else await gCall("append_values", { range: "WEEKLY!A1", values: [[wk, ...t, ""]] });
+    });
+    GOALS.weekly.set(wk, t); WR.msg = { ok: true, text: "✓ Saved for next week." };
+    /* Typing that went on during the save stays. */
+    t.forEach((x, i) => { const e = document.querySelector('[data-k="' + key(i) + '"]'); if (e ? e.value.trim() === x : gStash.get(key(i))?.v.trim() === x) { gStash.delete(key(i)); if (e) gClean(e); } });
+  } catch { WR.msg = { ok: false, text: "Not saved. Your words are still here: check your connection or sign in, then tap Save again." }; }
+  WR.saving = false; wrTap(() => {});
+}
+
+/* ---- the picture: 780 x 1040, always the dark palette, drawn on this device only ---- */
+const WR_PNG = { bg: "#0E131B", bg2: "#131A24", box: "#1A2431", line: "rgba(255,255,255,.10)", ink: "#EAF0F6", muted: "#8E9EB2", accent: "#6CA6D9", track: "#2A3647" };
+function wrCanvas(w, pr) {
+  const P = WR_PNG, c = document.createElement("canvas"); c.width = 780; c.height = 1040;
+  const x = c.getContext("2d"), hush = document.body.classList.contains("hush"), F = '"IBM Plex Sans",system-ui,sans-serif', D = '"Archivo","Helvetica Neue",Arial,sans-serif';
+  const safe = t => hush && WR_MONEY.test(t) ? "•••" : t;
+  const fit = (t, max) => { t = String(t); if (x.measureText(t).width <= max) return t; const a = [...t]; while (a.length && x.measureText(a.join("") + "…").width > max) a.pop(); return a.join("").trimEnd() + "…"; };
+  const text = (t, X, Y, font, color, max = 700, align = "left") => { x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = "ltr"; x.fillText(fit(t, max), X, Y); };
+  /* His own words may be Arabic: those lines run from the right edge of their box. */
+  const own = (t, X, Y, font, max) => { x.font = font; x.fillStyle = P.ink; const rtl = /^[^A-Za-z]*[\u0590-\u08FF]/.test(t); x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; x.fillText(fit(t, max), rtl ? X + max : X, Y); };
+  const rr = (X, Y, W, H, r, fill) => { x.beginPath(); x.roundRect(X, Y, W, H, r); x.fillStyle = fill; x.fill(); };
+  const box = (X, Y, W, H) => { rr(X, Y, W, H, 22, P.box); x.strokeStyle = P.line; x.lineWidth = 1; x.stroke(); };
+  const g = x.createLinearGradient(0, 0, 0, 1040); g.addColorStop(0, P.bg); g.addColorStop(1, P.bg2); x.fillStyle = g; x.fillRect(0, 0, 780, 1040);
+  text("✨ Week in Review", 40, 66, "800 34px " + D, P.ink); text(wrRange(w) + (w.sofar ? " · so far" : ""), 40, 98, "500 19px " + F, P.muted);
+  /* ring and days */
+  box(32, 120, 716, 236);
+  x.lineWidth = 16; x.lineCap = "round"; x.strokeStyle = P.track; x.beginPath(); x.arc(142, 226, 72, 0, 7); x.stroke();
+  if (w.pct) { x.strokeStyle = P.accent; x.beginPath(); x.arc(142, 226, 72, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * w.pct / 100); x.stroke(); }
+  text(w.pct == null ? "–" : w.pct + "%", 142, 235, "800 38px " + D, P.ink, 130, "center"); text("must-dos", 142, 260, "500 15px " + F, P.muted, 120, "center");
+  text(wrTrend(w), 142, 336, "600 15px " + F, P.muted, 200, "center");
+  w.days.forEach((d, i) => { const X = 290 + i * 62, h = w.of ? 130 * w.byDay[i] / w.of : 0; rr(X, 302, 34, 2, 0, P.track);
+    if (h) rr(X, 302 - h, 34, h, [6, 6, 0, 0], P.accent);
+    text(w.live[i] ? String(w.byDay[i]) : "·", X + 17, 292 - h, "700 17px " + F, P.ink, 50, "center"); text(wrDow(d), X + 17, 328, "500 15px " + F, P.muted, 60, "center"); });
+  /* four numbers */
+  wrTiles(w).forEach(([t, v, s, money], i) => { const X = 32 + i * 182; box(X, 372, 170, 104);
+    text(t, X + 14, 400, "600 15px " + F, P.muted, 142); text(money && hush ? "€ •••" : v, X + 14, 432, "800 " + (i === 2 ? 17 : 23) + "px " + D, P.ink, 144); text(money && hush ? "hidden" : s, X + 14, 459, "500 13px " + F, P.muted, 144); });
+  /* wins */
+  box(32, 492, 716, 146); text("🏆 Achieved", 52, 524, "700 18px " + D, P.accent);
+  if (w.wins.length) w.wins.forEach((y, i) => own(safe(y.t), 52, 556 + i * 30, "500 18px " + F, 676)); else text("A quiet week.", 52, 556, "500 18px " + F, P.muted);
+  /* must-dos, weakest first, in two columns */
+  box(32, 654, 716, 200); text("Must-dos, weakest first", 52, 686, "700 18px " + D, P.accent);
+  const half = Math.ceil(Math.min(10, w.items.length) / 2);
+  if (w.n) w.items.slice(0, 10).forEach((y, i) => { const X = i < half ? 52 : 404, Y = 714 + (i % half) * 29; own(y.m.e + " " + gMustShort(y.m), X, Y, "500 15px " + F, 180);
+    rr(X + 192, Y - 10, 90, 9, 5, P.track); if (y.n) rr(X + 192, Y - 10, Math.max(9, 90 * y.n / w.n), 9, 5, wrBand(y.n, w.n)[2]); text(y.n + "/" + w.n, X + 324, Y, "700 15px " + F, P.ink, 40, "right"); });
+  /* next week */
+  box(32, 870, 716, 138); text("Next week · 3 priorities", 52, 902, "700 18px " + D, P.accent);
+  pr = pr.filter(Boolean);
+  if (pr.length) pr.forEach((t, i) => own((i + 1) + ". " + safe(t), 52, 932 + i * 28, "500 17px " + F, 676)); else text("Not set yet.", 52, 932, "500 17px " + F, P.muted);
+  return c;
+}
+async function wrImage(w, wk) {
+  /* The picture shows what is in the three boxes right now, saved or not. */
+  const pr = (GOALS.weekly?.get(wk) || ["", "", ""]).map((t, i) => document.querySelector('[data-k="wr-' + wk + "-" + i + '"]')?.value.trim() ?? t);
+  try {
+    await Promise.all(["800 34px Archivo", "700 18px Archivo", '500 18px "IBM Plex Sans"', '700 15px "IBM Plex Sans"'].map(f => document.fonts.load(f))).catch(() => {});
+    const url = wrCanvas(w, pr).toDataURL("image/png"), a = gh("a", { href: url, download: "week-in-review-" + w.days[0] + ".png" });
+    document.body.append(a); a.click(); a.remove(); WR.img = url; WR.imgMoney = !document.body.classList.contains("hush"); WR.msg = null;
+  } catch { WR.msg = { ok: false, text: "Couldn't make the picture on this device." }; }
+  wrTap(() => {}); document.querySelector(".gwrimg")?.scrollIntoView({ block: "nearest" });
 }
 function gThisWeek() {
   const t0 = gToday(), mon = gDayAdd(t0, -((t0.getDay() + 6) % 7)), from = gIso(mon), to = gIso(t0);

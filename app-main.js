@@ -251,6 +251,8 @@ let rows = [];
 let income = {};
 
 let receipts = [], items = [];
+/* An empty tab that was read is not the same as one still loading. */
+let receiptsLoaded = false, itemsLoaded = false;
 
 let lastSync = null;
 
@@ -3354,6 +3356,7 @@ function onErr(e) {
     rows = [];
     items = [];
     receipts = [];
+    receiptsLoaded = itemsLoaded = false;
     renderAll();
   }
   banner("err", errCopy(e), e?.code === "approval_required" ? {
@@ -3415,11 +3418,13 @@ function watch() {
   }, (ev => {
     if (ev.type === "error") return;
     receipts = parseReceipts(ev.result.payload?.values);
+    receiptsLoaded = true;
     checkDup();
     try {
       renderFood();
       renderHero();
       renderDaily();
+      window.gFoodReady?.();
     } catch {}
   }), opt));
   unsub.push(mcp.watchTool(SERVER, "get_values", {
@@ -3427,21 +3432,37 @@ function watch() {
     range: "ITEMS!A2:M"
   }, (ev => {
     if (ev.type === "error") return;
-    items = (ev.result.payload?.values || []).map((v => ({
-      date: parseDate(v[1]),
-      name: v[3],
-      key: v[5],
-      eur: num(v[9])
-    })));
+    items = parseItems(ev.result.payload?.values);
+    itemsLoaded = true;
     renderItems();
+    try { window.gFoodReady?.(); } catch {}
   }), opt));
 }
+
+const parseItems = values => (values || []).map((v => ({
+  rid: v[0],
+  cat: String(v[11] || "").trim(),
+  date: parseDate(v[1]),
+  name: v[3],
+  key: v[5],
+  eur: num(v[9])
+})));
 
 /* RECEIPTS rows: col H = RESPONSIBLE, so family rows stay out of his own food, like in EXPENSES. */
 function parseReceipts(values) {
   return (values || []).map((v => ({ id: v[0], date: parseDate(v[1]), store: v[2], eur: num(v[4]), cat: String(v[6] || "").trim(), resp: String(v[7] || "").trim() })));
 }
 const isOwnFoodReceipt = r => isOwnFood({ cat: r.cat || "", desc: r.store || "", resp: r.resp || "" });
+
+/* Own food money (EUR) between two days, both included ("YYYY-MM-DD"), for the Week in Review. EXPENSES has no day dates, so this reads RECEIPTS
+   and takes off the item lines that aren't his food (giving, household, bought for someone who pays back). null until both tabs are in. */
+function foodBetween(from, to) {
+  if (!receiptsLoaded || !itemsLoaded) return null;
+  const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const mine = receipts.filter(r => r.date && key(r.date) >= from && key(r.date) <= to && isFinite(r.eur) && isOwnFoodReceipt(r)), ids = new Set(mine.map(r => r.id));
+  const off = items.filter(i => ids.has(i.rid) && /^(giving|household|reimburs)/i.test(i.cat) && isFinite(i.eur)).reduce((s, i) => s + i.eur, 0);
+  return Math.max(0, mine.reduce((s, r) => s + r.eur, 0) - off);
+}
 
 async function refresh(force) {
   if (!mcp) return;
@@ -3463,7 +3484,9 @@ async function refresh(force) {
       });
       rows = parseExpenses(r.payload?.values);
       /* the website has no cache to clear, so read RECEIPTS again too: Today, This week and the duplicate check use it */
-      try { const rr = await mcp.callTool(SERVER, "get_values", { spreadsheetId: ITEMSHEET, range: "RECEIPTS!A2:L" }); receipts = parseReceipts(rr.payload?.values); checkDup(); } catch {}
+      try { const rr = await mcp.callTool(SERVER, "get_values", { spreadsheetId: ITEMSHEET, range: "RECEIPTS!A2:L" }); receipts = parseReceipts(rr.payload?.values); receiptsLoaded = true; checkDup(); } catch {}
+      try { const ri = await mcp.callTool(SERVER, "get_values", { spreadsheetId: ITEMSHEET, range: "ITEMS!A2:M" }); items = parseItems(ri.payload?.values); itemsLoaded = true; renderItems(); } catch {}
+      try { window.gFoodReady?.(); } catch {}
       banner();
       setSync();
       renderAll();
