@@ -96,7 +96,7 @@ are in a separate sheet.
   next week's three priorities, to the `WEEKLY` tab, after reading that tab's rows again because the weekly report writes there too. Its food figure comes
   from `foodBetween` in `app-main.js` (dated receipts minus their giving, household and reimbursable items) and is never saved in the goals sheet.
   It shows wins the owner typed, never diary thoughts or Muhasaba text. The recap picture is drawn on a canvas on the device and is not uploaded.
-- The Week bento (`gBento`), 28-day sparkline (`gSparkCard`), Focus goal rings (`gFocus`) and Milestone badges (`gBadges`) in `app-goals.js` are also
+- The Week bento (`gBento`), 28-day sparkline (`gSparkCard`), Focus goal rings (`gFocus`) and Milestone badges (`gBadges`), the catch-up tally (`gNzTally`) and Recently achieved (`gAchList`) in `app-goals.js` are also
   worked out on the device from already-loaded tabs, make no extra sheet reads or writes, and never display diary thoughts or Muhasaba text. The
   digit-roll helper is defined separately in `app-main.js` (`rollNode`) and `app-goals.js` (`gRoll`) so `goals.js` needs no extra `window` bridge in the Claude artifact.
 - Redraws rebuild the goals cards. A new text or number box there needs its own unique `data-k`, or unsaved typing in it is lost.
@@ -115,7 +115,7 @@ are in a separate sheet.
 | `ledgerSignOut` | `loader.js` | The Sign out button in `index.html` |
 | `showView`, `layoutDock`, `viewPicked` | `app-main.js` | Goals uses `showView` and `viewPicked`; `app-start.js` runs `layoutDock` |
 | `gRenderRings` | `app-goals.js` | `renderAll()` in `app-main.js`, so the food figure on Today and the two food figures in Goals → Week update |
-| `gFoodReady` | `app-goals.js` | The receipt and item readers in `app-main.js`, so an open Week in Review fills in its food figure |
+| `gFoodReady` | `app-goals.js` | The receipt and item readers in `app-main.js`, so an open Week in Review fills in its food figure, and Recently achieved its food weeks |
 | `calOpen` | `app-calendar.js` | `showView()` in `app-main.js` |
 
 ## Links into the app
@@ -147,7 +147,7 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
 | Item categories in the items tab (giving, household, reimbursable) | `foodBetween` in `app-main.js` leaves those lines out of the week's food |
 | Columns of the expense, receipt or item tabs | `app-main.js` and the desktop widget both read by position |
 | Rows or columns of the goals sheet's `WIDGET` tab (`A1:M67`) | The My Day widget reads it by position |
-| Columns of `DONE LOG`, `STUDY` or `WEEKLY` | `gParse()`, the Week in Review (`wr…` in `app-goals.js`), and the weekly report that writes them |
+| Columns of `DONE LOG`, `STUDY` or `WEEKLY` | `gParse()`, the Week in Review (`wr…` in `app-goals.js`), Recently achieved (`gAchList`), and the weekly report that writes them |
 | Column positions in the other goals tabs | `gParse()`, the `WIDGET` formulas, and the My Day widget, which writes its "done" marks by position |
 | Colours at the top of `index.html` | The widgets have their own copies, and so does the recap picture (`WR_PNG` and `wrBand` in `app-goals.js`) |
 | A class or id on a money figure, or a new one | The `body.hush` list in `index.html`, or the 👁 button won't blur it |
