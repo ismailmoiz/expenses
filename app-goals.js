@@ -132,6 +132,16 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .gstkbox .gl{font-size:12px;color:var(--muted)}.gstkbox .gv{font:800 20px/1.1 var(--f-display);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .gtally{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
 .gtally svg{height:16px;width:auto;display:block}.gtally line{stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+.gstkbox.wide{grid-column:1/-1;color:inherit;font:inherit;text-align:left;min-width:0}
+.gnzt{display:grid;gap:8px}.gnzt .gv{font:800 26px/1.1 var(--f-display);display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.gnzt .gv small{font-size:14px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.gtal{display:grid;grid-template-columns:repeat(auto-fill,36px);gap:9px 8px}.gtal svg{display:block;width:36px;height:29px}
+.gtal path{fill:none;stroke:color-mix(in srgb,var(--muted) 38%,transparent);stroke-width:1.5;stroke-linecap:round}.gtal path.on{stroke:var(--accent);stroke-width:2.5}
+.gtal path.draw{stroke-dasharray:1.02;animation:gstroke .6s ease-out both}@keyframes gstroke{from{stroke-dashoffset:1.02}to{stroke-dashoffset:0}}
+.gnzm .gtal{display:inline-block;vertical-align:middle;margin-right:9px}.gnzm .gtal svg{width:30px;height:24px}
+.gach{display:grid}.gachr{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:11px;align-items:center;padding:9px 0}.gachr+.gachr{border-top:1px solid var(--line)}
+.gachr>i{font-style:normal;font-size:18px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);border:1px solid var(--accent-line)}
+.gachr b{display:block;font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.gachr small{font-size:12.5px;color:var(--muted)}.gachr>small{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.gtal path.draw{animation:none!important}}
 .gfc-hd{display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:center}
 .gfc-ring{position:relative;width:68px;height:68px;display:grid;place-items:center}
 .gfc-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -522,6 +532,30 @@ function gTally(n) {
   }
   return gh("span", { class: "gtally", role: "img", "aria-label": String(k) }, svg, k > 20 ? gh("small", { class: "gsub", text: "+" + (k - 20) }) : null);
 }
+/* The whole catch-up list as tally marks, five to a bundle (28 Dec, his yes): a faint stroke is waiting, a bright one is prayed. The strokes lean a
+   little, always the same way for the same number, so they look drawn by hand. The one just marked draws itself in; a redraw carries on from there. */
+function gTallyMarks(list, label) {
+  const ns = "http://www.w3.org/2000/svg", box = gh("span", { class: "gtal", ...(label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" }) }), wob = (n, k) => Math.sin(n * 12.9 + k * 4.7) * .9;
+  const now = GOALS.nzDraw, late = now ? Date.now() - now.at : 1e9;
+  for (let g = 0; g < list.length; g += 5) {
+    const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 30 24"); svg.setAttribute("aria-hidden", "true");
+    list.slice(g, g + 5).forEach((x, i) => {
+      const w = k => wob(x.n, k), at = (a, b) => a.toFixed(1) + " " + b.toFixed(1), e = document.createElementNS(ns, "path"), cx = 5.5 + i * 6;
+      e.setAttribute("d", i < 4 ? "M" + at(cx + w(1), 3 + w(2)) + "Q" + at(cx + w(3) * 1.4, 12) + " " + at(cx + w(4), 21 + w(5)) : "M" + at(2, 18.5 + w(1)) + "Q" + at(15, 12.5 + w(2) * 1.6) + " " + at(28, 5 + w(3)));
+      e.setAttribute("pathLength", "1");
+      const draw = x.done && now?.n === x.n && late < 600;
+      e.setAttribute("class", (x.done ? "on" : "") + (draw ? " draw" : "")); if (draw) e.style.animationDelay = -late + "ms";
+      svg.append(e);
+    });
+    box.append(svg);
+  }
+  return box;
+}
+/* The count with its picture. Used in the catch-up list and on Goals > Week. */
+function gNzTally(note) {
+  const all = GOALS.namaaz, k = all.filter(x => x.done).length;
+  return gh("div", { class: "gnzt" }, gh("div", { class: "gv" }, gRoll(String(k), "nz-all"), gh("small", { text: "of " + all.length + " prayed" + (note ? " · " + note : "") })), gTallyMarks(all, k + " of " + all.length + " prayed"));
+}
 /* Ambient Midnight Horizon layer inside Today's sky card: pure SVG + CSS transform/opacity, zero nested blur. */
 function gSkyHorizon() {
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
@@ -636,8 +670,8 @@ function gRenderRings() {
   document.querySelector(".gthisw")?.replaceWith(gThisWeek());
 }
 if (typeof window !== "undefined") window.gRenderRings = gRenderRings;
-/* The ledger calls this when receipts arrive, so an open Week in Review fills in its food figure. */
-if (typeof window !== "undefined") window.gFoodReady = () => { if (GOALS.sheet?.build === wrDeck) gSheetRedraw(); };
+/* The ledger calls this when receipts arrive, so an open Week in Review fills in its food figure and Recently achieved its food weeks. */
+if (typeof window !== "undefined") window.gFoodReady = () => { if (GOALS.sheet?.build === wrDeck) gSheetRedraw(); document.getElementById("gAch")?.replaceWith(gAchieved()); };
 const gFrom = (t, today) => t.day && t.day < today ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "";
 /* One list, the widget's order: Do now, catch-up Namaaz, the next three to-dos, what is done, a quick add, then the website's extras. */
 function gActions(today) {
@@ -659,13 +693,16 @@ function gActions(today) {
 function gNamaazRow(today) {
   const all = GOALS.namaaz || []; if (!all.length) return null;
   const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done), name = x => x.name + (x.qasr ? " (Qasr)" : "");
-  const row = gh("div", { class: "gact" }, gh("button", { class: "gat", "aria-label": "Catch-up Namaaz" + (next ? ", next is number " + next.n + ", " + name(next) + ", of " + all.length : ", all prayed") + ". Opens the list.", onclick: () => gSheet("🕌 Catch-up Namaaz", () => gNamaazBox(today)) },
+  const row = gh("div", { class: "gact" }, gh("button", { class: "gat", "aria-label": "Catch-up Namaaz" + (next ? ", next is number " + next.n + ", " + name(next) + ", of " + all.length : ", all prayed") + ". Opens the list.", onclick: gNamaazSheet },
       ...(next ? [gh("b", { text: "🕌 ↻ Next #" + next.n }), gh("small", { text: " " + name(next) })] : ["🕌 All " + all.length + " prayed. Alhamdulillah."])),
     last ? gh("button", { class: "gundo2", "aria-label": "Undo #" + last.n + " " + name(last), disabled: !!GOALS.nzBusy, text: "↶ Undo", onclick: () => gNamaazSet(last, false, today) }) : null,
     next ? gh("button", { class: "gpray", "aria-label": "Prayed: #" + next.n + " " + name(next), disabled: !!GOALS.nzBusy, text: "Prayed", onclick: () => gNamaazSet(next, true, today) }) : null);
   const m = GOALS.nzMsg; /* what happened to the last tap, so same-named prayers never look unchanged */
-  return gh("div", { id: "gNz" }, row, m ? gh("div", { class: "gnzm " + (m.ok === false ? "bad" : m.ok ? "ok" : ""), role: "status", text: m.text }) : null);
+  /* the bundle of five he is filling, so the tap shows its stroke here too */
+  const g = m && last ? Math.floor(all.indexOf(last) / 5) * 5 : 0;
+  return gh("div", { id: "gNz" }, row, m ? gh("div", { class: "gnzm " + (m.ok === false ? "bad" : m.ok ? "ok" : ""), role: "status" }, last && m.ok !== false ? gTallyMarks(all.slice(g, g + 5)) : null, m.text) : null);
 }
+const gNamaazSheet = () => gSheet("🕌 Catch-up Namaaz", () => gNamaazBox(gIso(gToday())));
 const gHifzSheet = () => GOALS.hifz.length && gSheet("📖 Hifz", () => { const b = gHifzBox(gIso(gToday())); b.id = "gHz"; return b; });
 const gSabakSheet = () => gSabakBox() && gSheet("🎧 Pending sabaks", () => { const b = gSabakBox(); b.id = "gSb"; return b; });
 /* The website's extras: Hifz, sabaks, grocery list, coming days (today first, his ask 22 Dec, so folded), diary. */
@@ -852,7 +889,7 @@ function gNamaazBox(today) {
   const label = x => x.name + (x.qasr ? " (Qasr)" : "");
   const tag = x => "#" + x.n + " " + label(x);
   const box = gh("div", { class: "gtodo gnz" });
-  box.append(gh("div", { class: "gsub", style: "font-weight:700", text: "🕌 Catch-up Namaaz · in your order" }));
+  box.append(gNzTally("in your order"));
   /* the line of the list around where he is: the last one done, the next, and the 3 after it */
   const at = next ? all.indexOf(next) : all.length;
   const strip = gh("div", { class: "gnzs", role: "list" });
@@ -919,7 +956,7 @@ function gHifzSet(x, on, today) {
 }
 function gNamaazSet(x, on, today) {
   const was = { done: x.done, on: x.on }, name = "#" + x.n + " " + x.name + (x.qasr ? " (Qasr)" : "");
-  x.done = on; x.on = on ? today : ""; GOALS.nzBusy = true;
+  x.done = on; x.on = on ? today : ""; GOALS.nzBusy = true; GOALS.nzDraw = on ? { n: x.n, at: Date.now() } : null;
   GOALS.nzMsg = { text: (on ? "Saving " + name + " as prayed…" : "Taking back " + name + "…") }; gRender();
   gEnqueue(() => gCall("update_values", { range: "NAMAAZ!D" + x.row + ":E" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
     .then(() => { GOALS.nzMsg = { ok: true, text: on ? "✓ " + name + " saved as prayed." : "↶ " + name + " is open again." }; })
@@ -944,7 +981,7 @@ const gRender = gKept(function gRender0() {
   gGrocery();
 });
 /* Growth (25 Dec, his ask): four short pages instead of one long scroll. The choice is kept in GOALS.gTab and on this phone. */
-const G_VIEWS = [["week", "Week", () => [gReviewCard(), gBento(), gDoneWeek(), gSparkCard(), gThisWeek(), gScore(), gWeeks4(), gPixels()]], ["goals", "Goals", () => [gFocus(), gOthers(), gBadges(), gShelf(), gDuas(), gWall()]],
+const G_VIEWS = [["week", "Week", () => [gReviewCard(), gBento(), gDoneWeek(), gSparkCard(), gThisWeek(), gScore(), gWeeks4(), gPixels()]], ["goals", "Goals", () => [gFocus(), gOthers(), gAchieved(), gBadges(), gShelf(), gDuas()]],
   ["health", "Health", () => [gStepsCard(), gFoodCard()]], ["reflect", "Reflect", () => [gDiary(), gMuhasaba()]]];
 try { GOALS.gTab = localStorage.getItem("goals.tab"); } catch {}
 const gViewAt = () => Math.max(0, G_VIEWS.findIndex(v => v[0] === GOALS.gTab));
@@ -1133,10 +1170,10 @@ function wrOpen(day) {
   const tt = gTimes(t0); return !!tt && new Date() < tt.sehri;
 }
 /* His fair rule (27 Dec): one blank day pauses a streak, two blank days in a row or a "missed" end it. */
-function wrStreak(id, end, M) {
+function wrStreak(id, end, M, each) { /* each(length, day): called for every day the streak grows */
   let cur = 0, best = 0, blank = 0;
   if (M.start) for (let d = new Date(M.start + "T12:00:00"), k = gIso(d); k <= end; d = gDayAdd(d, 1), k = gIso(d)) {
-    if (M.done.has(k + "|" + id)) { cur++; blank = 0; best = Math.max(best, cur); }
+    if (M.done.has(k + "|" + id)) { cur++; blank = 0; best = Math.max(best, cur); each?.(cur, k); }
     else if (M.missed.has(k + "|" + id)) { cur = 0; blank = 0; }
     else if (!wrOpen(k) && ++blank >= 2) cur = 0;
   }
@@ -1152,15 +1189,18 @@ function wrShare(off, M = wrMarks()) {
 }
 /* DONE LOG lines that read like something finished, not a daily tick. */
 const WR_MILE = /\ball of (?:juz|surah) [\w-]+|\bjuz \d+ (?:done|complete)|\b(?:paper|exam|imtihan)s? (?:done|given|passed)|\b(?:memori[sz]ed|completed|finished|passed|khatam)\b/i;
+function wrMiles(log) {
+  const seen = new Set();
+  return log.filter(x => {
+    if (x.status === "missed" || /\b(not|left|missed)\b/i.test(x.what)) return false;
+    const m = x.what.match(WR_MILE), key = m && (/^all of/i.test(m[0]) ? m[0].toLowerCase() : x.what.toLowerCase());
+    return !!m && !seen.has(key) && !!seen.add(key);
+  });
+}
 function wrWins(w) {
   const inW = d => d >= w.days[0] && d <= w.days[6];
   const mine = GOALS.journal.filter(j => inW(j.day)).flatMap(j => j.wins.map(t => ({ t, day: j.day })));
-  const seen = new Set(), miles = [];
-  (GOALS.doneLog || []).forEach(x => {
-    if (!inW(x.day) || x.status === "missed" || /\b(not|left|missed)\b/i.test(x.what)) return;
-    const m = x.what.match(WR_MILE), key = m && (/^all of/i.test(m[0]) ? m[0].toLowerCase() : x.what.toLowerCase());
-    if (m && !seen.has(key)) { seen.add(key); miles.push({ t: gTc(x.type)[0] + " " + x.what, day: x.day }); }
-  });
+  const miles = wrMiles((GOALS.doneLog || []).filter(x => inW(x.day))).map(x => ({ t: gTc(x.type)[0] + " " + x.what, day: x.day }));
   const out = []; for (let i = 0; i < Math.max(mine.length, miles.length); i++) [mine[i], miles[i]].forEach(x => x && out.push(x));
   /* A quiet week still has something to show: its own numbers. */
   if (w.nz) out.push({ t: "🕌 " + w.nz + " catch-up Namaaz prayed" });
@@ -1173,6 +1213,13 @@ function wrWins(w) {
 function wrSabaks(t) {
   if (!/\b(pending|catch-?up)\b/i.test(t) || !/\bsaba[kq]s?\b/i.test(t) || /\bsaba[kq]s?\s+(are\s+|still\s+)*(left|remaining|to go)\b/i.test(t)) return 0;
   const m = t.match(/(?:^|[^#\d])(\d{1,2})\s+(?:pending\s+|catch-?up\s+)?saba[kq]/i); return m ? +m[1] : 1;
+}
+/* A week's own food money and its share of the monthly target; null while the ledger hasn't loaded. */
+function wrFood(days) {
+  let food = null, cap = null;
+  try { if (typeof foodBetween === "function") food = foodBetween(days[0], days[6]); } catch {}
+  try { if (typeof foodTarget === "function") cap = days.reduce((a, d) => a + foodTarget() / new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate(), 0); } catch {}
+  return { food, cap };
 }
 function wrWeek(off) {
   const M = wrMarks(), s = wrShare(off, M), prev = wrShare(off - 1, M), today = gIso(gToday()), days = s.days;
@@ -1189,8 +1236,7 @@ function wrWeek(off) {
   w.nz = GOALS.namaaz.filter(x => x.done && inW(x.on)).length; w.hz = GOALS.hifz.filter(x => x.done && inW(x.on)).length;
   w.sabak = log.reduce((a, x) => a + (x.status === "missed" ? 0 : wrSabaks(x.what)), 0);
   /* Food money comes from the ledger's dated receipts at the moment of drawing; it is never saved in the goals sheet. */
-  try { w.food = typeof foodBetween === "function" ? foodBetween(days[0], days[6]) : null; } catch { w.food = null; }
-  try { w.cap = typeof foodTarget === "function" ? days.reduce((a, d) => a + foodTarget() / new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate(), 0) : null; } catch { w.cap = null; }
+  Object.assign(w, wrFood(days));
   w.wins = wrWins(w);
   return w;
 }
@@ -1511,8 +1557,8 @@ function gSparkCard() {
   const stats = gh("div", { class: "gstkrow" },
     gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🔥 Best active streak" }), gh("div", { class: "gv" }, gRoll(st.cur + " d", "sp-cur")), gh("span", { class: "gsub", text: st.curSub || "active" })),
     gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🏅 All-time best" }), gh("div", { class: "gv" }, gRoll(st.best + " d", "sp-best")), gh("span", { class: "gsub", text: st.bestSub || "in log" })),
-    gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🕌 Catch-up Namaaz" }), gh("div", { class: "gv" }, gTally(w.nz), gh("span", { text: String(w.nz) })), gh("span", { class: "gsub", text: "this week" })),
-    gh("div", { class: "gstkbox" }, gh("span", { class: "gl", text: "🎧 Catch-up Sabaks" }), gh("div", { class: "gv" }, gTally(w.sabak), gh("span", { text: String(w.sabak) })), gh("span", { class: "gsub", text: "this week" }))
+    GOALS.namaaz.length ? gh("button", { class: "gstkbox wide", type: "button", onclick: gNamaazSheet }, gh("span", { class: "gl", text: "🕌 Catch-up Namaaz" }), gNzTally(w.nz + " this week")) : null,
+    gh("div", { class: "gstkbox wide" }, gh("span", { class: "gl", text: "🎧 Catch-up Sabaks" }), gh("div", { class: "gv" }, w.sabak ? gTally(w.sabak) : null, gh("span", { text: String(w.sabak) })), gh("span", { class: "gsub", text: "this week" }))
   );
   return gh("div", { class: "gcard", id: "gSparkCard" },
     gh("h2", { text: "📈 28-day rhythm" }),
@@ -1770,11 +1816,43 @@ function gDuas() {
   return gh("div", { class: "gcard" }, gh("h2", { text: "🤲 My Duas" }), gh("div", { class: "gsub", text: "Held in Dua, with no deadline and no score." }), grid,
     gh("div", { class: "gform gduaadd" }, gh("div", { class: "gaddrow" }, dua, add), words));
 }
-function gWall() {
-  const wall = gh("div", { class: "gwall" });
-  GOALS.goals.filter(g => g.list === "Done").forEach(g => wall.append(gh("span", { text: "🏆 " + g.emoji + " " + g.title })));
-  GOALS.duas.filter(d => d.status === "Fulfilled").forEach(d => wall.append(gh("span", { text: "✨ " + d.emoji + " " + d.title })));
-  return gh("div", { class: "gcard" }, gh("h2", { text: "🏆 Achieved & fulfilled" }), wall);
+/* Recently achieved (28 Dec, his yes): real wins with their day, newest first, worked out from tabs already read. Nothing here is typed or saved, so
+   an undone tick or a corrected log line leaves the list by itself. Diary wins, thoughts and Muhasaba are not used. */
+function gAchList() {
+  const out = [], log = (GOALS.doneLog || []).filter(x => x.status !== "missed"), add = (day, icon, t, sub) => day && out.push({ day, icon, t, sub });
+  const perDay = (list, n) => { const m = new Map(); list.forEach(x => { const v = n(x); if (v) m.set(x.day || x.on, [...(m.get(x.day || x.on) || []), v]); }); return m; };
+  perDay(log, x => wrSabaks(x.what)).forEach((v, day) => { const n = v.reduce((a, b) => a + b, 0); add(day, "🎧", n === 1 ? "Pending sabak finished" : n + " pending sabaks finished"); });
+  const surahs = perDay(GOALS.hifz.filter(x => x.done && x.on), x => x.name + (x.part ? " (" + x.part + ")" : ""));
+  surahs.forEach((v, day) => add(day, "📖", v.join(", ") + " memorised"));
+  /* Papers, a whole Juz and the like, in his logged words; a repeat shows once, on its latest day. */
+  wrMiles(log.filter(x => !wrSabaks(x.what) && !(x.type === "Hifz · Jadid" && surahs.has(x.day))).sort((a, b) => b.day.localeCompare(a.day))).forEach(x => add(x.day, gTc(x.type)[0], x.what));
+  /* A full bundle of the tally, and the whole list. */
+  const nz = GOALS.namaaz.filter(x => x.done && x.on).sort((a, b) => a.on.localeCompare(b.on) || a.n - b.n), before = GOALS.namaaz.filter(x => x.done && !x.on).length;
+  nz.forEach((x, i) => { const k = before + i + 1; if (k === GOALS.namaaz.length) add(x.on, "🕌", "All " + k + " catch-up Namaaz prayed"); else if (k % 5 === 0) add(x.on, "🕌", k + " catch-up Namaaz prayed"); });
+  /* Must-do streaks at 3 (first time only), 7, 14, 21 and every 30 days, by the same fair rule as the Week in Review. */
+  const M = wrMarks(), today = gIso(gToday()), runs = new Map();
+  (GOALS.must || []).forEach(m => { let three = false; wrStreak(m.id, today, M, (n, day) => {
+    if (n === 3 ? three : !(n === 7 || n === 14 || n === 21 || n % 30 === 0)) return;
+    if (n === 3) three = true;
+    const key = day + "|" + n; runs.set(key, [...(runs.get(key) || []), gMustShort(m)]); }); });
+  runs.forEach((v, key) => { const [day, n] = key.split("|"); add(day, "🔥", n + "-day streak", v.join(" · ")); });
+  /* Finished weeks inside the food target. A week without a food receipt says nothing, so it isn't called a win. */
+  for (let off = -1; off >= -6; off--) { const mon = wrMonday(off), days = [...Array(7)].map((_, k) => gIso(gDayAdd(mon, k))), { food, cap } = wrFood(days);
+    if (food > 0 && cap && food <= cap) add(days[6], "🍽️", "Food week under target", wrEur(food) + " of " + wrEur(cap)); }
+  return out.filter(x => x.day <= today).sort((a, b) => b.day.localeCompare(a.day));
+}
+function gAchieved() {
+  const all = gAchList(), shown = all.slice(0, GOALS.achAll ? 30 : 5), today = gIso(gToday()), yd = gIso(gDayAdd(gToday(), -1));
+  const card = gh("div", { class: "gcard", id: "gAch" }, gh("h2", { text: "🏆 Recently achieved" }));
+  card.append(shown.length ? gh("div", { class: "gach", role: "list" }, ...shown.map(x => gh("div", { class: "gachr", role: "listitem" }, gh("i", { "aria-hidden": "true", text: x.icon }),
+    gh("div", {}, gh("b", { dir: "auto", class: wrCls(x.t), text: x.t }), x.sub ? gh("small", { class: wrCls(x.sub), text: x.sub }) : null),
+    gh("small", { text: x.day === today ? "Today" : x.day === yd ? "Yesterday" : wrDow(x.day) + " " + wrFmt(x.day) }))))
+    : gh("div", { class: "gsub", text: "A finished sabak, a 3-day streak or a week under your food target shows here by itself." }));
+  if (all.length > 5) card.append(gh("button", { class: "glink", "aria-expanded": String(!!GOALS.achAll), text: GOALS.achAll ? "Show fewer" : "Show " + (Math.min(all.length, 30) - 5) + " more", onclick: () => { GOALS.achAll = !GOALS.achAll; card.replaceWith(gAchieved()); } }));
+  /* Finished goals and fulfilled Duas have no date in the sheet, so they stay as chips. */
+  const wall = [...GOALS.goals.filter(g => g.list === "Done").map(g => "🏆 " + g.emoji + " " + g.title), ...GOALS.duas.filter(d => d.status === "Fulfilled").map(d => "✨ " + d.emoji + " " + d.title)];
+  if (wall.length) card.append(gh("div", { class: "gfh", text: "Goals achieved & Duas fulfilled" }), gh("div", { class: "gwall" }, ...wall.map(t => gh("span", { dir: "auto", text: t }))));
+  return card;
 }
 
 const G_MOODS = ["", "😞", "😕", "😐", "🙂", "😄"];
