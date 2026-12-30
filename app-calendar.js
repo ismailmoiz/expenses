@@ -3,6 +3,7 @@
    - to-dos and Hifz from the owner's private goals sheet (GOALS, app-goals.js)
    - fasting days and Mumineen times (FASTS / mumDay in APP_CONFIG; never estimated)
    - bill dates (DUE in APP_CONFIG)
+   - Hijri dates and the main Miqaats, worked out on the device (calMisri below), so they need no internet or Google Calendar
    - Google Calendar, VIEW ONLY, from the calendars listed in CALENDARS in APP_CONFIG:
      [{ id: "primary", kind: "gcal" }, { id: "...", kind: "deen" }]. Without that row, only the main calendar is read.
    Nothing personal is in this file. It mounts with the goals page, so only the owner sees it. */
@@ -58,7 +59,7 @@ const CAL_FRESH = 10 * 60000;
 .cal .cc{border:1px solid transparent;border-radius:13px;height:66px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--ink);background:var(--tint);min-width:0}
 .cal .cc.fast{background:color-mix(in srgb,var(--teal) 15%,transparent)}
 .cal .cc .ct{display:flex;justify-content:space-between;align-items:baseline}.cal .cc b{font-size:16px}.cal .cc small{font-size:10.5px;color:var(--muted)}
-.cal .cc.now b{background:var(--accent);color:var(--accent-ink);border-radius:7px;padding:0 5px;margin-left:-2px}
+.cal .cc.now b{background:var(--accent);color:var(--accent-ink);border-radius:7px;padding:0 3px;margin-left:-3px}
 .cal .cc[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .cal .cc .cms{display:flex;gap:3px;min-height:5px}.cal .cc .cms i{flex:1;min-width:0;max-width:16px;height:5px;border-radius:3px;background:var(--k)}
 .cal .ckey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;font-weight:600;color:var(--muted)}.cal .ckey span{display:inline-flex;gap:6px;align-items:center}.cal .ckey i{width:12px;height:5px;border-radius:3px;background:var(--k)}
@@ -87,7 +88,7 @@ function calParse(events, kind) {
       const from = new Date(e.start.date + "T00:00"), to = new Date((e.end?.date || e.start.date) + "T00:00"), h = kind === "deen" && title.match(CAL_HIJRI);
       /* Google's end date is the day after the last day; some feeds repeat the start day. */
       const days = Math.max(1, Math.min(60, Math.round((to - from) / 864e5)));
-      for (let k = 0; k < days; k++) out.push({ day: gIso(gDayAdd(from, k)), kind, title, hijri: h ? h[1] + " " + h[2].split("-")[0] : "" });
+      for (let k = 0; k < days; k++) out.push({ day: gIso(gDayAdd(from, k)), kind, title, hijri: !!h });
     } else if (e.start?.dateTime) {
       const s = new Date(e.start.dateTime), t = new Date(e.end?.dateTime || s);
       if (isNaN(s)) continue;
@@ -128,10 +129,49 @@ async function calLoad(d, force) {
   CAL.partial = !!(ok.length && bad.length);
   if (bad.length) slot.at = Date.now() - CAL_FRESH + 60000; /* try again after a minute, when he next looks */
   calRender();
-  if (GOALS.started && typeof gRenderNow === "function") gRenderNow(); /* Today's Hijri day and calendar line */
+  if (GOALS.started && typeof gRenderNow === "function") gRenderNow(); /* Today's calendar line */
 }
 const calGoogle = iso => { const c = CAL.cache.get(iso.slice(0, 7)); if (c) return c.items.filter(x => x.day === iso);
   for (const v of CAL.cache.values()) { const hit = v.items.filter(x => x.day === iso); if (hit.length) return hit; } return []; };
+
+/* ---------- Misri Hijri dates, offline ---------- */
+/* Date conversion and Miqaats adapted from mumineen_calendar_js (the code behind mumineencalendar.com),
+   https://github.com/mygulamali/mumineen_calendar_js, The MIT License (MIT), Copyright (c) 2014 - 2019 Murtaza Gulamali.
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software to deal in it without restriction,
+   provided this notice is kept. The software is provided "as is", without warranty of any kind.
+   Dates only: prayer times are never worked out here, they come from the owner's timetable (gTimes). */
+const CAL_MONTHS = ["Moharram", "Safar", "Rabi I", "Rabi II", "Jumada I", "Jumada II", "Rajab", "Shabaan", "Ramadaan", "Shawwal", "Zilqadah", "Zilhaj"];
+const CAL_MONTH_END = [30, 59, 89, 118, 148, 177, 207, 236, 266, 295, 325]; /* days in the year up to the end of each month */
+const CAL_YEAR_END = [354, 708, 1063, 1417, 1771, 2126, 2480, 2834, 3189, 3543, 3898, 4252, 4606, 4961, 5315, 5669, 6024, 6378, 6732, 7087, 7441, 7796, 8150, 8504, 8859, 9213, 9567, 9922, 10276, 10631]; /* the same for the 30-year cycle */
+function calMisri(d) {
+  /* Local noon, so midnight or a clock change can never move the Hijri day. */
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
+  let y = t.getFullYear(), m = t.getMonth() + 1;
+  if (m < 3) { y--; m += 12; }
+  const a = Math.floor(y / 100), jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + t.getDate() + t.getHours() / 24 + 2 - a + Math.floor(a / 4) - 1524.5;
+  let left = Math.floor(jd - 1948083.5);
+  const cycle = Math.floor(left / 10631); left -= cycle * 10631;
+  const i = CAL_YEAR_END.findIndex(n => left <= n); if (i > 0) left -= CAL_YEAR_END[i - 1];
+  let k = CAL_MONTH_END.findIndex(n => left <= n); if (k < 0) k = 11;
+  return { year: cycle * 30 + i, month: k, day: k ? left - CAL_MONTH_END[k - 1] : left };
+}
+/* Main Miqaats, one line per Hijri month: "day title". "~" = that day's evening (the night before the next Hijri day). */
+const CAL_MIQAATS = [
+  "1 Hijri New Year|7 Urus Syedna Ismail Badruddin (AQ)|10 Yawme Ashura|10 Shahadat Imam Hussain (SA)|10 Urus Syedna Zoeb Bin Musa (AQ)|11 ~Suyum Imam Hussain (SA)|16 Urus Syedna Hatim bin Syedna Ibrahim (AQ)|17 Shahadat Imam Ali Zainulabedin (SA)|17 Urus Syedna Ibrahim Vajihuddin (AQ)",
+  "1 Urus Syedna Ali Bin Syedna Hussain (AQ)|3 Urus Syedna Ali Shamsuddin Bin Syedna Abdullah (AQ)|4 Urus Syedna Abdul Tayyib Zakiyuddin (AQ)|8 Urus Syedna Khattab Bin Hasan Hamdani (AQ)|12 Urus Syedna Ahmed Hamiduddin Kirmani (RA)|20 Chelum Imam Hussain (SA)|22 Urus Syedna Hussain bin Syedna Ali (AQ)|27 Urus Syedna Mohammed Izziuddin (AQ)|28 Shahadat Imam Hassan (SA)",
+  "2 Urus Syedna Abdul Tayyib Zakiyuddin bin Syedna Dawood bin Qutbub Shah (AQ)|10 Urus Syedna Abdullah Badruddin (AQ)|12 Eid Milad un-Nabi (SA)|12 Ayyam al-Ta'abudaat|16 Urus Syedna Mohammed Burhanuddin (AQ)|22 Urus Syedna Ali bin Hanzala (AQ)|25 Urus Syedna Ali Shamsuddin bin Mawlai Hasan (AQ)",
+  "4 Milad Imam uz-Zaman (SA)|16 Urus Syedna Jalal Shamsuddin (AQ) bin Hasan|20 Milad Dai al-Muqaddas, Syedna Mohammed Burhanuddin (AQ)|20 Ayyam al-Ta'abudaat|22 Urus Syedna Musa Kalimuddin (AQ)|27 Urus Syedna Dawood Burhanuddin bin Ajab Shah (AQ)",
+  "10 Shahadat Maulatena Fatema tuz Zahra (SA)",
+  "15 Urus Syedna Dawood Burhanuddin (AQ) bin Qutub Shah|18 Urus Syedna Yusuf Najmuddin (AQ)|23 Urus Syedna Ismail Badruddin (AQ) bin Mawlai Raj|27 Urus Syedna Qutub Khan Qutbuddin Shahid (AQ)|27 Urus Syedna Lamak bin Malik (RA)|28 Urus Syedna Ahmed bin Mubarak (AQ)|28 Urus Syedna Yahya bin Syedna Lamak (AQ)|29 Urus Syedna Mohammed Badruddin (AQ)|29 ~Rajab al-Asab Pehli raat|29 Urus Syedna Qadi Numan bin Mohammed (AQ)",
+  "1 Rajab al-Asab Pehli taarik|4 Urus Syedna Noor Mohammed Nooruddin (AQ)|7 Urus Syedna Shaikh Adam Safiyuddin (AQ)|13 Milad Amir ul-Mumineen (SA)|13 Ayyam ul-Beez|14 Ayyam ul-Beez|14 Urus Syedna Abdul Mutalib Najmuddin (AQ)|15 Ayyam ul-Beez|15 Salaat uz-Zawaal|17 Ayyam al-Barakaat ul-Khuldiyah|18 Urus Syedna Ali Shamsuddin (AQ)|18 Ayyam al-Barakaat ul-Khuldiyah|19 Urus Syedna Taher Saifuddin (AQ)|19 Ayyam al-Barakaat ul-Khuldiyah|26 ~Shab-e-Meraaj|26 Urus Syedna Abdulqadir Najmuddin (AQ)|27 Yawm-al-Maba'th",
+  "1 Urus Syedna Hebatullah Muayyadfiddin (AQ)|14 ~Shab-e-Baraat|15 Urus Syedna Hasan Badruddin (AQ)|16 Urus Syedna Ibrahim bin Husain (AQ)|22 Urus Moulatena Hurratul Maleka (RA)|29 ~Ramadaan al-Moazzan Pehli raat|29 Urus Syedna Ali bin Mawla Mohammed al-Walid (AQ)",
+  "9 Urus Syedna Abdullah Fakhruddin (AQ)|16 ~Lailat al-Fahdil|18 ~Lailat al-Fahdil|19 Shahadat Amir ul-Mumineen (SA)|19 Urus Syedna Mohammed Ezzuddin (AQ)|20 ~Lailat al-Fahdil|21 Wafaat Amir ul-Mumineen (SA)|22 ~Lailat al-Qadr|23 Milad Dai az-Zamaan, Syedna Mufaddal Saifuddin (TUS)|29 ~Lailat al-Thala'theen|30 ~Lailat ul-Eid-ul-Fitr",
+  "1 Yawm al-Eid-ul-Fitr|5 Urus Syedi Abdul Qadir Hakimuddin (AQ)|6 Urus Syedna Hasan Badruddin (AQ)|7 Urus Syedna Mohammed bin Taher (AQ)|8 Urus Syedna Abbas bin Syedna Mohammed (AQ)|9 Urus Syedna Qasim Khan Zainuddin (AQ)|10 Urus Syedna Ibrahim bin Syedna Husain (AQ)|10 Urus Syedna Husain Husamuddin (AQ)|27 Urus Syedi Abdul Qadir Hakimuddin (AQ)",
+  "9 Urus Syedna Fir Khan Shujahuddin (AQ)|11 Urus Syedna Ali bin Mohammed Sulayhi (RA)|12 Urus Syedna Abdul Tayyib Zakiyuddin (AQ)|12 Urus Syedna Abdeali Saifuddin (AQ)|13 Urus Syedna Ali bin Syedna Husain (AQ)|15 Urus Syedna Tayyib Zainuddin (AQ)|19 Urus Syedna Idris Imaduddin (AQ)|21 Urus Syedna Ali Shamsuddin (AQ)|25 Urus Syedna Ali Shamsuddin bin Syedna Hatim (AQ)|27 Zikra Milad",
+  "1 Urus Syedna Mohammed bin Syedna Hatim (AQ)|9 Yawm ul-Arafa|9 ~Lailat al-Eid-al-Adha|10 Yawm al-Eid-al-Adha|11 Takbira|12 Takbira|13 Takbira|16 Urus Syedna Yusuf Najmuddin bin Sulaiman (AQ)|18 Yawm al-Eid-e-Gadhir-e-Khum|27 Urus Syedna Abdul Husain Husamuddin (AQ)|27 Urus Syedna Mohammed Burhanuddin (AQ)"
+].map(line => line.split("|").map(x => { const [, day, eve, title] = x.match(/^(\d+) (~?)(.*)$/); return { day: +day, eve: !!eve, title }; }));
+const calMiqaats = d => { const h = calMisri(d); return CAL_MIQAATS[h.month].filter(x => x.day === h.day)
+  .map(x => ({ kind: "deen", icon: x.eve ? "🌙" : /^Urus/.test(x.title) ? "🕯️" : "🕌", title: x.title, side: x.eve ? "evening" : "" })); };
 
 /* ---------- one day, everything on it ---------- */
 function calBills(d) {
@@ -147,6 +187,8 @@ function calItems(d) {
   const iso = gIso(d), today = gIso(gToday()), any = [], timed = [];
   const g = calGoogle(iso);
   g.filter(x => !x.hijri).forEach(x => (x.from ? timed : any).push({ kind: x.kind, icon: x.kind === "deen" ? (/^Urs/i.test(x.title) ? "🕯️" : "🕌") : "📌", title: x.title, from: x.from, to: x.to }));
+  /* The Miqaats calendar has an entry for every day, so a day without one means it isn't loaded or connected: then the built-in list shows. */
+  if (!g.some(x => x.kind === "deen")) any.push(...calMiqaats(d));
   GOALS.todo.filter(t => t.day === iso || (iso === today && !t.done && (!t.day || t.day < today))).sort((a, b) => a.done - b.done)
     .forEach(t => any.push({ kind: "todo", todo: t, done: t.done, title: t.task + (t.day && t.day < iso ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "") }));
   const next = GOALS.hifz.find(x => !x.done);
@@ -159,10 +201,7 @@ function calItems(d) {
   timed.sort((a, b) => a.from - b.from);
   return { any, timed, all: [...any.filter(x => x.kind === "deen"), ...timed, ...any.filter(x => x.kind !== "deen")] };
 }
-function calHijri(d) {
-  const f = gFastToday(d); if (f) return f.day + " " + f.f.name.split(" ")[0];
-  return calGoogle(gIso(d)).find(x => x.hijri)?.hijri || "";
-}
+const calHijri = d => { const h = calMisri(d); return h.day + " " + CAL_MONTHS[h.month]; };
 
 /* ---------- drawing ---------- */
 function calEv(x, side) {
@@ -233,7 +272,7 @@ function calWeek() {
   for (let k = 0; k < 7; k++) {
     const d = gDayAdd(a, k), { all } = calItems(d), h = calHijri(d);
     box.append(gh("div", { class: "cwd" + (gIso(d) === today ? " now" : "") },
-      gh("button", { class: "cdt", "aria-label": "Open " + calFmt(d, { weekday: "long", day: "numeric", month: "long" }), onclick: () => calGo(d, "day") }, gh("span", { text: calFmt(d, { weekday: "short" }) }), gh("b", { text: String(d.getDate()) }), h ? gh("small", { text: h.replace(/^(\d+ \S{3}).*/, "$1") }) : null),
+      gh("button", { class: "cdt", "aria-label": "Open " + calFmt(d, { weekday: "long", day: "numeric", month: "long" }), onclick: () => calGo(d, "day") }, gh("span", { text: calFmt(d, { weekday: "short" }) }), gh("b", { text: String(d.getDate()) }), h ? gh("small", { text: h.replace(/^(\d+ \S{3})\S*/, "$1") }) : null),
       gh("div", { class: "clist" }, ...(all.length ? all.map(x => calEv(x)) : [gh("div", { class: "cnone", text: "Free" })]))));
   }
   return [box];
