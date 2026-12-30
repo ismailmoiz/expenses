@@ -96,9 +96,18 @@ are in a separate sheet.
   next week's three priorities, to the `WEEKLY` tab, after reading that tab's rows again because the weekly report writes there too. Its food figure comes
   from `foodBetween` in `app-main.js` (dated receipts minus their giving, household and reimbursable items) and is never saved in the goals sheet.
   It shows wins the owner typed, never diary thoughts or Muhasaba text. The recap picture is drawn on a canvas on the device and is not uploaded.
-- The Week bento (`gBento`), 28-day sparkline (`gSparkCard`), Focus goal rings (`gFocus`) and Milestone badges (`gBadges`), the catch-up tally (`gNzTally`) and Recently achieved (`gAchList`) in `app-goals.js` are also
+- The Week bento (`gBento`), 28-day sparkline (`gSparkCard`), Focus goal rings (`gFocus`) and Milestone coins (`gBadges`, pure CSS `.coin`), the catch-up tally (`gNzTally`) and Recently achieved (`gAchList`) in `app-goals.js` are also
   worked out on the device from already-loaded tabs, make no extra sheet reads or writes, and never display diary thoughts or Muhasaba text. The
   digit-roll helper is defined separately in `app-main.js` (`rollNode`) and `app-goals.js` (`gRoll`) so `goals.js` needs no extra `window` bridge in the Claude artifact.
+- Calm motion and glass helpers sit together in `app-goals.js`, need no `window` bridge and read or write no sheet:
+  - `gLensStart` / `gLensPass` (curved-edge glass, Chrome only): adds one hidden `<svg id="glassDefs">` to `<body>` with one `<filter id="lensN">` per card size (`w_h_r_blur`),
+    and sets an inline `backdrop-filter:url(#lensN)` plus the class `lens` on the outer cards in `LENS.sel`. It never touches a card inside another blurred one, a card taller than 1500 px,
+    or any card under `prefers-reduced-transparency`; those keep the plain CSS blur or solid colour. Unused filters are removed on every redraw or resize.
+  - `gFly` (quick-add pill for to-dos, groceries and food): list builders mark the new item's row with `data-fresh` (`gFresh`). It stops by itself when that row leaves the page.
+    The to-do's and grocery item's own redraw after saving waits until the pill has landed.
+  - `gBurst` (one ring, eight flecks): five catch-up Namaaz complete, a step of a focus goal, the day's last habit or last to-do. It shows at the tap, before the save is confirmed.
+  - `gMic` (voice typing, only where the browser has `SpeechRecognition` and the page may use the microphone): fills the box and marks it dirty; it never saves. `gClean` stops it.
+    Chrome sends the sound to Google, so never add it to Muhasaba or the Diary.
 - Redraws rebuild the goals cards. A new text or number box there needs its own unique `data-k`, or unsaved typing in it is lost.
 - Goals data is read by `gLoad()` and turned into objects by `gParse()` in `app-goals.js`. Those two are the reference for its tabs and columns.
 - Goals writes wait in one queue (`gEnqueue`), so quick taps save in order. Log-style tabs only grow, and the last row for a day wins.
@@ -135,6 +144,7 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
   without it this month's food money shows `€ –`.
 - Only the artifact can read a receipt photo with AI. On the website the receipt is typed by hand.
 - Only the website can read Google Health steps.
+- The voice-typing button hides itself in the artifact if the page isn't allowed to use the microphone.
 - `APP_CONFIG` is a copy from the day of the rebuild, so a changed balance shows on the website at the next load but in the artifact only after a rebuild.
 
 ## If you change this, also check that
@@ -152,7 +162,7 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
 | Column positions in the other goals tabs | `gParse()`, the `WIDGET` formulas, and the My Day widget, which writes its "done" marks by position |
 | Colours at the top of `index.html` | The widgets have their own copies, and so does the recap picture (`WR_PNG` and `wrBand` in `app-goals.js`) |
 | A class or id on a money figure, or a new one | The `body.hush` list in `index.html`, or the 👁 button won't blur it |
-| A glass card's class, or a new one | The `prefers-reduced-transparency` list in `index.html` |
+| A glass card's class, or a new one | The `prefers-reduced-transparency` list in `index.html`, and `LENS.sel` / `LENS.outer` in `app-goals.js` |
 | A `window` name, or a new shared one | The table above, and the names the artifact's inline script sets |
 | A `#` link, or the ids `gNz`, `gSb`, `gHz`, `gDiary` | `gJump`, the My Day widget's link (`#myday`), and the weekly reminder's link (`#week-review`) |
 | The main sheet or the Google sign-in client | `CONFIG_SHEET` or `CLIENT_ID` in `loader.js`, plus `LEDGER_IDS` in `APP_CONFIG` for the sheet |
