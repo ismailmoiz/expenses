@@ -51,7 +51,7 @@ sheets are shared with get Money and Add. Today, Calendar and Goals need the pri
 | `loader.js` | Google sign-in, Google API calls, loads the settings, starts the app. Website only |
 | `app-main.js` | Money: charts, balances, entries, quick add, receipts. Also the five-button bar (`VIEWS`, `showView`) |
 | `app-goals.js` | Today and Goals. Appears only if the account can read the private goals sheet |
-| `app-calendar.js` | Calendar: day, week, month. Needs `app-goals.js` |
+| `app-calendar.js` | Calendar: day, week, month, and the offline Hijri dates. Needs `app-goals.js` |
 | `app-start.js` | Runs last: applies the settings, wraps writes in `safeWrites`, starts the loading |
 | `manifest.json`, icons | Lets a phone add the site to its Home screen |
 
@@ -92,6 +92,9 @@ are in a separate sheet.
 - Money data is read again every 60 seconds while the page is visible.
 - Goals data is read again every 5 minutes (`gReload`), but not while the page is hidden, a save is waiting, a sheet is open or the owner is typing.
   Calendar months are kept for 10 minutes (`CAL_FRESH`).
+- Hijri dates are worked out on the device by the Misri algorithm (`calMisri` in `app-calendar.js`, MIT, same source as mumineencalendar.com), so they
+  don't depend on Google Calendar being connected. The calendar's own daily Hijri titles are hidden. The main Miqaats (`CAL_MIQAATS`) show only on days
+  for which the Google Miqaats calendar isn't loaded. Prayer times are never worked out: they come only from the timetable in `APP_CONFIG`.
 - The Week in Review (`wrWeek` in `app-goals.js`) is worked out on the device each time it is drawn, from tabs already read. It writes only the
   next week's three priorities, to the `WEEKLY` tab, after reading that tab's rows again because the weekly report writes there too. Its food figure comes
   from `foodBetween` in `app-main.js` (dated receipts minus their giving, household and reimbursable items) and is never saved in the goals sheet.
@@ -165,5 +168,6 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
 | A glass card's class, or a new one | The `prefers-reduced-transparency` list in `index.html`, and `LENS.sel` / `LENS.outer` in `app-goals.js` |
 | A `window` name, or a new shared one | The table above, and the names the artifact's inline script sets |
 | A `#` link, or the ids `gNz`, `gSb`, `gHz`, `gDiary` | `gJump`, the My Day widget's link (`#myday`), and the weekly reminder's link (`#week-review`) |
+| The Hijri conversion (`calMisri`) | The My Day widget has its own copy |
 | The main sheet or the Google sign-in client | `CONFIG_SHEET` or `CLIENT_ID` in `loader.js`, plus `LEDGER_IDS` in `APP_CONFIG` for the sheet |
 | Sign-in permissions (`SCOPES`, `CAL_SCOPE`, `STEPS_SCOPE` in `loader.js`) | The owner must agree again. See rules 5 and 6 in `AGENTS.md` first |

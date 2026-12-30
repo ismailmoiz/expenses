@@ -530,7 +530,7 @@ function gRenderSteps() {
 }
 const gDone = (day, id) => GOALS.log.get(day + "|" + id) === true;
 
-/* Today shows the Hijri day and the calendar line, so this month is read at the start, not only when he opens Calendar. */
+/* Today shows the calendar line, so this month is read at the start, not only when he opens Calendar. */
 function gCalQuiet() { if (typeof calLoad === "function") calLoad(gToday()).catch(() => {}); }
 
 async function startGoals() {
