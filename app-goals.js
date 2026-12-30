@@ -25,7 +25,7 @@ function gRestore(kept) {
   });
 }
 const gKept = fn => (...a) => { const k = gKeep(); const r = fn(...a); gRestore(k); return r; };
-const gClean = (...els) => els.forEach(e => { if (!e) return; e.dataset.dirty = ""; gStash.delete(e.dataset.k); });
+const gClean = (...els) => els.forEach(e => { if (!e) return; e.dataset.dirty = ""; gStash.delete(e.dataset.k); gMicStop(e.dataset.k); });
 /* Goals' own messages stay up through the minute refresh (#7). */
 const gBanner = (k, m, a) => { if (typeof banner !== "function") return; banner(k, m, a); const b = document.getElementById("banner"); if (b && m) b.dataset.keepUntil = String(Date.now() + 120000); };
 /* A background reload waits while he is typing or a sheet is open. */
@@ -153,13 +153,36 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .gfc-meta{display:grid;gap:4px;min-width:0}
 .grow-bar{grid-column:2;height:4px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:4px}.grow-bar i{display:block;height:100%;border-radius:99px;background:var(--bar);transform-origin:left;transform:scaleX(var(--p))}
 .gbadges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media (max-width:460px){.gbadges{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.gbadge{border:1px solid var(--line);border-radius:16px;background:var(--tint);color:inherit;padding:10px;display:grid;gap:5px;text-align:left;align-content:start;min-height:84px;min-width:0}
-.gbadge.on{background:var(--accent-soft);border-color:var(--accent-line)}
-.gbadge .bh{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:18px;line-height:1}
-.gbadge .bh em{font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
-.gbadge b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}.gbadge small{font-size:11.5px;color:var(--muted);line-height:1.25}
-.gbadge .bbar{height:4px;border-radius:99px;background:var(--track);overflow:hidden}.gbadge .bbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transform-origin:left;transform:scaleX(var(--p))}
+.gbadge{border:1px solid var(--line);border-radius:16px;background:var(--tint);color:inherit;padding:11px 6px 9px;display:grid;gap:4px;justify-items:center;align-content:start;text-align:center;min-width:0}
+.gbadge[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.gbadge b{font-size:13px;line-height:1.2;overflow-wrap:anywhere;margin-top:3px}.gbadge small{font-size:11.5px;color:var(--muted);line-height:1.25;font-variant-numeric:tabular-nums}
+/* Milestone coins: pure CSS metal (sheen + knurled edge) in three quiet tiers; a locked one is a plain disc with a slim progress ring. No blur here. */
+.coin{--m:var(--accent);--hi:color-mix(in srgb,var(--m) 42%,#F4F8FC);--lo:color-mix(in srgb,var(--m) 58%,#18212E);position:relative;isolation:isolate;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:23px;line-height:1}
+.coin.slate{--m:var(--muted)}.coin.sand{--m:var(--sand)}
+.coin i{font-style:normal}
+.coin::before,.coin::after{content:"";position:absolute;border-radius:50%}
+.coin::before{inset:0;z-index:-2;background:repeating-conic-gradient(var(--lo) 0 3deg,var(--hi) 3deg 6deg);box-shadow:0 5px 10px -5px rgba(8,12,18,.6)}
+.coin::after{inset:3.5px;z-index:-1;background:radial-gradient(circle,color-mix(in srgb,var(--m) 62%,var(--surface)) 0 44%,transparent 66%),conic-gradient(from 215deg,var(--lo),var(--m) 40deg,var(--hi) 80deg,var(--m) 125deg,var(--lo) 180deg,var(--m) 220deg,var(--hi) 262deg,var(--m) 305deg,var(--lo));box-shadow:inset 0 0 0 1px var(--hi),inset 0 0 0 2.5px var(--lo)}
+.coin.lock::before{box-shadow:none;background:conic-gradient(var(--accent) calc(var(--p)*1turn),var(--track) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#fff calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#fff calc(100% - 4px))}
+.coin.lock::after{inset:7px;background:var(--tint2);box-shadow:inset 0 1px 0 var(--edge)}
+.coin.lock i{filter:grayscale(.6);opacity:.8}
+/* A new entry flies from its box to its row, then the row glows once. A win gets one soft ring and eight flecks. Only transform and opacity move. */
+.gflyp{position:absolute;z-index:120;pointer-events:none;height:36px;display:flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid var(--accent-line);background:color-mix(in srgb,var(--glass-solid) 84%,transparent);box-shadow:var(--glass-shadow);color:var(--ink);font-size:14px;font-weight:600;will-change:transform,opacity}
+.gflyp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gland{position:relative}.gland>.gglow{position:absolute;inset:0;border-radius:inherit;background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line);pointer-events:none;opacity:0}
+.gburst{position:fixed;z-index:110;width:0;height:0;pointer-events:none}
+.gburst>*{position:absolute;border-radius:50%;opacity:0}
+.gburst b{width:104px;height:104px;left:-52px;top:-52px;border:2px solid var(--accent);background:radial-gradient(closest-side,transparent 45%,var(--accent-soft));animation:gbloom .65s cubic-bezier(.25,.5,.4,1)}
+.gburst i{width:6px;height:6px;left:-3px;top:-3px;background:var(--accent);box-shadow:0 0 7px var(--accent);animation:gfleck .65s cubic-bezier(.25,.5,.4,1)}
+@keyframes gbloom{from{opacity:.95;transform:scale(.18)}to{opacity:0;transform:scale(1)}}
+@keyframes gfleck{0%{opacity:0;transform:rotate(var(--a)) translateX(10px)}25%{opacity:1}to{opacity:0;transform:rotate(var(--a)) translateX(var(--r)) scale(.4)}}
+/* Voice typing */
+.gmic{position:relative;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;align-self:center;padding:0;border-radius:14px;border:1px solid var(--edge);background:var(--tint);font-size:18px;line-height:1}
+.gmic[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.gmic[aria-pressed="true"]::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--accent);pointer-events:none;animation:gmicp 1.4s ease-out infinite}
+@keyframes gmicp{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(1.28)}}
+@media (prefers-reduced-motion:reduce){.gflyp,.gburst{display:none}.gmic::after{animation:none!important}}
+@media (prefers-reduced-transparency:reduce){.gflyp{background:var(--glass-solid)}.coin.lock::after{background:var(--sunk)}}
 /* Date, Hijri day and the three pills share one line; if his numbers or his text size need more room, the pills drop below. */
 .gfacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;font-size:13px;font-weight:600;color:var(--muted)}.gfacts>span{white-space:nowrap}
 .gpills{display:flex;gap:5px;margin-left:auto}
@@ -318,6 +341,122 @@ const gDayAdd = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const gToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
 const gCall = (tool, args) => mcp.callTool(SERVER, tool, { spreadsheetId: GOALS.id, ...args });
 
+/* ---------- calm motion and glass (30 Dec, his ask). Everything here is self-contained: no window bridge, no extra sheet read. ---------- */
+const gCalm = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/* Where the finger was, read before the redraw takes the tapped button away. */
+const gTapAt = () => { const b = window.event?.target?.closest?.("button"); return b ? b.getBoundingClientRect() : null; };
+/* Quick add: `draw` redraws the list with the new item's row marked data-fresh; a small glass pill then flies there from the box.
+   A redraw or a view change takes the row off the page, which ends the flight at once. Resolves when it is over. */
+const gFresh = x => GOALS.fresh === x && x != null;
+let gFlight = null;
+function gFly(src, item, text, draw) {
+  const a = src?.getBoundingClientRect(); gFlight?.(); GOALS.fresh = item;
+  try { draw(); } finally { GOALS.fresh = null; }
+  const seen = e => !!e?.getClientRects().length, marks = [...document.querySelectorAll(".gsheet [data-fresh]"), ...document.querySelectorAll("[data-fresh]")];
+  const row = marks.map(e => seen(e) ? e : e.closest("details")?.querySelector("summary")).find(seen); /* folded away: land on the line that holds it */
+  if (!row || !a?.width || gCalm() || !row.animate) return Promise.resolve();
+  const b = row.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) return Promise.resolve();
+  return new Promise(done => {
+    const w = Math.min(240, a.width), x = a.left + scrollX, y = a.top + scrollY + (a.height - 36) / 2, dx = Math.min(b.left + 6, innerWidth - w - 8) - a.left, dy = b.top + (b.height - 36) / 2 - (a.top + (a.height - 36) / 2);
+    const pill = gh("div", { class: "gflyp", "aria-hidden": "true", style: `left:${x}px;top:${y}px;max-width:${w}px` }, gh("span", { class: wrCls(text), dir: "auto", text }));
+    const anims = []; let over = false, glow = null;
+    const end = () => { if (over) return; over = true; if (gFlight === end) gFlight = null; anims.forEach(n => n.cancel()); pill.remove(); glow?.remove(); row.classList.remove("gland"); done(); };
+    const watch = () => { if (over) return; if (!row.isConnected || !seen(row)) end(); else requestAnimationFrame(watch); };
+    gFlight = end; document.body.append(pill);
+    const fly = pill.animate([{ opacity: 0, transform: "translate3d(0,0,0) scale(.96)" }, { opacity: 1, offset: .12 },
+      { opacity: 1, transform: `translate3d(${dx * .8}px,${dy * .8 - 10}px,0) scale(1)`, offset: .7 }, { opacity: 0, transform: `translate3d(${dx}px,${dy}px,0) scale(.97)` }], { duration: 640, easing: "cubic-bezier(.35,.25,.3,1)", fill: "both" });
+    anims.push(fly);
+    fly.onfinish = () => {
+      if (over) return; pill.remove(); glow = gh("span", { class: "gglow", "aria-hidden": "true" }); row.classList.add("gland"); row.append(glow);
+      anims.push(row.animate([{ transform: "scale(1)" }, { transform: "scale(1.012)", offset: .35 }, { transform: "scale(1)" }], { duration: 480, easing: "ease-out" }));
+      const g = glow.animate([{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: 480, easing: "ease-out" }); anims.push(g); g.onfinish = end;
+    };
+    requestAnimationFrame(watch);
+  });
+}
+/* A win: five catch-up Namaaz complete, a step of a focus goal, or the day's last habit or last to-do. One quiet ring, eight flecks, gone in 0.65 s. */
+function gBurst(at) {
+  if (!at?.width || gCalm()) return;
+  const box = gh("div", { class: "gburst", "aria-hidden": "true", style: `left:${at.left + at.width / 2}px;top:${at.top + at.height / 2}px` }, gh("b"),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => gh("i", { style: `--a:${k * 45 + (k % 2 ? 9 : -6)}deg;--r:${k % 2 ? 44 : 58}px` })));
+  document.body.append(box); setTimeout(() => box.remove(), 640);
+}
+/* Voice typing for to-dos, groceries and food only. Never add it to Muhasaba or the Diary: Chrome sends the sound to Google.
+   The words go into the box as typed text (dirty, so redraws keep them); only his own tap on Add saves them. */
+let gMicOn = null;
+const gMicShow = k => document.querySelectorAll('[data-mic="' + k + '"]').forEach(b => { const on = gMicOn?.k === k; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Listening. Tap to stop" : "Speak instead of typing"); });
+function gMicStop(k) { const m = gMicOn; if (!m || (k && m.k !== k)) return; gMicOn = null; try { m.rec.abort(); } catch {} gMicShow(m.k); }
+function gMic(inp) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, k = inp.dataset.k;
+  if (!SR || document.featurePolicy?.allowsFeature?.("microphone") === false) return null; /* an embedded page without the microphone gets no dead button */
+  const on = gMicOn?.k === k;
+  return gh("button", { class: "gmic", type: "button", "data-mic": k, "aria-pressed": String(on), "aria-label": on ? "Listening. Tap to stop" : "Speak instead of typing", title: "Speak instead of typing (Chrome sends the sound to Google)", text: "🎤", onclick: () => {
+    if (gMicOn?.k === k) { try { gMicOn.rec.stop(); } catch { gMicStop(); } return; } /* stop() still hands over the last words */
+    gMicStop();
+    const box = () => [...document.querySelectorAll('[data-k="' + k + '"]')].find(e => e.getClientRects().length), rec = new SR(), me = { k, rec }, had = (box()?.value || "").trim();
+    rec.lang = navigator.language || "en-GB"; rec.interimResults = true; rec.continuous = false;
+    rec.onresult = e => {
+      if (gMicOn !== me) return; const el = box(); if (!el) return gMicStop();
+      const said = [...e.results].map(r => r[0].transcript).join("").trim(); if (!said) return;
+      el.value = (had ? had + " " : "") + said; if (el.maxLength > 0) el.value = el.value.slice(0, el.maxLength); el.dataset.dirty = "1";
+    };
+    rec.onerror = e => { if (gMicOn === me && /not-allowed|service-not-allowed|audio-capture|network/.test(e.error)) gBanner("warn", e.error === "network" ? "Voice typing needs the internet. Type it instead." : "The microphone is blocked. Allow it for this site in your browser, or type it instead."); };
+    rec.onend = () => { if (gMicOn === me) { gMicOn = null; gMicShow(k); } };
+    gMicOn = me; try { rec.start(); } catch { gMicOn = null; } gMicShow(k);
+  } });
+}
+/* Curved-edge glass (Chrome only): the backdrop bends inward along a rounded bevel. One SVG filter per card size, kept in #glassDefs, only on
+   outer cards, never inside another blurred one. Everywhere else, and above LENS.max px, the cards keep the plain CSS blur. */
+const LENS = { sel: ".gsky,.glist,.gfocs,.ghabs,.ggro,.gx .gcard,.gviews,.dock", outer: ".card,.glass,.gsheetp,header.top,.quick,.cal", max: 1500, bend: 36, bevel: 22, n: 0, maps: new Map(), seen: new Set(), wait: 0, ro: null };
+const gLensOk = () => !!window.CSS?.supports?.("backdrop-filter", "url(#a)") && /Chrome\//.test(navigator.userAgent) && !matchMedia("(prefers-reduced-transparency: reduce)").matches;
+const gLensQueue = () => { LENS.wait ||= requestAnimationFrame(gLensPass); };
+function gLensStart() {
+  if (LENS.ro || !window.ResizeObserver || !window.CSS?.supports?.("backdrop-filter", "url(#a)")) return;
+  LENS.ro = new ResizeObserver(gLensQueue);
+  const main = document.querySelector("main"); if (main) new MutationObserver(gLensQueue).observe(main, { childList: true, subtree: true });
+  matchMedia("(prefers-reduced-transparency: reduce)").addEventListener?.("change", gLensQueue);
+  gLensQueue();
+}
+const gLensOff = e => { if (e.dataset.lens) { delete e.dataset.lens; e.classList.remove("lens"); e.style.removeProperty("backdrop-filter"); } };
+function gLensPass() {
+  LENS.wait = 0;
+  const ok = gLensOk(), both = LENS.sel + "," + LENS.outer, cards = [...document.querySelectorAll(LENS.sel)].filter(e => !e.parentElement?.closest(both));
+  LENS.seen.forEach(e => { if (!e.isConnected) { LENS.ro.unobserve(e); LENS.seen.delete(e); } });
+  cards.forEach(e => { if (!LENS.seen.has(e)) { LENS.seen.add(e); LENS.ro.observe(e); } });
+  /* all reads first, then all writes, so the page is laid out once */
+  const size = ok ? cards.map(e => [e, e.offsetWidth, e.offsetHeight, Math.round(parseFloat(getComputedStyle(e).borderTopLeftRadius)) || 0]) : [], used = new Set();
+  if (!ok) cards.forEach(gLensOff);
+  size.forEach(([e, w, h, r]) => {
+    if (!w || !h) { if (e.dataset.lens) used.add(e.dataset.lens); return; } /* on a hidden view: keep what it had */
+    if (h > LENS.max) return gLensOff(e);
+    const blur = e.matches(".dock") ? 8 : 12, key = [w, h, r, blur].join("_"), m = LENS.maps.get(key) || gLensMake(key, w, h, r, blur); used.add(key);
+    if (!m.ready) return gLensOff(e); /* the pass after its picture has loaded puts it on */
+    if (e.dataset.lens !== key) { e.dataset.lens = key; e.classList.add("lens"); e.style.setProperty("backdrop-filter", `url(#${m.id}) saturate(1.35)`); }
+  });
+  LENS.maps.forEach((m, key) => { if (!used.has(key)) { m.node.remove(); LENS.maps.delete(key); } });
+}
+/* Red and green say how far each pixel's backdrop is taken from, left-right and up-down; mid grey (the middle of the card) means not at all. */
+function gLensMake(key, w, h, r, blur) {
+  const ns = "http://www.w3.org/2000/svg", mk = (n, at, ...kids) => { const e = document.createElementNS(ns, n); for (const k in at) e.setAttribute(k, at[k]); e.append(...kids); return e; };
+  let defs = document.getElementById("glassDefs");
+  if (!defs) { defs = mk("svg", { id: "glassDefs", width: 0, height: 0, "aria-hidden": "true", style: "position:absolute" }); document.body.append(defs); }
+  const W = Math.ceil(w / 2), H = Math.ceil(h / 2), cv = document.createElement("canvas"), bev = Math.min(LENS.bevel, w / 2, h / 2); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"), im = x.createImageData(W, H), d = im.data; r = Math.min(r, w / 2, h / 2);
+  for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++, o += 4) {
+    const px = (i + .5) * w / W - w / 2, py = (j + .5) * h / H - h / 2, qx = Math.abs(px) - w / 2 + r, qy = Math.abs(py) - h / 2 + r, mx = Math.max(qx, 0), my = Math.max(qy, 0), l = Math.hypot(mx, my);
+    const inside = r - l - Math.min(Math.max(qx, qy), 0), t = Math.max(0, Math.min(1, 1 - inside / bev)), m = 127 * t * t; /* t: 1 at the rim, 0 where the bevel ends */
+    const nx = l ? mx / l : qx > qy ? 1 : 0, ny = l ? my / l : qx > qy ? 0 : 1;
+    d[o] = 128 - Math.sign(px) * nx * m; d[o + 1] = 128 - Math.sign(py) * ny * m; d[o + 2] = 128; d[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const href = cv.toDataURL(), id = "lens" + ++LENS.n, box = { x: 0, y: 0, width: w, height: h };
+  const node = mk("filter", { id, ...box, filterUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" }, mk("feGaussianBlur", { in: "SourceGraphic", stdDeviation: blur, result: "soft" }),
+    mk("feImage", { href, ...box, preserveAspectRatio: "none", result: "bevel" }), mk("feDisplacementMap", { in: "soft", in2: "bevel", scale: LENS.bend, xChannelSelector: "R", yChannelSelector: "G" }));
+  const m = { id, node, ready: false }; LENS.maps.set(key, m); defs.append(node);
+  const img = new Image(); img.onload = () => { m.ready = true; gLensQueue(); }; img.src = href; /* a page that refuses the picture keeps the plain blur */
+  return m;
+}
+
 /* ---------- data ---------- */
 /* Sheet numbers arrive formatted: "1,200", "5000.0", "1.200,5". Commas or dots before exactly 3 digits are thousands. */
 function gNumber(v) {
@@ -457,6 +596,7 @@ function gMount() {
   /* The app opens on Today (his ask, 24 Dec), unless he already tapped a button while it was loading. */
   if (typeof showView === "function") showView(window.viewPicked ? document.body.dataset.view : "today");
   gRender();
+  gLensStart();
   gJump(); addEventListener("hashchange", gJump);
 }
 /* #week-review (Monday reminder) opens the Week in Review. Links from the My Day widget: #namaaz opens Today on that row, #sabak and #hifz open their sheet, #diary opens tonight's page. */
@@ -691,7 +831,7 @@ function gActions(today) {
   const top = t => /^TOP\b/i.test(t.note || "") ? 0 : 1; /* NOTE starting "TOP" = his urgent ones, first (25 Dec) */
   const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => top(a) - top(b) || (a.day || "").localeCompare(b.day || ""));
   const done = GOALS.todo.filter(t => t.done && t.day === today), more = open.slice(4), box = gh("div", { class: "glist" });
-  const row = (t, lead) => gh("div", { class: "gact" + (lead ? " top" : top(t) ? "" : " urgent") }, gh("span", { class: "gat", dir: "auto", text: t.task + gFrom(t, today) }),
+  const row = (t, lead) => gh("div", { class: "gact" + (lead ? " top" : top(t) ? "" : " urgent"), "data-fresh": gFresh(t) }, gh("span", { class: "gat", dir: "auto", text: t.task + gFrom(t, today) }),
     gh("button", { class: "gdone", "aria-label": "Done: " + t.task, text: "Done", onclick: () => gTodoTick(t) }), gEditBtn(t));
   box.append(open[0] ? row(open[0], true) : gh("div", { class: "gact top" }, gh("span", { class: "gat", text: "Nothing left for today. Alhamdulillah." })));
   box.append(...[gNamaazRow(today), ...open.slice(1, 4).map(t => row(t))].filter(Boolean));
@@ -722,12 +862,12 @@ const gSabakSheet = () => gSabakBox() && gSheet("🎧 Pending sabaks", () => { c
 function gQuick(today) {
   const buy = GOALS.grocery.filter(x => !x.done).length, wrote = GOALS.journal.some(j => j.day === today), sb = GOALS.catchup.find(x => x.id === "c02");
   const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(gToday(), 6))).sort((x, y) => x.day.localeCompare(y.day));
-  const b = (icon, n, word, aria, onclick, open) => gh("button", { class: open ? "on" : "", "aria-label": aria, "aria-expanded": open == null ? null : String(open), onclick }, gh("span", {}, gh("i", { text: icon }), n === "" ? null : " " + n), gh("small", { text: word }));
-  const row = gh("div", { class: "gquick" },
+  const b = (icon, n, word, aria, onclick, open, fresh) => gh("button", { class: open ? "on" : "", "data-fresh": fresh, "aria-label": aria, "aria-expanded": open == null ? null : String(open), onclick }, gh("span", {}, gh("i", { text: icon }), n === "" ? null : " " + n), gh("small", { text: word }));
+  const row = gh("div", { class: "gquick" }, /* a to-do for a later day lands on "Coming" */
     GOALS.hifz.length ? b("📖", "", "Hifz", "Hifz: opens the next surah", gHifzSheet) : null,
     sb ? b("🎧", sb.total != null ? Math.max(0, sb.total - sb.done) : "", "Sabaks", "Pending sabaks" + (sb.total != null ? ": " + Math.max(0, sb.total - sb.done) + " left" : ""), gSabakSheet) : null,
     b("🛒", buy, "Grocery", "Grocery list: " + buy + " to buy", () => typeof showView === "function" && showView("add")),
-    b("📅", soon.length, "Coming", "Coming days: " + soon.length + " to-dos", () => { GOALS.soonOpen = !GOALS.soonOpen; gRender(); }, !!GOALS.soonOpen),
+    b("📅", soon.length, "Coming", "Coming days: " + soon.length + " to-dos", () => { GOALS.soonOpen = !GOALS.soonOpen; gRender(); }, !!GOALS.soonOpen, soon.some(gFresh)),
     b("📔", wrote ? "✓" : "", "Diary", wrote ? "Diary: tonight's page saved" : "Diary: write tonight's line", () => { GOALS.diaryTab = "tonight"; gSetView("reflect"); if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); }));
   const list = GOALS.soonOpen ? gh("div", { class: "gsoon" }, gh("b", { text: "Coming days" }), soon.length ? null : gh("div", { class: "gsub", text: "Nothing planned for the next 6 days." }),
     ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub", dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))) : null;
@@ -807,7 +947,7 @@ function gTodayStrip(t0) {
 /* To-dos: today's, plus older ones not done yet (they carry over), plus what was ticked today. */
 function gTodoRows(list, today) {
   const box = gh("div", { class: "gtodo" });
-  list.forEach(t => box.append(gh("div", { class: "gtrow" }, gh("button", { class: t.done ? "on" : "", "aria-pressed": t.done ? "true" : "false", onclick: () => gTodoTick(t) },
+  list.forEach(t => box.append(gh("div", { class: "gtrow", "data-fresh": gFresh(t) }, gh("button", { class: t.done ? "on" : "", "aria-pressed": t.done ? "true" : "false", onclick: () => gTodoTick(t) },
     gh("span", { class: "gbx" + (t.done ? gPopCls(t) : ""), text: t.done ? "✓" : "" }), gh("span", { class: "gtt", dir: "auto", text: t.task + (t.done ? "" : gFrom(t, today)) })), t.done ? null : gEditBtn(t))));
   return box;
 }
@@ -836,7 +976,8 @@ function gTodoAdd(today, key) {
   const go = async () => {
     const task = inp.value.trim(); if (!task) return;
     /* Shown at once; its sheet row comes from the append reply, so a tick never lands on another row. */
-    const t = { row: 0, day, task, done: false, note: "" }; GOALS.todo.push(t); if (cal) GOALS.calAdd = null; inp.value = ""; gClean(inp); gRender();
+    const t = { row: 0, day, task, done: false, note: "" }; GOALS.todo.push(t); if (cal) GOALS.calAdd = null; inp.value = ""; gClean(inp);
+    const landed = cal ? gRender() : gFly(inp, t, task, gRender);
     gEnqueue(async () => {
       const res = await gCall("append_values", { range: "TODO!A1", values: [[t.day, task, 0, ""]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
@@ -844,10 +985,10 @@ function gTodoAdd(today, key) {
       else { const r = await gCall("get_values", { range: "TODO!A2:B" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][1] || "").trim() === task) { t.row = i + 2; break; } }
       if (!t.row) throw new Error("row not found");
       if (t.done) await gCall("update_values", { range: "TODO!C" + t.row, values: [[1]] });
-    }).catch(() => { if (!t.row) gDrop(GOALS.todo, t); if (typeof banner === "function") gBanner("err", "Couldn't save that to-do. Try again."); }).finally(gRender);
+    }).catch(() => { if (!t.row) gDrop(GOALS.todo, t); if (typeof banner === "function") gBanner("err", "Couldn't save that to-do. Try again."); }).finally(() => Promise.resolve(landed).then(gRender)); /* its own redraw waits for the pill to land */
   };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
-  return gh("div", { class: "gaddwrap" }, chips, gh("div", { class: "gaddrow" }, inp, add));
+  return gh("div", { class: "gaddwrap" }, chips, gh("div", { class: "gaddrow" }, inp, cal ? null : gMic(inp), add));
 }
 /* B1: change, move or cancel a to-do in a sheet over the page (redraws never touch it). */
 const gEditBtn = t => gh("button", { class: "gedit", "aria-label": "Change: " + t.task, text: "⋯", onclick: e => { e.stopPropagation(); gTodoSheet(t); } });
@@ -961,16 +1102,17 @@ function gHifzBox(today) {
   return box;
 }
 function gHifzSet(x, on, today) {
-  const was = { done: x.done, on: x.on };
-  x.done = on; x.on = on ? today : ""; gRender();
+  const was = { done: x.done, on: x.on }, at = gTapAt();
+  x.done = on; x.on = on ? today : ""; gRender(); if (on) gBurst(at); /* a surah is the step of this focus goal's bar */
   gEnqueue(() => gCall("update_values", { range: "HIFZ!F" + x.row + ":G" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
     .then(() => { if (!GOALS.pending) return gLoad().catch(() => {}); }).catch(() => { x.done = was.done; x.on = was.on; if (typeof banner === "function") gBanner("err", "Couldn't save that to your goals sheet. Try again."); })
     .finally(gRender);
 }
 function gNamaazSet(x, on, today) {
-  const was = { done: x.done, on: x.on }, name = "#" + x.n + " " + x.name + (x.qasr ? " (Qasr)" : "");
+  const at = gTapAt(), was = { done: x.done, on: x.on }, name = "#" + x.n + " " + x.name + (x.qasr ? " (Qasr)" : "");
   x.done = on; x.on = on ? today : ""; GOALS.nzBusy = true; GOALS.nzDraw = on ? { n: x.n, at: Date.now() } : null;
   GOALS.nzMsg = { n: x.n, text: (on ? "Saving " + name + " as prayed…" : "Taking back " + name + "…") }; gRender();
+  const i = Math.floor(GOALS.namaaz.indexOf(x) / 5) * 5, five = GOALS.namaaz.slice(i, i + 5); if (on && five.length === 5 && five.every(n => n.done)) gBurst(at);
   gEnqueue(() => gCall("update_values", { range: "NAMAAZ!D" + x.row + ":E" + x.row, values: [[on ? 1 : 0, on ? today : ""]] }))
     .then(() => { GOALS.nzMsg = { n: x.n, ok: true, text: on ? "✓ " + name + " saved as prayed." : "↶ " + name + " is open again." }; })
     .catch(() => { x.done = was.done; x.on = was.on; GOALS.nzMsg = { n: x.n, ok: false, text: "Not saved: " + name + ". Check your connection or sign in, then tap again." };
@@ -978,7 +1120,9 @@ function gNamaazSet(x, on, today) {
     .finally(() => { GOALS.nzBusy = false; gRender(); });
 }
 async function gTodoTick(t) {
+  const at = gTapAt(), today = gIso(gToday()), due = x => !x.day || x.day <= today;
   t.done = !t.done; if (t.done) gPop(t); gRender();
+  if (t.done && due(t) && !GOALS.todo.some(x => !x.done && due(x))) gBurst(at);
   if (!t.row) return; /* still being added: its add job writes the tick once the row is known */
   const v = t.done; gWrite("TODO!C" + t.row, v ? 1 : 0, () => { t.done = !v; });
 }
@@ -1592,22 +1736,22 @@ function gBadges() {
   const diaryDays = new Set((GOALS.journal || []).map(j => j.day).filter(Boolean)).size;
   const msDone = (GOALS.goals || []).reduce((a, g) => a + (g.msDone || 0), 0);
   const defs = [
-    ["🌱", "First Rhythm", "Log 3 days", daysLogged, 3, "days"],
-    ["🔥", "7-Day Flame", "7-day streak", st.best, 7, "days"],
-    ["🏔️", "21-Day Anchor", "21-day streak", st.best, 21, "days"],
-    ["🕌", "Catch-Up Steady", "10 catch-up Namaaz", nzDone, 10, "prayed"],
-    ["📖", "Hifz Journey", "5 surahs memorised", hzDone, 5, "surahs"],
-    ["📚", "Deep Study", "300 study minutes", Math.round(studyTot), 300, "min"],
-    ["👣", "50k Stride", "50,000 steps in 7d", Math.round(steps7), 50000, "steps"],
-    ["📔", "Night Writer", "7 diary nights", diaryDays, 7, "nights"],
-    ["🎯", "Milestone Maker", "5 goal milestones", msDone, 5, "milestones"]
+    ["🌱", "First Rhythm", "Log 3 days", daysLogged, 3, "days", "steel"],
+    ["🔥", "7-Day Flame", "7-day streak", st.best, 7, "days", "slate"],
+    ["🏔️", "21-Day Anchor", "21-day streak", st.best, 21, "days", "sand"],
+    ["🕌", "Catch-Up Steady", "10 catch-up Namaaz", nzDone, 10, "prayed", "slate"],
+    ["📖", "Hifz Journey", "5 surahs memorised", hzDone, 5, "surahs", "sand"],
+    ["📚", "Deep Study", "300 study minutes", Math.round(studyTot), 300, "min", "slate"],
+    ["👣", "50k Stride", "50,000 steps in 7d", Math.round(steps7), 50000, "steps", "sand"],
+    ["📔", "Night Writer", "7 diary nights", diaryDays, 7, "nights", "steel"],
+    ["🎯", "Milestone Maker", "5 goal milestones", msDone, 5, "milestones", "steel"]
   ];
   const unlocked = defs.filter(x => x[3] >= x[4]).length;
   const detail = gh("div", { class: "gdwsel", role: "status", style: "display:none" });
   const grid = gh("div", { class: "gbadges" });
   let picked = -1;
   const btns = [];
-  defs.forEach(([ic, title, desc, cur, goal, unit], idx) => {
+  defs.forEach(([ic, title, desc, cur, goal, unit, tier], idx) => {
     const on = cur >= goal, p = Math.min(1, goal ? cur / goal : 0);
     const btn = gh("button", { class: "gbadge" + (on ? " on" : ""), type: "button", "aria-pressed": "false", onclick: () => {
       picked = picked === idx ? -1 : idx;
@@ -1616,15 +1760,14 @@ function gBadges() {
       detail.style.display = "block";
       detail.textContent = ic + " " + title + " · " + (on ? "Unlocked (" + cur.toLocaleString("en-GB") + " " + unit + ")" : cur.toLocaleString("en-GB") + " of " + goal.toLocaleString("en-GB") + " " + unit + " so far");
     } },
-      gh("div", { class: "bh" }, gh("span", { text: ic }), on ? gh("em", { text: "✓" }) : null),
+      gh("span", { class: "coin " + (on ? tier : "lock"), "aria-hidden": "true", style: on ? null : "--p:" + p.toFixed(3) }, gh("i", { text: ic })),
       gh("b", { text: title }),
-      gh("small", { text: on ? desc : cur.toLocaleString("en-GB") + " / " + goal.toLocaleString("en-GB") }),
-      !on ? gh("span", { class: "bbar", "aria-hidden": "true" }, gh("i", { style: "--p:" + Math.max(.04, p).toFixed(3) })) : null);
+      gh("small", { text: on ? "✓ " + desc : cur.toLocaleString("en-GB") + " / " + goal.toLocaleString("en-GB") }));
     btns.push(btn); grid.append(btn);
   });
   return gh("div", { class: "gcard", id: "gBadges" },
     gh("h2", { text: "🏅 Milestones · " + unlocked + " of " + defs.length }),
-    gh("div", { class: "gsub", text: "Earned automatically from your logs · tap any badge for progress." }),
+    gh("div", { class: "gsub", text: "Earned automatically from your logs · tap any coin for progress." }),
     grid, detail);
 }
 /* What only the old "This week" card showed, Monday to today: one line under Week at a glance (28 Dec). */
@@ -1653,18 +1796,18 @@ const gGrocery = gKept(function gGrocery0() {
   box.textContent = "";
   const today = gIso(gToday()), list = GOALS.grocery.filter(x => !x.done || x.on === today);
   const ul = gh("div", { class: "gtodo" });
-  list.forEach(x => ul.append(gh("button", { class: x.done ? "on" : "", "aria-pressed": x.done ? "true" : "false", onclick: () => gGroTick(x, today) }, gh("span", { class: "gbx" + (x.done ? gPopCls(x) : ""), text: x.done ? "✓" : "" }), gh("span", { class: "gtt", text: x.item }))));
+  list.forEach(x => ul.append(gh("button", { class: x.done ? "on" : "", "data-fresh": gFresh(x), "aria-pressed": x.done ? "true" : "false", onclick: () => gGroTick(x, today) }, gh("span", { class: "gbx" + (x.done ? gPopCls(x) : ""), text: x.done ? "✓" : "" }), gh("span", { class: "gtt", text: x.item }))));
   if (!list.length) ul.append(gh("div", { class: "gsub", text: "Nothing to buy." }));
   const inp = gh("input", { type: "text", "data-k": "gro-add", placeholder: "Add to the grocery list", "aria-label": "Add to the grocery list", maxlength: 120 }), add = gh("button", { class: "gadd", text: "Add" });
-  const go = () => { const item = inp.value.trim(); if (!item) return; const x = { row: 0, item, added: today, done: false, on: "" }; GOALS.grocery.push(x); inp.value = ""; gClean(inp); gGrocery();
+  const go = () => { const item = inp.value.trim(); if (!item) return; const x = { row: 0, item, added: today, done: false, on: "" }; GOALS.grocery.push(x); inp.value = ""; gClean(inp); const landed = gFly(inp, x, item, gGrocery);
     gEnqueue(async () => { const res = await gCall("append_values", { range: "GROCERY!A1", values: [[item, today, 0, "", ""]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
       if (m) x.row = +m[1]; else { const r = await gCall("get_values", { range: "GROCERY!A2:A" }); const v = r?.payload?.values || []; for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0] || "").trim() === item) { x.row = i + 2; break; } }
       if (!x.row) throw new Error("row not found");
       if (x.done) await gCall("update_values", { range: "GROCERY!C" + x.row + ":D" + x.row, values: [[1, today]] });
-    }).catch(() => { if (!x.row) gDrop(GOALS.grocery, x); if (typeof banner === "function") gBanner("err", "Couldn't save that item. Try again."); }).finally(gGrocery); };
+    }).catch(() => { if (!x.row) gDrop(GOALS.grocery, x); if (typeof banner === "function") gBanner("err", "Couldn't save that item. Try again."); }).finally(() => landed.then(gGrocery)); };
   add.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
-  box.append(gh("div", { class: "gnl", text: "🛒 Grocery list · " + GOALS.grocery.filter(x => !x.done).length + " to buy" }), ul, gh("div", { class: "gaddrow" }, inp, add),
+  box.append(gh("div", { class: "gnl", text: "🛒 Grocery list · " + GOALS.grocery.filter(x => !x.done).length + " to buy" }), ul, gh("div", { class: "gaddrow" }, inp, gMic(inp), add),
     gh("div", { class: "gsub", text: "Ticking an item only marks it bought. The expense comes from your receipt." }));
 });
 function gGroTick(x, today) {
@@ -1692,9 +1835,10 @@ const gHM = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinut
 const gAreaCol = { faith: "var(--accent-line)", study: "var(--accent-line)", career: "var(--accent-line)" };
 
 async function gTick(id, on) {
-  const day = gIso(gToday());
+  const day = gIso(gToday()), at = gTapAt();
   GOALS.log.set(day + "|" + id, on); if (on) gPop(id);
   gRender();
+  if (on && GOALS.habits.every(h => gDone(day, h.id))) gBurst(at);
   return gEnqueue(() => gCall("append_values", { range: "'HABIT LOG'!A1", values: [[day, id, on ? 1 : 0]] }))
     .catch(() => { GOALS.log.set(day + "|" + id, !on); gRender(); if (typeof banner === "function") gBanner("err", "Couldn't save that tick to your goals sheet. Try again."); });
 }
@@ -1756,7 +1900,7 @@ async function gWrite(range, value, undo) {
     .finally(gRender);
 }
 function gSetMs(g, n) { if (g.id === "g03" && GOALS.hifz.length) return; gSetMs2(g, n); }
-function gSetMs2(g, n) { const old = g.msDone; g.msDone = n; gRender(); gWrite("GOALS!K" + g.row, n, () => { g.msDone = old; }); }
+function gSetMs2(g, n) { const old = g.msDone, at = gTapAt(); g.msDone = n; gRender(); if (n > old && FOCUS.includes(g.id)) gBurst(at); gWrite("GOALS!K" + g.row, n, () => { g.msDone = old; }); }
 function gSetList(g, list) {
   if (list === "Active" && GOALS.goals.filter(x => x.list === "Active").length >= MAX_ACTIVE) {
     if (typeof banner === "function") gBanner("warn", "You already have " + MAX_ACTIVE + " active goals. Move one to Someday or mark it achieved first.");
@@ -1942,10 +2086,10 @@ function gFoodCard(pre = "") {
   const add = gh("button", { class: "gadd", text: "Add" });
   const drawChips = () => chips.replaceChildren(...meals.map(m => gh("button", { class: m === meal ? "on" : "", "aria-pressed": String(m === meal), text: m, onclick: () => { meal = GOALS.foodMeal = m; drawChips(); } })));
   drawChips();
-  const save = (w, q, k) => {
+  const save = (w, q, k, src) => {
     w = String(w || "").trim(); if (!w) return;
     const x = { row: 0, day, meal, what: w, qty: String(q || "").trim(), kcal: k || 0 };
-    GOALS.food.push(x); gClean(what, qty, kc); what.value = qty.value = kc.value = ""; gRender();
+    GOALS.food.push(x); gClean(what, qty, kc); what.value = qty.value = kc.value = ""; gFly(src || what, x, x.what, gRender);
     gEnqueue(async () => {
       const res = await gCall("append_values", { range: "FOOD!A1", values: [[day, x.meal, x.what, x.qty, "", x.kcal || ""]] });
       const m = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
@@ -1964,7 +2108,7 @@ function gFoodCard(pre = "") {
   const list = gh("div", { class: "gflist" });
   meals.concat(todays.map(f => f.meal).filter(m => !meals.includes(m))).filter((v, i, a) => a.indexOf(v) === i).forEach(m => {
     const items = todays.filter(f => f.meal === m);
-    if (items.length) list.append(gh("div", { class: "gfrow" }, gh("b", { text: m }), gh("span", { dir: "auto", text: items.map(f => f.what + (f.qty ? " (" + f.qty + ")" : "")).join(", ") })));
+    if (items.length) list.append(gh("div", { class: "gfrow", "data-fresh": items.some(gFresh) }, gh("b", { text: m }), gh("span", { dir: "auto", text: items.map(f => f.what + (f.qty ? " (" + f.qty + ")" : "")).join(", ") })));
   });
   if (!todays.length) list.append(gh("div", { class: "gsub", text: "Nothing logged yet today." }));
   /* Calories (25 Dec): estimates only, so every number has "≈" and can be corrected here. No pass or fail, no red. */
@@ -1978,8 +2122,8 @@ function gFoodCard(pre = "") {
         const hd = inp.closest(".gfood")?.querySelector(".gkcal b"); if (hd) hd.textContent = kText(); gRenderRings();
         gEnqueue(() => gCall("update_values", { range: "FOOD!F" + f.row, values: [[v || ""]] })).then(gRender).catch(() => { f.kcal = old; gRender(); gBanner("err", "Couldn't save that. Try again."); }); };
       return gh("label", { class: "gkrow" }, gh("span", { dir: "auto", text: f.what }), inp, gh("small", { text: "≈ kcal" })); })));
-  card.append(list, chips, gh("div", { class: "gaddrow" }, what, add), gh("div", { class: "gaddrow" }, qty, kc),
-    ideas.length ? gh("div", { class: "gideas" }, ...ideas.map(w => gh("button", { class: "gidea", dir: "auto", text: "＋ " + w, onclick: () => save(w, "") }))) : null);
+  card.append(list, chips, gh("div", { class: "gaddrow" }, what, gMic(what), add), gh("div", { class: "gaddrow" }, qty, kc),
+    ideas.length ? gh("div", { class: "gideas" }, ...ideas.map(w => gh("button", { class: "gidea", dir: "auto", text: "＋ " + w, onclick: e => save(w, "", 0, e.currentTarget) }))) : null);
   /* the last 7 days, read-only, newest first */
   const past = [];
   for (let k = 1; k <= 7; k++) { const d = gIso(gDayAdd(t0, -k)), f = GOALS.food.filter(x => x.day === d); if (f.length) past.push([d, f]); }
