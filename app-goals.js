@@ -765,17 +765,23 @@ function gSkyLine() {
   return gh("div", { class: "gtimes", id: "gTimes" }, chip("🥣", "Sihori", sehri), chip("🌇", "Maghrib", mag), tt ? gSkyArc(tt) : gh("span", { style: "flex:1" }),
     next ? gh("span", { class: "gleftt", role: "img", "aria-label": next[1] + " in " + left, text: next[0] + " " + left }) : null);
 }
-/* Every minute: only line 1 is redrawn, so nothing he is typing is touched. A new day redraws once. */
+/* Every minute: only line 1 is redrawn, so nothing he is typing is touched. A new day, and the end of Sihori, redraw once. */
 function gSkyTick() {
   const line = document.getElementById("gTimes");
   if (!line) return;
-  if (GOALS.skyDay && GOALS.skyDay !== gIso(gToday())) { if (!gTyping()) { gRender(); gCalQuiet(); } return; }
+  if (GOALS.skyDay && (GOALS.skyDay !== gIso(gToday()) || GOALS.mustDay !== gMustDay())) { if (!gTyping()) { gRender(); gCalQuiet(); } return; }
   line.replaceWith(gSkyLine());
   const sky = document.getElementById("gSky"); if (sky) sky.dataset.tone = gSkyPos(new Date(), gTimes(gToday())).tone;
 }
 /* Line 3: daily must-dos, one tap to tick (appends to DONE LOG) and one tap to undo (marks NOTE "undone" and clears col F, never deletes). */
+/* His must-do day ends when Sihori ends, not at midnight (the reports count it that way too), so a tick at 01:00 belongs to the evening before.
+   Without a timetable for the day it falls back to the calendar day. */
+function gMustDay(nowD = new Date()) { const t0 = gToday(), tt = gTimes(t0); return gIso(tt && nowD < tt.sehri ? gDayAdd(t0, -1) : t0); }
+/* The clock time of a tick. After midnight it names the date, as the log always has: "00:51 (31 Dec)" in a row dated 30 Dec. */
+const gMustTime = (day, d = new Date()) => gHM(d) + (day === gIso(d) ? "" : " (" + d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ")");
 const gMustToday = (m, today) => [...(GOALS.doneLog || [])].reverse().find(x => x.day === today && x.must === m.id && x.status !== "missed" && !/^undone\b/i.test(x.note || ""));
 function gMustType(m) {
+  if (m.id === "hifz") return "Hifz · Jadid"; /* new verses; Murajaah is its own must-do since 31 Dec, and older hifz rows carry its type */
   const prev = [...(GOALS.doneLog || [])].reverse().find(x => x.must === m.id && x.type && x.type !== "Other");
   if (prev) return prev.type;
   const s = (m.id + " " + m.name).toLowerCase();
@@ -785,15 +791,18 @@ function gMustType(m) {
   if (/family|call|khidmat|parent/.test(s)) return "Family & Khidmat";
   return "Ibadat";
 }
+/* Sheets may show a typed "09:05" as "9:05" or "09:05:00". */
+const gSameTime = (a, b) => { const n = t => String(t || "").trim().replace(/^0(?=\d:)/, "").replace(/^(\d+:\d\d):00$/, "$1"); return !n(b) || n(a) === n(b); };
 async function gMustUndoRow(rec) {
   const r = await gCall("get_values", { range: "'DONE LOG'!A" + rec.row + ":F" + rec.row });
   const v = r?.payload?.values?.[0] || [];
   const same = v.length && gParseDay(v[0]) === rec.day && String(v[2] || "").trim() === rec.what &&
     String(v[5] || "").trim().toLowerCase() === rec.must &&
-    (!rec.time || String(v[1] || "").trim() === rec.time) &&
+    gSameTime(v[1], rec.time) &&
     !/^undone\b/i.test(String(v[3] || "").trim());
   if (!same) throw Object.assign(new Error("changed"), { changed: true });
-  await gCall("update_values", { range: "'DONE LOG'!D" + rec.row + ":F" + rec.row, values: [["undone", v[4] ?? rec.type, ""]] });
+  const old = String(v[3] || "").trim(); /* a row written from his own words keeps them after "undone" */
+  await gCall("update_values", { range: "'DONE LOG'!D" + rec.row + ":F" + rec.row, values: [["undone" + (old ? " · " + old : ""), v[4] ?? rec.type, ""]] });
   rec.note = "undone"; rec.must = "";
 }
 function gMustTick(m, today) {
@@ -810,7 +819,7 @@ function gMustTick(m, today) {
     });
     return;
   }
-  const rec = { row: 0, day: today, time: gHM(new Date()), what: m.name, note: "", type: gMustType(m), must: m.id, status: "", missed: "" };
+  const rec = { row: 0, day: today, time: gMustTime(today), what: m.name, note: "", type: gMustType(m), must: m.id, status: "", missed: "" };
   log.push(rec); gPop(m);
   if ((GOALS.must || []).length && GOALS.must.every(x => gMustToday(x, today))) gBurst(at);
   gRender();
@@ -823,7 +832,7 @@ function gMustTick(m, today) {
       const vals = r?.payload?.values || [];
       for (let i = vals.length - 1; i >= 0; i--) {
         const v = vals[i];
-        if (gParseDay(v[0]) === rec.day && String(v[1] || "").trim() === rec.time && String(v[2] || "").trim() === rec.what && String(v[5] || "").trim().toLowerCase() === rec.must) { rec.row = i + 2; break; }
+        if (gParseDay(v[0]) === rec.day && gSameTime(v[1], rec.time) && String(v[2] || "").trim() === rec.what && String(v[5] || "").trim().toLowerCase() === rec.must) { rec.row = i + 2; break; }
       }
     }
     if (!rec.row) throw new Error("row not found");
@@ -843,7 +852,7 @@ function gMustRow(today) {
   const must = GOALS.must || []; if (!must.length) return null;
   const did = m => !!gMustToday(m, today), n = must.filter(did).length;
   const head = gh("div", { class: "gmhd" },
-    gh("span", {}, "Must-dos · ", gh("b", { text: n + " of " + must.length })),
+    gh("span", {}, "Must-dos" + (today === gIso(gToday()) ? "" : " for " + new Date(today + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", until Sihori") + " · ", gh("b", { text: n + " of " + must.length })),
     gh("button", { type: "button", text: "Week ›", onclick: () => { gSetView("week"); if (typeof showView === "function") showView("goals"); gRender(); window.scrollTo({ top: 0 }); } }));
   const grid = gh("div", { class: "gmrow", role: "group", "aria-label": "Daily must-dos: " + n + " of " + must.length + " done", style: "--mc:" + Math.min(6, must.length) },
     ...must.map(m => {
@@ -863,8 +872,8 @@ const gRenderNow = gKept(function gRenderNow0() {
   const hijri = typeof calHijri === "function" ? calHijri(t0) : fast ? fast.day + " " + fast.f.name.split(" ")[0] : "";
   box.append(gh("div", { class: "gsky", id: "gSky", "data-tone": gSkyPos(nowD, gTimes(t0)).tone }, gSkyHorizon(), gSkyLine(),
     gh("div", { class: "gfacts" }, gh("span", { text: nowD.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }), hijri ? gh("span", { text: hijri }) : null, gPills(today)),
-    gMustRow(today)));
-  GOALS.skyDay = today;
+    gMustRow(gMustDay(nowD))));
+  GOALS.skyDay = today; GOALS.mustDay = gMustDay(nowD);
   /* today's Miqaats, Google events and bills: one slim line; tap opens the Calendar on today */
   box.append(...[gReviewPill(), gCountdowns(t0), gTodayStrip(t0), gActions(today), gFocusToday(today), gHabits(today)].filter(Boolean));
 });
@@ -906,14 +915,14 @@ const gFrom = (t, today) => t.day && t.day < today ? " · from " + t.day.slice(8
 function gActions(today) {
   const top = t => /^TOP\b/i.test(t.note || "") ? 0 : 1; /* NOTE starting "TOP" = his urgent ones, first (25 Dec) */
   const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => top(a) - top(b) || (a.day || "").localeCompare(b.day || ""));
-  const done = GOALS.todo.filter(t => t.done && t.day === today), nextMust = (GOALS.must || []).find(m => !gMustToday(m, today));
+  const done = GOALS.todo.filter(t => t.done && t.day === today), mDay = gMustDay(), nextMust = (GOALS.must || []).find(m => !gMustToday(m, mDay));
   const shownTodos = nextMust ? open.slice(0, 3) : open.slice(1, 4), more = nextMust ? open.slice(3) : open.slice(4), box = gh("div", { class: "glist" });
   const row = (t, lead) => gh("div", { class: "gact" + (lead ? " top" : top(t) ? "" : " urgent"), "data-fresh": gFresh(t) }, gh("span", { class: "gat", dir: "auto" }, lead ? gh("small", { class: "gdow", text: "Do now" }) : null, t.task + gFrom(t, today)),
     gh("button", { class: "gdone", "aria-label": "Done: " + t.task, text: "Done", onclick: () => gTodoTick(t) }), gEditBtn(t));
   const leadCard = nextMust
     ? gh("div", { class: "gact top", id: "gDoNow" },
         gh("span", { class: "gat", dir: "auto" }, gh("small", { class: "gdow", text: "Do now" }), (nextMust.e ? nextMust.e + " " : "") + nextMust.name),
-        gh("button", { class: "gdone", type: "button", "aria-label": "Done: " + nextMust.name, text: "Done", onclick: () => gMustTick(nextMust, today) }))
+        gh("button", { class: "gdone", type: "button", "aria-label": "Done: " + nextMust.name, text: "Done", onclick: () => gMustTick(nextMust, mDay) }))
     : open[0] ? row(open[0], true)
     : gh("div", { class: "gact top", id: "gDoNow" }, gh("span", { class: "gat", text: "Nothing left for today. Alhamdulillah." }));
   box.append(leadCard);
