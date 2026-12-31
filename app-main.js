@@ -3564,10 +3564,10 @@ window.addEventListener("resize", (() => {
   rsz = setTimeout(renderSpend, 200);
 }));
 
-/* ---------- Phone layout (audit 22 Dec): 5 views and a tab bar, at the bottom on phones, at the top on wider screens ----------
-   Today = the day at a glance (only for the owner of the goals sheet), Calendar = day, week and month (same owner only), Money = balances, food, budgets, burn, coming charges
+/* ---------- Views (audit 22 Dec; new home 31 Dec): 6 views and one menu, at the bottom on phones, on top on an upright tablet, on the left from 900 px ----------
+   Today = the day at a glance and Deen = Namaaz, Hifz, sabaks (only for the owner of the goals sheet), Calendar = day, week and month (same owner only), Money = balances, food, budgets, burn, coming charges
    (other charts behind "More analytics"), Goals = the My day page, Add = Quick add and receipt photos. */
-const VIEWS = [ [ "today", "🌄", "Today" ], [ "calendar", "📅", "Calendar" ], [ "money", "💶", "Money" ], [ "goals", "🏔", "Goals" ], [ "add", "＋", "Add" ] ];
+const VIEWS = [ [ "today", "🌄", "Today" ], [ "deen", "🕌", "Deen" ], [ "goals", "🏔️", "Goals" ], [ "money", "💶", "Money" ], [ "calendar", "📅", "Calendar" ], [ "add", "＋", "Add" ] ];
 function layoutTag() {
   const tag = (sel, v) => document.querySelectorAll(sel).forEach((e => { e.dataset.v = v; }));
   tag(".vlegend", "money");
@@ -3599,7 +3599,7 @@ function enterView() {
 }
 function showView(v) {
   if (!VIEWS.some((x => x[0] === v))) v = "money";
-  if ((v === "today" || v === "goals" || v === "calendar") && !document.body.dataset.goals) v = "money";
+  if ((v === "today" || v === "deen" || v === "goals" || v === "calendar") && !document.body.dataset.goals) v = "money";
   layoutTag();
   if (document.body.dataset.view !== v) enterView();
   document.body.dataset.view = v;
@@ -3617,15 +3617,20 @@ function layoutDock() {
   css.textContent = VIEWS.map((([v]) => `body[data-view="${v}"] main [data-v]:not([data-v~="${v}"])`)).join(",") + `{display:none!important}
 body[data-view] #tab-myday,body[data-view] #tab-add,body[data-view] #btnMyDay{display:none}
 body[data-view]:not([data-view="money"]) header.top label[for=selMonth],body[data-view]:not([data-view="money"]) #selMonth,body[data-view]:not([data-view="money"]) #selYear{display:none}
-body:not([data-goals]) .dock [data-go=today],body:not([data-goals]) .dock [data-go=calendar],body:not([data-goals]) .dock [data-go=goals]{display:none}
+body:not([data-goals]) .dock [data-go=today],body:not([data-goals]) .dock [data-go=deen],body:not([data-goals]) .dock [data-go=calendar],body:not([data-goals]) .dock [data-go=goals]{display:none}
 body:not([data-more]) main .xtra{display:none!important}
-body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,640px);justify-content:center}
+body[data-view="today"] .gtopgrid{grid-template-columns:minmax(0,1fr)}
 .moreA{display:block;margin:14px auto 4px;border-radius:999px;padding:10px 18px;font-weight:700}
 .dock{display:flex;gap:6px;margin:12px 0 0;position:sticky;top:64px;z-index:4;padding:6px;border-radius:22px;background:var(--bar-glass);-webkit-backdrop-filter:blur(18px) saturate(145%);backdrop-filter:blur(18px) saturate(145%);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
-.dock button{flex:1;min-width:0;border:1px solid transparent;border-radius:16px;padding:7px 4px;background:transparent;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:48px}
+.dock button{position:relative;flex:1;min-width:0;border:1px solid transparent;border-radius:16px;padding:7px 1px;background:transparent;color:var(--muted);font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:48px}
 .dock button b{font-size:20px;line-height:1;filter:saturate(.55);opacity:.85}
 .dock button[aria-current=page]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--ink)}
 .dock button[aria-current=page] b{filter:none;opacity:1}
+.dock [data-go=add]{flex:0 0 46px;align-self:center;min-height:46px;justify-content:center;background:var(--accent);color:var(--accent-ink)}.dock [data-go=add] b{font-size:22px;filter:none;opacity:1}.dock [data-go=add] span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dock [data-go=add][aria-current=page]{background:var(--accent);border-color:var(--ink);color:var(--accent-ink)}
+@media (min-width:900px){.wrap{max-width:1300px}main.wrap{padding-left:calc(max(16px,env(safe-area-inset-left,0px)) + 108px)}
+ .dock{position:fixed;top:calc(82px + env(safe-area-inset-top,0px));left:calc(max(0px,(100vw - 1300px)/2) + max(16px,env(safe-area-inset-left,0px)));width:92px;margin:0;flex-direction:column;max-height:calc(100vh - 98px);overflow:auto}
+ .dock button{flex:none;width:100%;min-height:66px;justify-content:center;font-size:13px}.dock button b{font-size:22px}.dock [data-go=add]{flex:none;min-height:54px}}
 @media (max-width:760px){.dock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;margin:0}
  body[data-view] main{padding-bottom:96px}
  .qrow #qIn{flex:1 1 100%;min-width:0}}`;
