@@ -52,18 +52,29 @@ sheets are shared with get Money and Add. Today, Deen, Calendar and Goals need t
 | `app-main.js` | Money: charts, balances, entries, quick add, receipts. Also the menu (`VIEWS`, `showView`): at the bottom on phones, on the left from 900 px |
 | `app-goals.js` | Today, Deen and Goals. Appears only if the account can read the private goals sheet |
 | `app-calendar.js` | Calendar: day, week, month, and the offline Hijri dates. Needs `app-goals.js` |
-| `app-start.js` | Runs last: applies the settings, wraps writes in `safeWrites`, starts the loading |
+| `app-start.js` | Runs last: applies the settings, wraps writes in `safeWrites`, starts the language button and the loading |
+| `app-lang.js` | The language button (DE / EN / Arabic): swaps the words on the screen, German first. Never touches the data |
+| `app-words.js` | The words for it: each sentence of the app with its German and Arabic text. No private words |
 | `manifest.json`, icons | Lets a phone add the site to its Home screen |
 
 ## How the website starts
 
-1. `index.html` shows the sign-in screen and loads `loader.js`.
+1. `index.html` shows the sign-in screen, loads `app-lang.js` and `app-words.js` (for now they translate only that screen) and `loader.js`.
 2. The owner signs in. Google's pass lasts about an hour and is kept in `localStorage`. A site without a server can't renew it silently.
 3. `loader.js` reads column A of the `APP_CONFIG` tab and removes the leading `|` from every row.
 4. It joins `app-main.js`, `APP_CONFIG`, `app-goals.js`, `app-calendar.js` and `app-start.js`, in that order, and runs them as **one function**.
 
 Because of step 4, the files share one scope. There are no imports, two files must not use the same top-level name, and a
 syntax error in any part, `APP_CONFIG` included, stops the whole app.
+
+## The language button
+
+- The code keeps writing English. `app-lang.js` watches the page and replaces each sentence it finds in `LANG_WORDS`; going back to English
+  restores the exact text. Selects keep their values, and what the owner typed is not in the list, so it stays as typed.
+- `LANG.start` runs in `app-start.js` **after** the first drawing, because cards take their ids from the English headings.
+- Words that belong to the private settings are in `APP_CONFIG` as `MY_WORDS`, in the same form. Without it those few stay English.
+- Weekday letters come from `WD7` / `gWd` in `app-goals.js`; hidden marks tell the two T's and S's apart. The recap picture is translated by `gSay`.
+- The choice is kept in `localStorage` (`lang`). Arabic turns the page right to left; numbers, charts and the Goals tabs stay left to right.
 
 ## APP_CONFIG: the private half of the code
 
@@ -149,6 +160,7 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
   fails in the artifact until it is added there.
   The Week in Review needs `foodBetween` there, next to `foodSpent` and `foodTarget`; without it the week's food shows `€ –`. The same goes for `rows` (a getter, because the list is replaced on every load):
   without it this month's food money shows `€ –`.
+- `app-lang.js` and `app-words.js` are separate files there too, loaded right before the inline script.
 - Only the artifact can read a receipt photo with AI. On the website the receipt is typed by hand.
 - Only the website can read Google Health steps.
 - The voice-typing button hides itself in the artifact if the page isn't allowed to use the microphone.
@@ -160,6 +172,7 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
 |---|---|
 | Any `app-*.js` or `index.html` | Rebuild the ledger artifact |
 | Any `APP_CONFIG` row | Rebuild the ledger artifact |
+| Any text the app shows, or a new one | Add or change its line in `app-words.js` (private words: `MY_WORDS` in `APP_CONFIG`), or it stays English |
 | `DAILY_TARGET` or `FAMILY` in `APP_CONFIG` | The desktop widget finds these two by their exact text (`const DAILY_TARGET = ...;`, `const FAMILY = /.../`). Keep that form |
 | The food rule (`isOwnFood` in `app-main.js`) | The desktop widget has its own copy of the rule |
 | Item categories in the items tab (giving, household, reimbursable) | `foodBetween` in `app-main.js` leaves those lines out of the week's food |

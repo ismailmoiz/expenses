@@ -61,7 +61,7 @@ body.enter main>*:not(.dock):nth-child(4){animation-delay:.09s}
 body.enter main>*:not(.dock):nth-child(5){animation-delay:.12s}
 .pop{animation:pop .32s var(--spring)}
 /* Odometer digit roll (Tidemark-inspired): vertical digit strips, GPU transform only. */
-.roll{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums;line-height:1.1}
+.roll{display:inline-flex;direction:ltr;unicode-bidi:isolate;align-items:baseline;font-variant-numeric:tabular-nums;line-height:1.1}
 .roll .rd{display:inline-block;height:1.1em;overflow:hidden;vertical-align:bottom}
 .roll .rt{display:flex;flex-direction:column;transform:translateY(calc(var(--v,0)*-1.1em));transition:transform .46s cubic-bezier(.22,1.08,.36,1) var(--d,0ms)}
 .roll .rt i{display:block;height:1.1em;line-height:1.1;font-style:normal;text-align:center}
@@ -153,7 +153,7 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
 .debt b{font-size:15px}.debt .amt{font:700 18px var(--f-display);text-align:right}
 .debt small{grid-column:1/-1;color:var(--muted);font-size:12px}
 .dform{display:grid;grid-template-columns:1.2fr 1fr .8fr 1.1fr 1.5fr auto;gap:8px;margin-top:10px}
-@media (max-width:760px){.bud{grid-template-columns:110px 1fr;}.bud .r{grid-column:1/-1;text-align:left}.dform{grid-template-columns:1fr 1fr}.qrow{flex-wrap:wrap}#qCat{max-width:none;flex:1}}
+@media (max-width:760px){.bud{grid-template-columns:110px 1fr;}.bud .r{grid-column:1/-1;text-align:left}.dform{grid-template-columns:1fr 1fr}.qrow{flex-wrap:wrap}#qCat{max-width:none;flex:1;min-width:84px}#qPay{min-width:0;flex:0 1 auto;max-width:24%}}
 
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .fbox{background:var(--tint);border-radius:14px;padding:12px 14px}
@@ -551,6 +551,9 @@ svg text{fill:var(--muted);font:11px var(--f-mono)}
   </div>
 </div>
 <script src="https://accounts.google.com/gsi/client" async></script>
+<script src="app-lang.js"></script>
+<script src="app-words.js"></script>
+<script>LANG.start(LANG_WORDS, { host: document.querySelector("#gate > div"), only: document.getElementById("gate") });</script>
 <script src="loader.js"></script>
 
 </body></html>

@@ -36,3 +36,5 @@ is code in the private `APP_CONFIG` tab of the main sheet.
 11. Goals, Duas and diary data stay in the private goals sheet. Never copy them into this repo or into a sheet other people can open
    (a hidden or protected tab is still readable by viewers). The habit log and journal tabs only grow: add a row, the last one for a day wins.
 12. Mumineen times are copied from the owner's timetable, never estimated. Things to catch up on use calm wording, never red or "overdue".
+13. The owner is learning German and Arabic: every text the app shows has a German and an Arabic line in `app-words.js`. When you add or
+   change a text, add its line there in the same pull request, in simple words. The code itself stays in English.
