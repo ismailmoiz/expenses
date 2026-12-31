@@ -113,6 +113,7 @@ are in a separate sheet.
     Chrome sends the sound to Google, so never add it to Muhasaba or the Diary.
 - Redraws rebuild the goals cards. A new text or number box there needs its own unique `data-k`, or unsaved typing in it is lost.
 - Goals data is read by `gLoad()` and turned into objects by `gParse()` in `app-goals.js`. Those two are the reference for its tabs and columns.
+- Daily must-dos on Today (`gMustRow` and the "Do now" lead card in `gActions`, `app-goals.js`) are tickable with one tap (`gMustTick`): ticking appends a row (`DATE`, `TIME`, `WHAT HE DID`, `NOTE`, `TYPE`, `MUST DO ID`) to `DONE LOG` through `gEnqueue` and the wrapped `mcp`. Undoing re-reads that row first and, if it still matches, writes `"undone"` in column D (`NOTE`) and clears column F (`MUST DO ID`) without deleting the row; `gParse()` hides `"undone"` rows everywhere.
 - Goals writes wait in one queue (`gEnqueue`), so quick taps save in order. Log-style tabs only grow, and the last row for a day wins.
 - Saving a receipt makes up to four separate writes: one total row in the main sheet, the photo, one receipt row, then the item rows.
   It is **not** all-or-nothing. If it stops halfway, the page says which parts were saved.
@@ -161,7 +162,7 @@ the Monday reminder or email. `#myday` is the only link the My Day widget uses t
 | Item categories in the items tab (giving, household, reimbursable) | `foodBetween` in `app-main.js` leaves those lines out of the week's food |
 | Columns of the expense, receipt or item tabs | `app-main.js` and the desktop widget both read by position |
 | Rows or columns of the goals sheet's `WIDGET` tab (`A1:M67`) | The My Day widget reads it by position |
-| Columns of `DONE LOG`, `STUDY` or `WEEKLY` | `gParse()`, the Week in Review (`wr…` in `app-goals.js`), Recently achieved (`gAchList`), and the weekly report that writes them |
+| Columns of `DONE LOG`, `STUDY` or `WEEKLY` | `gParse()`, daily must-do tick/undo (`gMustTick`), the Week in Review (`wr…` in `app-goals.js`), Recently achieved (`gAchList`), and the weekly report that writes them |
 | Column positions in the other goals tabs | `gParse()`, the `WIDGET` formulas, and the My Day widget, which writes its "done" marks by position |
 | Colours at the top of `index.html` | The widgets have their own copies, and so does the recap picture (`WR_PNG` and `wrBand` in `app-goals.js`) |
 | A class or id on a money figure, or a new one | The `body.hush` list in `index.html`, or the 👁 button won't blur it |

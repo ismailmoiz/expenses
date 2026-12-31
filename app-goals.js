@@ -189,10 +189,14 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .gpl{position:relative;display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--tint);color:var(--ink);min-height:32px;padding:3px 9px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gpl::after{content:"";position:absolute;inset:-6px -2px}
 .gpl.over{border-color:color-mix(in srgb,var(--sand) 55%,transparent)}
-.gmrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,34px);justify-content:space-between;gap:5px;border:0;background:none;padding:2px 0;min-height:44px;align-items:center;width:100%}
-.gmrow span{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:1px solid var(--edge);background:var(--tint);font-size:15px;line-height:1}
-.gmrow span i{opacity:.55;filter:grayscale(.6)}
-.gmrow .on{background:color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}.gmrow .on i{opacity:1;filter:none}
+.gmhd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}.gmhd b{font-weight:700;color:var(--ink)}
+.gmhd button{border:0;background:none;color:var(--accent);padding:2px 4px;min-height:28px;font-size:12px;font-weight:700}
+.gmrow{display:grid;grid-template-columns:repeat(var(--mc,6),minmax(0,1fr));gap:6px;padding:0;width:100%}
+.gmrow button{min-height:44px;min-width:0;padding:4px 2px;display:grid;justify-items:center;align-content:center;gap:2px;border-radius:11px;border:1px solid var(--edge);background:var(--tint);color:var(--muted);line-height:1}
+.gmrow button i{font-size:15px;opacity:.6;filter:grayscale(.5)}
+.gmrow button small{font-size:10px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmrow button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}.gmrow button.on i{opacity:1;filter:none}
+.gact.top .gdow{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
 /* Three countdowns in one row; a tap adds their names underneath, so nothing can overlap. */
 .gcds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;background:none;color:inherit;padding:0;width:100%}
 .gcds>span{display:grid;justify-items:center;align-content:center;min-height:44px;padding:5px 6px;border:1px solid var(--line);border-radius:16px;background:var(--row);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -468,8 +472,8 @@ function gNumber(v) {
 }
 function gParse(r) {
   const [g, h, l, d, j, td, nz, cu, hz, gr, fd, mu, st, sp, dl, md, sy, wk] = r.map(x => x?.payload?.values || []);
-  /* DONE LOG (25 Dec, his way to rebuild goals from real days): DATE | TIME | WHAT HE DID | NOTE | TYPE | MUST DO ID | STATUS (blank = done, "missed") | MISSED ID, one item a row. */
-  GOALS.doneLog = (dl || []).map(v => ({ day: gParseDay(v[0]), time: String(v[1] || "").trim(), what: String(v[2] || "").trim(), type: String(v[4] || "").trim() || "Other", must: String(v[5] || "").trim().toLowerCase(), status: String(v[6] || "").trim().toLowerCase(), missed: String(v[7] || "").trim().toLowerCase() })).filter(x => x.day && x.what);
+  /* DONE LOG (25 Dec, his way to rebuild goals from real days): DATE | TIME | WHAT HE DID | NOTE | TYPE | MUST DO ID | STATUS (blank = done, "missed") | MISSED ID, one item a row. Rows marked "undone" in NOTE stay in the sheet but are hidden. */
+  GOALS.doneLog = (dl || []).map((v, i) => ({ row: i + 2, day: gParseDay(v[0]), time: String(v[1] || "").trim(), what: String(v[2] || "").trim(), note: String(v[3] || "").trim(), type: String(v[4] || "").trim() || "Other", must: String(v[5] || "").trim().toLowerCase(), status: String(v[6] || "").trim().toLowerCase(), missed: String(v[7] || "").trim().toLowerCase() })).filter(x => x.day && x.what && !/^undone\b/i.test(x.note));
   /* MUST DO (his non-negotiables, 25 Dec): ID | EMOJI | HABIT | DAYS A WEEK (blank = not set) | NOTE | ORDER. A day counts only from a DONE LOG row whose column F names the ID. */
   GOALS.must = (md || []).map(v => ({ id: String(v[0] || "").trim().toLowerCase(), e: v[1] || "•", name: String(v[2] || "").trim(), per: String(v[3] ?? "").trim() === "" ? null : +v[3] || 0, ord: +v[5] || 99 })).filter(x => x.id && x.name).sort((a, b) => a.ord - b.ord);
   /* STUDY: DATE | LANG | MINUTES | TOPIC | NOTE. WEEKLY: WEEK_START | TARGET_1..3 | REVIEW, the last row for a week wins. null = the tab couldn't be read. */
@@ -769,13 +773,85 @@ function gSkyTick() {
   line.replaceWith(gSkyLine());
   const sky = document.getElementById("gSky"); if (sky) sky.dataset.tone = gSkyPos(new Date(), gTimes(gToday())).tone;
 }
-/* Line 3: his daily must-dos as one row of small squares, lit when DONE LOG has them today. He tells Claude what he did, so this row only shows; a tap opens the week. */
+/* Line 3: daily must-dos, one tap to tick (appends to DONE LOG) and one tap to undo (marks NOTE "undone" and clears col F, never deletes). */
+const gMustToday = (m, today) => [...(GOALS.doneLog || [])].reverse().find(x => x.day === today && x.must === m.id && x.status !== "missed" && !/^undone\b/i.test(x.note || ""));
+function gMustType(m) {
+  const prev = [...(GOALS.doneLog || [])].reverse().find(x => x.must === m.id && x.type && x.type !== "Other");
+  if (prev) return prev.type;
+  const s = (m.id + " " + m.name).toLowerCase();
+  if (/hifz|murajaah|juz|jadid/.test(s)) return "Hifz · Murajaah";
+  if (/walk|step|gym|body|run|water|sleep|exercise/.test(s)) return "Body";
+  if (/study|german|arabic|sabak|sabaq|read|class|tajweed/.test(s)) return "Study";
+  if (/family|call|khidmat|parent/.test(s)) return "Family & Khidmat";
+  return "Ibadat";
+}
+async function gMustUndoRow(rec) {
+  const r = await gCall("get_values", { range: "'DONE LOG'!A" + rec.row + ":F" + rec.row });
+  const v = r?.payload?.values?.[0] || [];
+  const same = v.length && gParseDay(v[0]) === rec.day && String(v[2] || "").trim() === rec.what &&
+    String(v[5] || "").trim().toLowerCase() === rec.must &&
+    (!rec.time || String(v[1] || "").trim() === rec.time) &&
+    !/^undone\b/i.test(String(v[3] || "").trim());
+  if (!same) throw Object.assign(new Error("changed"), { changed: true });
+  await gCall("update_values", { range: "'DONE LOG'!D" + rec.row + ":F" + rec.row, values: [["undone", v[4] ?? rec.type, ""]] });
+  rec.note = "undone"; rec.must = "";
+}
+function gMustTick(m, today) {
+  const log = GOALS.doneLog || (GOALS.doneLog = []), existing = gMustToday(m, today), at = gTapAt();
+  if (existing) {
+    const idx = log.indexOf(existing);
+    if (idx >= 0) log.splice(idx, 1);
+    gRender();
+    if (!existing.row) { existing.wantUndo = true; return; } /* still appending: the queued append chains straight into undo once row is known */
+    gEnqueue(() => gMustUndoRow(existing)).catch(e => {
+      if (!log.includes(existing)) log.splice(Math.min(idx >= 0 ? idx : log.length, log.length), 0, existing);
+      gRender();
+      if (typeof banner === "function") gBanner("err", e?.changed ? "That row changed in the sheet, so it wasn't undone." : "Couldn't undo " + m.name + ". Try again.");
+    });
+    return;
+  }
+  const rec = { row: 0, day: today, time: gHM(new Date()), what: m.name, note: "", type: gMustType(m), must: m.id, status: "", missed: "" };
+  log.push(rec); gPop(m);
+  if ((GOALS.must || []).length && GOALS.must.every(x => gMustToday(x, today))) gBurst(at);
+  gRender();
+  gEnqueue(async () => {
+    const res = await gCall("append_values", { range: "'DONE LOG'!A1", values: [[rec.day, rec.time, rec.what, "", rec.type, rec.must]] });
+    const mr = String(res?.payload?.updates?.updatedRange || res?.payload?.content?.updates?.updatedRange || "").match(/![A-Z]+(\d+)/);
+    if (mr) rec.row = +mr[1];
+    else {
+      const r = await gCall("get_values", { range: "'DONE LOG'!A2:F" });
+      const vals = r?.payload?.values || [];
+      for (let i = vals.length - 1; i >= 0; i--) {
+        const v = vals[i];
+        if (gParseDay(v[0]) === rec.day && String(v[1] || "").trim() === rec.time && String(v[2] || "").trim() === rec.what && String(v[5] || "").trim().toLowerCase() === rec.must) { rec.row = i + 2; break; }
+      }
+    }
+    if (!rec.row) throw new Error("row not found");
+    if (rec.wantUndo) await gMustUndoRow(rec);
+  }).catch(e => {
+    if (rec.wantUndo && rec.row) {
+      if (!log.includes(rec)) log.push(rec);
+      gRender();
+      if (typeof banner === "function") gBanner("err", e?.changed ? "That row changed in the sheet, so it wasn't undone." : "Couldn't undo " + m.name + ". Try again.");
+      return;
+    }
+    gDrop(log, rec); gRender();
+    if (typeof banner === "function") gBanner("err", "Couldn't save " + m.name + ". Try again.");
+  });
+}
 function gMustRow(today) {
   const must = GOALS.must || []; if (!must.length) return null;
-  const did = m => (GOALS.doneLog || []).some(x => x.day === today && x.must === m.id && x.status !== "missed"), n = must.filter(did).length;
-  return gh("button", { class: "gmrow", "aria-label": "Must-dos today: " + n + " of " + must.length + " done. " + must.map(m => m.name + (did(m) ? ", done" : ", still to do")).join(". ") + ". Opens the week.",
-    onclick: () => { gSetView("week"); if (typeof showView === "function") showView("goals"); gRender(); window.scrollTo({ top: 0 }); } },
-    ...must.map(m => gh("span", { class: did(m) ? "on" : "", title: m.name }, gh("i", { text: m.e || "•" }))));
+  const did = m => !!gMustToday(m, today), n = must.filter(did).length;
+  const head = gh("div", { class: "gmhd" },
+    gh("span", {}, "Must-dos · ", gh("b", { text: n + " of " + must.length })),
+    gh("button", { type: "button", text: "Week ›", onclick: () => { gSetView("week"); if (typeof showView === "function") showView("goals"); gRender(); window.scrollTo({ top: 0 }); } }));
+  const grid = gh("div", { class: "gmrow", role: "group", "aria-label": "Daily must-dos: " + n + " of " + must.length + " done", style: "--mc:" + Math.min(6, must.length) },
+    ...must.map(m => {
+      const on = did(m);
+      return gh("button", { type: "button", class: (on ? "on" : "") + (on ? gPopCls(m) : ""), "aria-pressed": String(on), "aria-label": m.name + (on ? ", done. Tap to undo" : ", open. Tap to tick"), title: m.name, onclick: () => gMustTick(m, today) },
+        gh("i", { text: m.e || "•" }), gh("small", { text: gMustShort(m) }));
+    }));
+  return gh("div", { style: "display:grid;gap:6px" }, head, grid);
 }
 /* Today, in the same order as his My Day widget (his ask, 27 Dec): times, countdowns, calendar, one action list, focus goals, habits. */
 const gRenderNow = gKept(function gRenderNow0() {
@@ -826,15 +902,22 @@ if (typeof window !== "undefined") window.gRenderRings = gRenderRings;
 /* The ledger calls this when receipts arrive, so an open Week in Review fills in its food figure and Recently achieved its food weeks. */
 if (typeof window !== "undefined") window.gFoodReady = () => { if (GOALS.sheet?.build === wrDeck) gSheetRedraw(); document.getElementById("gAch")?.replaceWith(gAchieved()); };
 const gFrom = (t, today) => t.day && t.day < today ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "";
-/* One list, the widget's order: Do now, catch-up Namaaz, the next three to-dos, what is done, a quick add, then the website's extras. */
+/* One list, the widget's order: Do now (next open must-do, or first to-do once all must-dos are done), catch-up Namaaz, open to-dos, done, quick add, extras. */
 function gActions(today) {
   const top = t => /^TOP\b/i.test(t.note || "") ? 0 : 1; /* NOTE starting "TOP" = his urgent ones, first (25 Dec) */
   const open = GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => top(a) - top(b) || (a.day || "").localeCompare(b.day || ""));
-  const done = GOALS.todo.filter(t => t.done && t.day === today), more = open.slice(4), box = gh("div", { class: "glist" });
-  const row = (t, lead) => gh("div", { class: "gact" + (lead ? " top" : top(t) ? "" : " urgent"), "data-fresh": gFresh(t) }, gh("span", { class: "gat", dir: "auto", text: t.task + gFrom(t, today) }),
+  const done = GOALS.todo.filter(t => t.done && t.day === today), nextMust = (GOALS.must || []).find(m => !gMustToday(m, today));
+  const shownTodos = nextMust ? open.slice(0, 3) : open.slice(1, 4), more = nextMust ? open.slice(3) : open.slice(4), box = gh("div", { class: "glist" });
+  const row = (t, lead) => gh("div", { class: "gact" + (lead ? " top" : top(t) ? "" : " urgent"), "data-fresh": gFresh(t) }, gh("span", { class: "gat", dir: "auto" }, lead ? gh("small", { class: "gdow", text: "Do now" }) : null, t.task + gFrom(t, today)),
     gh("button", { class: "gdone", "aria-label": "Done: " + t.task, text: "Done", onclick: () => gTodoTick(t) }), gEditBtn(t));
-  box.append(open[0] ? row(open[0], true) : gh("div", { class: "gact top" }, gh("span", { class: "gat", text: "Nothing left for today. Alhamdulillah." })));
-  box.append(...[gNamaazRow(today), ...open.slice(1, 4).map(t => row(t))].filter(Boolean));
+  const leadCard = nextMust
+    ? gh("div", { class: "gact top", id: "gDoNow" },
+        gh("span", { class: "gat", dir: "auto" }, gh("small", { class: "gdow", text: "Do now" }), (nextMust.e ? nextMust.e + " " : "") + nextMust.name),
+        gh("button", { class: "gdone", type: "button", "aria-label": "Done: " + nextMust.name, text: "Done", onclick: () => gMustTick(nextMust, today) }))
+    : open[0] ? row(open[0], true)
+    : gh("div", { class: "gact top", id: "gDoNow" }, gh("span", { class: "gat", text: "Nothing left for today. Alhamdulillah." }));
+  box.append(leadCard);
+  box.append(...[gNamaazRow(today), ...shownTodos.map(t => row(t))].filter(Boolean));
   if (done.length || more.length) {
     const d = gh("details", { class: "gall" }, gh("summary", {}, gh("span", { class: GOALS.pop?.key?.task ? gPopCls(GOALS.pop.key).trim() : "", text: [done.length ? "✓ " + done.length + " done today" : "", more.length ? more.length + " more" : ""].filter(Boolean).join(" · ") })), gTodoRows([...more, ...done], today));
     if (GOALS.allOpen) d.open = true; d.ontoggle = () => { GOALS.allOpen = d.open; }; box.append(d);
