@@ -14,6 +14,8 @@ function safeWrites(raw) {
 setInterval(() => { now = new Date; }, 30000);
 renderAll();
 layoutDock();
+/* After the first drawing: the cards take their names (ids) from the English headings, so the words change only now. */
+if (typeof LANG !== "undefined") LANG.start(Object.assign({}, LANG_WORDS, typeof MY_WORDS === "undefined" ? {} : MY_WORDS), { host: $("header.top .row") });
 (async () => {
   [mcp, sample] = await Promise.all([claude.use("mcp"), claude.use("sample")]);
   if (mcp) mcp = safeWrites(mcp);

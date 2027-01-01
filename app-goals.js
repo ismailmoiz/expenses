@@ -674,6 +674,10 @@ function gSkyPos(nowD, tt) {
 }
 /* Odometer digit roll (standalone in goals.js so the Claude artifact needs no extra window bridge). */
 const gRollPrev = new Map();
+/* M T W T F S S. The hidden marks behind each letter tell app-lang.js which day it is (T and S are there twice). */
+/* The recap picture is a drawing, so its words are translated here. */
+const gSay = t => typeof LANG === "undefined" ? t : LANG.say(String(t));
+const WD7 = [..."MTWTFSS"].map((l, k) => l + "\u200b".repeat(k + 1)), gWd = d => WD7[((typeof d === "string" ? new Date(d + "T12:00") : d).getDay() + 6) % 7];
 function gRoll(text, key) {
   const s = String(text ?? ""), calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const old = key ? gRollPrev.get(key) : null;
@@ -995,7 +999,7 @@ function gHomeHifz() {
 }
 function gHomeWeek(day) {
   const ids = new Set((GOALS.must || []).map(m => m.id)); if (!ids.size) return null;
-  const d0 = new Date(day + "T12:00"), mon = gDayAdd(d0, -((d0.getDay() + 6) % 7)), days = [..."MTWTFSS"].map((l, k) => { const d = gIso(gDayAdd(mon, k)); return { l, d, n: new Set((GOALS.doneLog || []).filter(x => x.day === d && x.status !== "missed" && ids.has(x.must)).map(x => x.must)).size }; });
+  const d0 = new Date(day + "T12:00"), mon = gDayAdd(d0, -((d0.getDay() + 6) % 7)), days = WD7.map((l, k) => { const d = gIso(gDayAdd(mon, k)); return { l, d, n: new Set((GOALS.doneLog || []).filter(x => x.day === d && x.status !== "missed" && ids.has(x.must)).map(x => x.must)).size }; });
   return gh("button", { class: "hcard o10", type: "button", "aria-label": "Must-dos a day this week: " + days.filter(x => x.d <= day).map(x => gDayName(x.d) + " " + x.n).join(", ") + ". Opens the week.", onclick: gGoWeek }, gh("div", { class: "hh2" }, gh("h2", { text: "This week" }), gh("span", { text: "must-dos a day" })),
     gh("div", { class: "hwk" }, ...days.map(x => gh("span", {}, gh("b", { text: x.n || "" }), gh("i", { class: x.n ? "" : "z", style: x.n ? "height:" + Math.round(x.n / ids.size * 84) + "px" : "" }), x.l))));
 }
@@ -1025,7 +1029,7 @@ const gDeen = gKept(function gDeen0() {
   const box = document.getElementById("gDeen"); if (!box) return; box.textContent = ""; if (GOALS.err) return;
   const day = gMustDay(), d0 = new Date(day + "T12:00"), mon = gDayAdd(d0, -((d0.getDay() + 6) % 7)), days = [...Array(7)].map((_, k) => gIso(gDayAdd(mon, k)));
   const card = (title, body) => body ? gh("div", { class: "hcard" }, gh("h2", { text: title }), body) : null, now = gNamaazToday(day); now.id = "gNz5d"; now.classList.remove("o4");
-  const week = gh("div", { class: "hdw", role: "img", "aria-label": "Namaaz this week: " + days.filter(d => d <= day).map(d => gDayName(d) + " " + NZ5.filter(n => gNzOn(n, d)).length + " of 5").join(", ") }, gh("span"), ...[..."MTWTFSS"].map((l, k) => gh("span", { class: days[k] === day ? "on" : "", text: l })),
+  const week = gh("div", { class: "hdw", role: "img", "aria-label": "Namaaz this week: " + days.filter(d => d <= day).map(d => gDayName(d) + " " + NZ5.filter(n => gNzOn(n, d)).length + " of 5").join(", ") }, gh("span"), ...WD7.map((l, k) => gh("span", { class: days[k] === day ? "on" : "", text: l })),
     ...NZ5.flatMap(n => [gh("b", { text: n }), ...days.map(d => { const on = gNzOn(n, d); return gh("i", { class: on ? "on" : d > day ? "f" : "", text: on ? "✓" : "" }); })]));
   box.append(...[now, card("🗓️ Namaaz this week", gh("div", { style: "display:grid;gap:10px" }, week, gh("div", { class: "gsub", text: "An empty circle only means it wasn't ticked here." }))), card("↺ Catch-up Namaaz", gNamaazBox(gIso(gToday()))), card("🧠 Hifz", gHifzBox(gIso(gToday()))), card("🎧 Pending sabaks", gSabakBox())].filter(Boolean));
 });
@@ -1451,7 +1455,7 @@ function gDoneWeek() {
     gh("button", { class: "gx", "aria-label": "Later week", text: "›", disabled: off >= 0, onclick: () => { GOALS.wkOff = Math.min(0, off + 1); GOALS.wkSel = null; redraw(); } })));
   const must = GOALS.must || [];
   if (must.length) { const short = gMustShort;
-    const mg = gh("div", { class: "gdwg gmust" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
+    const mg = gh("div", { class: "gdwg gmust" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: gWd(d) })));
     const did = (d, m) => log.some(x => x.day === d && x.must === m.id), left = [];
     must.forEach(m => { const n = days.filter(d => d <= today && did(d, m)).length;
       mg.append(gh("span", { class: "gdwt", title: m.name, text: m.e + " " + short(m) + (m.per ? " " + n + "/" + m.per : n ? " " + n : "") }));
@@ -1464,7 +1468,7 @@ function gDoneWeek() {
     card.append(gh("h3", { class: "gmusth", text: "🔒 Must-do · daily" }), mg);
     if (off === 0) card.append(gh("div", { class: "gsub gdwsel", text: left.length ? "Still to do today: " + left.join(" · ") : "✓ All must-dos done today" })); }
   const logged = new Set(all.map(x => x.day));
-  const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "narrow" }) })));
+  const grid = gh("div", { class: "gdwg" }, gh("span"), ...days.map(d => gh("span", { class: "gdwd" + (d === today ? " on" : ""), text: gWd(d) })));
   types.forEach(t => { const [e, c] = gTc(t);
     grid.append(gh("span", { class: "gdwt", title: t, text: e + " " + ({ "Hifz · Murajaah": "Murajaah", "Hifz · Juz Haali": "Juz Haali", "Hifz · Jadid": "Jadid", "Family & Khidmat": "Family" }[t] || t) }));
     days.forEach(d => { const n = log.filter(x => x.day === d && x.type === t).length;
@@ -1802,7 +1806,7 @@ function wrCanvas(w, pr) {
   const x = c.getContext("2d"), hush = document.body.classList.contains("hush"), F = '"IBM Plex Sans",system-ui,sans-serif', D = '"Archivo","Helvetica Neue",Arial,sans-serif';
   const safe = t => hush && WR_MONEY.test(t) ? "•••" : t;
   const fit = (t, max) => { t = String(t); if (x.measureText(t).width <= max) return t; const a = [...t]; while (a.length && x.measureText(a.join("") + "…").width > max) a.pop(); return a.join("").trimEnd() + "…"; };
-  const text = (t, X, Y, font, color, max = 700, align = "left") => { x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = "ltr"; x.fillText(fit(t, max), X, Y); };
+  const text = (t, X, Y, font, color, max = 700, align = "left") => { t = gSay(t); x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = "ltr"; x.fillText(fit(t, max), X, Y); };
   /* His own words may be Arabic: those lines run from the right edge of their box. */
   const own = (t, X, Y, font, max) => { x.font = font; x.fillStyle = P.ink; const rtl = /^[^A-Za-z]*[\u0590-\u08FF]/.test(t); x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; x.fillText(fit(t, max), rtl ? X + max : X, Y); };
   const rr = (X, Y, W, H, r, fill) => { x.beginPath(); x.roundRect(X, Y, W, H, r); x.fillStyle = fill; x.fill(); };
@@ -2088,7 +2092,7 @@ function gScore() {
   for (let k = 6; k >= 0; k--) {
     const d = gDayAdd(t, -k), col = gh("div");
     H.forEach(h => col.append(gh("i", { class: gDone(gIso(d), h.id) ? "on" : "", title: h.name })));
-    col.append(gh("span", { text: d.toLocaleDateString("en-GB", { weekday: "narrow" }) }));
+    col.append(gh("span", { text: gWd(d) }));
     week.append(col);
   }
   const diff = score - last;
