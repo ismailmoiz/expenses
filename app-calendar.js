@@ -56,7 +56,7 @@ const CAL_FRESH = 10 * 60000;
 .cal .cwd .clist{align-content:center}
 .cal .cmo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal .cmo .cw{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
-.cal .cc{border:1px solid transparent;border-radius:13px;height:66px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--ink);background:var(--tint);min-width:0}
+.cal .cc{border:1px solid transparent;border-radius:13px;height:66px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;text-align:start;color:var(--ink);background:var(--tint);min-width:0}
 .cal .cc.fast{background:color-mix(in srgb,var(--teal) 15%,transparent)}
 .cal .cc .ct{display:flex;justify-content:space-between;align-items:baseline}.cal .cc b{font-size:16px}.cal .cc small{font-size:10.5px;color:var(--muted)}
 .cal .cc.now b{background:var(--accent);color:var(--accent-ink);border-radius:7px;padding:0 3px;margin-left:-3px}

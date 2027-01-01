@@ -39,7 +39,7 @@ const LANG = (() => {
     return { key, vals };
   }
   const LETTER = /\p{L}/u;
-  let dict = new Map, wild = [], lang = 0, base = 1;
+  let dict = new Map, wildMap = new Map, wild = [], lang = 0, base = 1;
   const cache = new Map();
   const iso = s => lang === 2 ? "\u2068" + s + "\u2069" : s;
   function fill(t, vals, any) {
@@ -53,10 +53,10 @@ const LANG = (() => {
     });
   }
   const missing = new Set();
-  function lookup(text) {       // a whole sentence, or null when it is not in the list
+  function lookup(text, full) {       // a whole sentence, or null when it is not in the list
     if (/^[MTWFS]\u200b+$/.test(text)) return [..."MDMDFSS MTWTFSS نثرخجسح".split(" ")[lang]][text.length - 2];      // one letter for a weekday: the hidden marks count which day (two days start with T, two with S)
     const { key, vals } = parse(text);
-    if (lang === 2 && key === "µ" && (vals["µ"][0][2] || /^may$/i.test(text.trim()))) return String(vals["µ"][0][1] + 1);       // a chart has no room for Arabic month names: the month's number
+    if (!full && lang === 2 && key === "µ" && (vals["µ"][0][2] || /^may$/i.test(text.trim()))) return String(vals["µ"][0][1] + 1);       // a chart has no room for Arabic month names: the month's number
     if (!LETTER.test(key.replace(/[µω]/g, "")) && !vals["µ"].length && !vals["ω"].length) return text;
     let e = dict.get(key);
     if (!e && !LETTER.test(key.replace(/[µω]/g, ""))) e = [base ? key.replace(/§ µ/g, "§. µ") : key, key.replace(/§\. µ/g, "§ µ"), key.replace(/§\. µ/g, "§ µ")];       // only dates and numbers
@@ -72,8 +72,8 @@ const LANG = (() => {
     return null;
   }
   // "Food · 3 Jan · left": when the whole is unknown, each piece between the dots is tried on its own
-  function part(text) {
-    const whole = lookup(text); if (whole !== null) return whole;
+  function part(text, full) {
+    const whole = lookup(text, full); if (whole !== null) return whole;
     if (text.includes(" · ")) return text.split(" · ").map(p => { const r = part(p); return lang === 2 && /\d/.test(r) && !/[\u0600-\u06ff\u2066]/.test(r) ? "\u2066" + r + "\u2069" : r; }).join(" · ");
     const m = text.match(/^([^\p{L}\p{N}⟨]+)(.*)$/u) || text.match(/^()(.*[^\s·:,])(\s?[·:,])$/u);      // an icon in front, a dot behind
     if (m && LETTER.test(m[2]) && !/^[€₹+−≈#-]/.test(m[1])) return m[1] + part(m[2]) + (m[3] || "");
@@ -81,10 +81,10 @@ const LANG = (() => {
     if (c) return part(c[1]) + ": " + part(c[2]);
     missing.add(parse(text).key); return text;
   }
-  const say = text => {
+  const say = (text, full) => {
     if (lang === base && !dict.size) return text;
-    const id = lang + text; let r = cache.get(id);
-    if (r === undefined) { const [, a, b, c] = text.match(/^(\s*)([\s\S]*?)(\s*)$/); r = b ? a + part(b) + c : text; if (lang === 2 && /\d/.test(r) && !/[\u0600-\u06ff\u2066]/.test(r)) r = a + "\u2066" + r.trim() + "\u2069" + c; if (cache.size > 6000) cache.clear(); cache.set(id, r); }
+    const id = (full ? "F" : "") + lang + text; let r = cache.get(id);
+    if (r === undefined) { const [, a, b, c] = text.match(/^(\s*)([\s\S]*?)(\s*)$/); r = b ? a + part(b, full) + c : text; if (lang === 2 && /\d/.test(r) && !/[\u0600-\u06ff\u2066]/.test(r)) r = a + "\u2066" + r.trim() + "\u2069" + c; if (cache.size > 6000) cache.clear(); cache.set(id, r); }
     return r;
   };
 
@@ -114,8 +114,8 @@ const LANG = (() => {
   function text(n) {
     let r = txt.get(n);
     if (!r || r.now !== n.data) r = { was: n.data };
-    if (!LETTER.test(r.was) && !(/\d/.test(r.was) && /[€₹%−/-]/.test(r.was))) return;
-    r.now = say(r.was); txt.set(n, r);
+    if (!LETTER.test(r.was) && !(/\d/.test(r.was) && /[€₹%−+\/-]/.test(r.was))) return;
+    r.now = say(r.was, n.parentElement?.tagName === "OPTION"); txt.set(n, r);
     if (n.data !== r.now) n.data = r.now;
   }
   function attrs(el) {
@@ -188,13 +188,13 @@ const LANG = (() => {
   function start(list, { from = 1, host = null, only = null } = {}) {
     base = from; root = only;
     for (const [k, t] of Object.entries(list)) {
-      const e = Array.isArray(t) ? t : [t]; if (k.includes("¿")) wild.push({ parts: k.split("¿"), re: new RegExp("^" + k.split("¿").map(p => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("([^⟨⟩]+?)") + "$"), t: e }); else dict.set(k, e);
+      const e = Array.isArray(t) ? t : [t]; if (k.includes("¿")) wildMap.set(k, { parts: k.split("¿"), re: new RegExp("^" + k.split("¿").map(p => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("([^⟨⟩]+?)") + "$"), t: e }); else dict.set(k, e);
     }
-    cache.clear(); wild.sort((a, b) => b.parts.join("").length - a.parts.join("").length);
+    cache.clear(); wild = [...wildMap.values()].sort((a, b) => b.parts.join("").length - a.parts.join("").length);
     const again = !!pick;
     if (!again) {
       const css = document.createElement("style");
-      css.textContent = `[data-lang-pick]{display:inline-flex;direction:ltr;border:1px solid rgba(128,145,165,.45);border-radius:999px;overflow:hidden;flex:none}[data-lang-pick] button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:40px;text-align:center;font:600 13px/40px system-ui,sans-serif;color:inherit}@media (max-width:760px){header.top [data-lang-pick] button:not([aria-pressed=true]){display:none}header.top [data-lang-pick] button{min-width:42px;min-height:34px;line-height:34px}}[data-lang-pick] button[aria-pressed=true]{background:#6ca6d9;color:#0b141e}[data-lang-pick] button:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:999px}.lang-bar{display:flex;justify-content:flex-end;max-width:1000px;margin:auto;padding:12px max(16px,3vw) 0}html[dir=rtl] :is(svg,canvas,.gviews){direction:ltr}html[lang=ar] body{font-family:Outfit,"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;letter-spacing:0}html[lang=ar] *{letter-spacing:0!important}html[lang=de] button{hyphens:auto}`;
+      css.textContent = `[data-lang-pick]{display:inline-flex;direction:ltr;border:1px solid rgba(128,145,165,.45);border-radius:999px;overflow:hidden;flex:none}[data-lang-pick] button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:40px;text-align:center;font:600 13px/40px system-ui,sans-serif;color:inherit}@media (max-width:760px){header.top [data-lang-pick] button:not([aria-pressed=true]){display:none}header.top [data-lang-pick] button{min-width:42px;min-height:34px;line-height:34px}}[data-lang-pick] button[aria-pressed=true]{background:#6ca6d9;color:#0b141e}[data-lang-pick] button:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:999px}.lang-bar{display:flex;justify-content:flex-end;max-width:1000px;margin:auto;padding:12px max(16px,3vw) 0}html[dir=rtl] :is(svg,canvas,.gviews){direction:ltr}html[dir=rtl] :is(input,textarea):placeholder-shown{direction:rtl;text-align:right}html[lang=ar] body{font-family:Outfit,"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;letter-spacing:0}html[lang=ar] *{letter-spacing:0!important}html[lang=de] button{hyphens:auto}`;
       document.head.append(css);
       pick = picker(); eye = new MutationObserver(changed);
     }
