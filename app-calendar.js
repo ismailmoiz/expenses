@@ -206,7 +206,7 @@ const calHijri = d => { const h = calMisri(d); return h.day + " " + CAL_MONTHS[h
 /* ---------- drawing ---------- */
 function calEv(x, side) {
   const right = side ?? x.side ?? (x.from ? gHM(x.from) : "");
-  const kids = [x.todo ? gh("span", { class: "cbx", text: x.done ? "✓" : "" }) : gh("span", { text: x.icon || CAL_ICON[x.kind] }), gh("span", { class: "cx", text: x.title }), right ? gh("small", { class: x.kind === "bill" ? "money" : null, text: right }) : null];
+  const kids = [x.todo ? gh("span", { class: "cbx", text: x.done ? "✓" : "" }) : gh("span", { text: x.icon || CAL_ICON[x.kind] }), gh("span", { class: "cx" + (typeof wrCls === "function" && wrCls(x.title) ? " money" : ""), text: x.title }), right ? gh("small", { class: x.kind === "bill" ? "money" : null, text: right }) : null];
   const style = "--k:" + CAL_KINDS[x.kind][0];
   if (x.todo) return gh("button", { class: "cev" + (x.done ? " done" : ""), style, "aria-pressed": x.done ? "true" : "false", "aria-label": (x.done ? "Done: " : "To do: ") + x.title, onclick: () => gTodoTick(x.todo) }, ...kids);
   return gh("div", { class: "cev", style }, ...kids);

@@ -193,7 +193,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .hcard{background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-radius:22px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}.hcard>*{min-width:0}
 .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}.o10{order:10}.o11{order:11}.hmore{order:20}
 .hh2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hh2 h2{font-size:17px}.hh2 span{font-size:14px;color:var(--muted)}.hh2 button{border:0;background:none;color:var(--accent);font-size:14px;font-weight:700;min-height:32px;padding:0 2px}
-.hhead{display:flex;justify-content:space-between;align-items:center;gap:12px}.hhead h1{font-size:24px;line-height:1.2}.hhead .hj{font-size:15px;color:var(--sand)}
+.hhead{display:flex;justify-content:space-between;align-items:center;gap:12px}.hhead h1{font-size:24px;line-height:1.2}.hhead .hj{font-size:15px;color:var(--accent)}
 .hring{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;color:inherit}.hring>span{font-size:13px;line-height:1.3;color:var(--muted);text-align:end}
 .hring>i{position:relative;width:64px;height:64px;flex:none;font-style:normal}.hring svg{width:64px;height:64px;transform:rotate(-90deg);display:block}.hring circle{fill:none;stroke:var(--track);stroke-width:3.4}
 .hring .arc{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .6s ease-out}.hring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-variant-numeric:tabular-nums}
@@ -203,21 +203,22 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .hbtn{display:flex;gap:10px}.hbtn button{flex:1;min-height:52px;border-radius:16px;border:1px solid var(--muted);background:transparent;font-size:16px;font-weight:600}.hbtn .gdone{flex:2;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:17px;font-weight:700}
 .hthen{font-size:15px}
 .hnz{display:flex}.hnz button{flex:1;min-width:0;min-height:66px;padding:0;border:0;background:none;display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600}
-.hnz i,.hdw i{font-style:normal;width:40px;height:40px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:18px;font-weight:800}.hnz .on i,.hdw i.on{background:var(--sand);border-color:var(--sand);color:var(--bg)}
+.hnz i,.hdw i{font-style:normal;width:40px;height:40px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:18px;font-weight:800}.hnz .on i,.hdw i.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .htiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .htiles button{position:relative;min-width:0;min-height:86px;padding:10px 4px 8px;border-radius:18px;border:1px solid var(--edge);background:var(--tint);display:grid;justify-items:center;align-content:center;gap:6px;font-size:13px;font-weight:600;line-height:1.2;text-align:center}
 .htiles i{font-style:normal;font-size:26px;line-height:1}.htiles span{max-width:100%;overflow-wrap:anywhere}
 .htiles em{position:absolute;top:7px;right:7px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--muted);font:800 12px/15px var(--f-body);color:var(--accent-ink)}
 .htiles .on{background:color-mix(in srgb,var(--accent) 32%,transparent);border-color:var(--accent)}.htiles .on em{background:var(--accent);border-color:var(--accent)}
-.htiles .cu{border-style:dashed;border-color:var(--sand)}.htiles .cu.on{background:color-mix(in srgb,var(--sand) 22%,transparent)}.htiles .cu.on em{background:var(--sand);border-color:var(--sand);color:var(--bg)}
+.htiles .cu{border-style:dashed;border-color:var(--accent-line)}.htiles .cu.on{background:color-mix(in srgb,var(--accent) 26%,transparent);border-color:var(--accent)}.htiles .cu.on em{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hlr{display:flex;align-items:center;gap:10px}.hlr>i{font-style:normal;font-size:22px}.hlr>b{flex:1;font-size:16px}.hlr>span{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}.hlr>button{min-width:58px;min-height:44px;border-radius:14px;border:1px solid var(--muted);background:transparent;font-weight:700}
 .hlu{justify-self:end;border:0;background:none;color:var(--muted);font-size:13px;min-height:36px;padding:0 4px}
 .hinf button{border:0;background:none;padding:0}.hinf button,.hton{display:flex;gap:12px;align-items:center;width:100%;text-align:start;min-height:46px}.hinf i,.hton i{font-style:normal;font-size:24px}.hinf button>span,.hton>span{min-width:0}.hinf span>b,.hton b{display:block;font-size:16px;overflow-wrap:anywhere}.hinf small,.hton small{font-size:14px;color:var(--muted)}.hinf small b{font-weight:500}
 button.hcard{text-align:start;color:inherit;width:100%}button.hton{display:flex;padding:16px}
-.hpl{display:flex;gap:4px}.hpl i{flex:1;height:10px;border-radius:99px;background:var(--track)}.hpl i.on{background:var(--sand)}
+.hpl{display:flex;gap:4px}.hpl i{flex:1;height:10px;border-radius:99px;background:var(--track)}.hpl i.on{background:var(--accent)}
 .hwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end}.hwk span{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--muted)}.hwk b{font-size:13px;color:var(--ink);min-height:18px}.hwk i{width:100%;border-radius:6px 6px 2px 2px;background:var(--bar);display:block}.hwk i.z{height:3px;background:var(--track)}
 .hdw{display:grid;grid-template-columns:72px repeat(7,minmax(0,1fr));gap:6px;align-items:center;justify-items:center;font-size:13px}.hdw i{width:26px;height:26px;font-size:13px}.hdw i.f{border-color:var(--track)}.hdw b{justify-self:start}.hdw span{color:var(--muted)}.hdw span.on{color:var(--ink);font-weight:800}
 .hmore{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}.hmore>*{min-width:0}
+.hfold summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--muted);min-height:32px;display:flex;align-items:center}.hfold[open] summary{margin-bottom:4px}
 .gpills .gpl{min-height:44px;padding:6px 12px;font-size:14px;flex:1;justify-content:center}.gpl span{font-weight:500;color:var(--muted)}.gpills{margin:0}
 .gdeen{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
 @media (min-width:640px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hc{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.hc3{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.hc3>.gstrip{grid-column:1/-1}
@@ -632,7 +633,7 @@ function gMount() {
   gLensStart();
   gJump(); addEventListener("hashchange", gJump);
 }
-/* #week-review (Monday reminder) opens the Week in Review. Links from the My Day widget: #namaaz opens Today on that row, #sabak and #hifz open their sheet, #diary opens tonight's page. */
+/* #week-review (Monday reminder) opens the Week in Review. Links from the My Day widget: #namaaz opens Deen on Catch-up Namaaz, #sabak and #hifz open their sheet, #diary opens tonight's page. */
 function gJump() {
   if (location.hash === "#week-review") {
     try { history.replaceState(null, "", location.pathname + location.search); } catch {} /* so a reload, or the same link again, works as expected */
@@ -640,7 +641,7 @@ function gJump() {
     WR.off = null; gRender(); if ((GOALS.must || []).length) gReviewOpen();
     return;
   }
-  const to = { "#namaaz": ["today", "gNz"], "#sabak": ["today", "gSb"], "#hifz": ["today", "gHz"], "#diary": ["goals", "gDiary"] }[location.hash];
+  const to = { "#namaaz": ["deen", "gNz"], "#sabak": ["today", "gSb"], "#hifz": ["today", "gHz"], "#diary": ["goals", "gDiary"] }[location.hash];
   if (!to) return;
   if (to[1] === "gDiary") { GOALS.diaryTab = "tonight"; gSetView("reflect"); }
   if (typeof showView === "function") showView(to[0]);
@@ -1042,18 +1043,21 @@ const gRenderNow = gKept(function gRenderNow0() {
     col("hc1", gHomeHead(t0, day), sky, gDoNow(), gLearn(day)),
     col("hc2", gNamaazToday(day), gMustTiles(day), gHomeNight(today)),
     col("hc3", gHomeInfo(today), strip, gHomeHifz(), gHomeWeek(day)),
-    /* everything Today had before stays, below the new cards */
-    gh("div", { class: "hmore" }, ...[gActions(today), gh("div", { class: "gnow" }, ...[gCountdowns(t0), gPills(today), gFocusToday(today), gHabits(today)].filter(Boolean))])));
+    /* older parts kept below; countdowns and the 6 habits fold away until opened */
+    gh("div", { class: "hmore" }, ...[gActions(today), gh("div", { class: "gnow" }, ...[gPills(today), gFocusToday(today), (() => {
+      const extras = [gCountdowns(t0), gHabits(today)].filter(Boolean);
+      return extras.length ? gh("details", { class: "hcard hfold", open: GOALS.moreOpen ? "" : null, ontoggle: e => { GOALS.moreOpen = e.target.open; } }, gh("summary", { text: "More: countdowns & habits" }), ...extras) : null;
+    })()].filter(Boolean))])));
 });
 /* The Deen page: the week's five Namaaz, his catch-up list, Hifz and sabaks. Same boxes and same saves as the sheets on Today. */
 const gDeen = gKept(function gDeen0() {
   const box = document.getElementById("gDeen"); if (!box) return; box.textContent = "";
   if (GOALS.err) { box.append(gh("div", { class: "hcard" }, gh("h2", { text: "Deen" }), gh("div", { class: "gsub", text: "Couldn't read your goals sheet: " + GOALS.err }))); return; }
   const day = gMustDay(), d0 = new Date(day + "T12:00"), mon = gDayAdd(d0, -((d0.getDay() + 6) % 7)), days = [...Array(7)].map((_, k) => gIso(gDayAdd(mon, k)));
-  const card = (title, body) => body ? gh("div", { class: "hcard" }, gh("h2", { text: title }), body) : null, now = gNamaazToday(day); now.id = "gNz5d"; now.classList.remove("o4");
+  const card = (title, body, id) => body ? gh("div", { class: "hcard", id }, gh("h2", { text: title }), body) : null, now = gNamaazToday(day); now.id = "gNz5d"; now.classList.remove("o4");
   const week = gh("div", { class: "hdw", role: "img", "aria-label": "Namaaz this week: " + days.filter(d => d <= day).map(d => gDayName(d) + " " + NZ5.filter(n => gNzOn(n, d)).length + " of 5").join(", ") }, gh("span"), ...WD7.map((l, k) => gh("span", { class: days[k] === day ? "on" : "", text: l })),
     ...NZ5.flatMap(n => [gh("b", { text: n }), ...days.map(d => { const on = gNzOn(n, d); return gh("i", { class: on ? "on" : d > day ? "f" : "", text: on ? "✓" : "" }); })]));
-  box.append(...[now, card("🗓️ Namaaz this week", gh("div", { style: "display:grid;gap:10px" }, week, gh("div", { class: "gsub", text: "An empty circle only means it wasn't ticked here." }))), card("↺ Catch-up Namaaz", gNamaazBox(gIso(gToday()))), card("🧠 Hifz", gHifzBox(gIso(gToday()))), card("🎧 Pending sabaks", gSabakBox())].filter(Boolean));
+  box.append(...[now, card("🗓️ Namaaz this week", gh("div", { style: "display:grid;gap:10px" }, week, gh("div", { class: "gsub", text: "An empty circle only means it wasn't ticked here." }))), card("↺ Catch-up Namaaz", gNamaazBox(gIso(gToday())), "gNz"), card("🧠 Hifz", gHifzBox(gIso(gToday()))), card("🎧 Pending sabaks", gSabakBox())].filter(Boolean));
 });
 /* This month's own food money, or null until EXPENSES has arrived: an unread sheet must never look like a full budget.
    The artifact passes `rows` on window; if that is ever left out, this shows "€ –" instead of a wrong figure. */
@@ -1087,7 +1091,7 @@ if (typeof window !== "undefined") window.gRenderRings = gRenderRings;
 /* The ledger calls this when receipts arrive, so an open Week in Review fills in its food figure and Recently achieved its food weeks. */
 if (typeof window !== "undefined") window.gFoodReady = () => { if (GOALS.sheet?.build === wrDeck) gSheetRedraw(); document.getElementById("gAch")?.replaceWith(gAchieved()); };
 const gFrom = (t, today) => t.day && t.day < today ? " · from " + t.day.slice(8) + "/" + t.day.slice(5, 7) : "";
-/* His to-dos and the catch-up row, under the home cards. The first must-do or to-do itself stands in "Do now". */
+/* His to-dos, under the home cards. The first must-do or to-do itself stands in "Do now". */
 const gTodoOpen = today => { const top = t => /^TOP\b/i.test(t.note || "") ? 0 : t.day === today ? 1 : 2; /* NOTE starting "TOP" = his urgent ones, then today's, then older ones */
   return GOALS.todo.filter(t => !t.done && (!t.day || t.day <= today)).sort((a, b) => top(a) - top(b) || (a.day || "").localeCompare(b.day || "")); };
 function gActions(today) {
@@ -1101,36 +1105,20 @@ function gActions(today) {
     const d = gh("details", { class: "gall" }, gh("summary", {}, gh("span", { class: GOALS.pop?.key?.task ? gPopCls(GOALS.pop.key).trim() : "", text: [done.length ? "✓ " + done.length + " done today" : "", more.length ? more.length + " more" : ""].filter(Boolean).join(" · ") })), gTodoRows([...more, ...done], today));
     if (GOALS.allOpen) d.open = true; d.ontoggle = () => { GOALS.allOpen = d.open; }; box.append(d);
   }
-  box.append(gTodoAdd(today), ...[gNamaazRow(today)].filter(Boolean), ...gQuick(today));
+  box.append(gTodoAdd(today), ...gQuick(today));
   return box;
-}
-/* Catch-up Namaaz: only the next in his order can be marked, only the last can be undone. A tap on the words opens the whole box. */
-function gNamaazRow(today) {
-  const all = GOALS.namaaz || []; if (!all.length) return null;
-  const next = all.find(x => !x.done), last = [...all].reverse().find(x => x.done), name = x => x.name + (x.qasr ? " (Qasr)" : "");
-  const row = gh("div", { class: "gact" }, gh("button", { class: "gat", "aria-label": "Catch-up Namaaz" + (next ? ", next is number " + next.n + ", " + name(next) + ", of " + all.length : ", all prayed") + ". Opens the list.", onclick: gNamaazSheet },
-      ...(next ? [gh("b", { text: "🕌 ↻ Next #" + next.n }), gh("small", { text: " " + name(next) })] : ["🕌 All " + all.length + " prayed. Alhamdulillah."])),
-    last ? gh("button", { class: "gundo2", "aria-label": "Undo #" + last.n + " " + name(last), disabled: !!GOALS.nzBusy, text: "↶ Undo", onclick: () => gNamaazSet(last, false, today) }) : null,
-    next ? gh("button", { class: "gpray", "aria-label": "Prayed: #" + next.n + " " + name(next), disabled: !!GOALS.nzBusy, text: "Prayed", onclick: () => gNamaazSet(next, true, today) }) : null);
-  const m = GOALS.nzMsg; /* what happened to the last tap, so same-named prayers never look unchanged */
-  /* the bundle of five the tapped prayer is in, so both Prayed and Undo show the stroke that changed */
-  const g = m ? Math.floor(all.findIndex(x => x.n === m.n) / 5) * 5 : -1;
-  return gh("div", { id: "gNz" }, row, m ? gh("div", { class: "gnzm " + (m.ok === false ? "bad" : m.ok ? "ok" : ""), role: "status" }, g >= 0 && m.ok !== false ? gTallyMarks(all.slice(g, g + 5)) : null, m.text) : null);
 }
 const gNamaazSheet = () => gSheet("🕌 Catch-up Namaaz", () => gNamaazBox(gIso(gToday())));
 const gHifzSheet = () => GOALS.hifz.length && gSheet("📖 Hifz", () => { const b = gHifzBox(gIso(gToday())); b.id = "gHz"; return b; });
 const gSabakSheet = () => gSabakBox() && gSheet("🎧 Pending sabaks", () => { const b = gSabakBox(); b.id = "gSb"; return b; });
-/* The website's extras: Hifz, sabaks, grocery list, coming days (today first, his ask 22 Dec, so folded), diary. */
+/* Grocery list and coming days (Hifz, sabaks and Diary already have cards on Today or Deen). */
 function gQuick(today) {
-  const buy = GOALS.grocery.filter(x => !x.done).length, wrote = GOALS.journal.some(j => j.day === today), sb = GOALS.catchup.find(x => x.id === "c02");
+  const buy = GOALS.grocery.filter(x => !x.done).length;
   const soon = GOALS.todo.filter(t => !t.done && t.day > today && t.day <= gIso(gDayAdd(gToday(), 6))).sort((x, y) => x.day.localeCompare(y.day));
   const b = (icon, n, word, aria, onclick, open, fresh) => gh("button", { class: open ? "on" : "", "data-fresh": fresh, "aria-label": aria, "aria-expanded": open == null ? null : String(open), onclick }, gh("span", {}, gh("i", { text: icon }), n === "" ? null : " " + n), gh("small", { text: word }));
   const row = gh("div", { class: "gquick" }, /* a to-do for a later day lands on "Coming" */
-    GOALS.hifz.length ? b("📖", "", "Hifz", "Hifz: opens the next surah", gHifzSheet) : null,
-    sb ? b("🎧", sb.total != null ? Math.max(0, sb.total - sb.done) : "", "Sabaks", "Pending sabaks" + (sb.total != null ? ": " + Math.max(0, sb.total - sb.done) + " left" : ""), gSabakSheet) : null,
     b("🛒", buy, "Grocery", "Grocery list: " + buy + " to buy", () => typeof showView === "function" && showView("add")),
-    b("📅", soon.length, "Coming", "Coming days: " + soon.length + " to-dos", () => { GOALS.soonOpen = !GOALS.soonOpen; gRender(); }, !!GOALS.soonOpen, soon.some(gFresh)),
-    b("📔", wrote ? "✓" : "", "Diary", wrote ? "Diary: tonight's page saved" : "Diary: write tonight's line", () => { GOALS.diaryTab = "tonight"; gSetView("reflect"); if (typeof showView === "function") showView("goals"); gRender(); document.getElementById("gDiary")?.scrollIntoView({ behavior: "smooth" }); }));
+    b("📅", soon.length, "Coming", "Coming days: " + soon.length + " to-dos", () => { GOALS.soonOpen = !GOALS.soonOpen; gRender(); }, !!GOALS.soonOpen, soon.some(gFresh)));
   const list = GOALS.soonOpen ? gh("div", { class: "gsoon" }, gh("b", { text: "Coming days" }), soon.length ? null : gh("div", { class: "gsub", text: "Nothing planned for the next 6 days." }),
     ...soon.map(t => gh("div", { class: "gsoonr" }, gh("span", { class: "gsub" + (wrCls(t.task) ? " money" : ""), dir: "auto", text: new Date(t.day + "T12:00").toLocaleDateString("en-GB", { weekday: "short" }) + " · " + t.task }), gEditBtn(t)))) : null;
   return [row, list].filter(Boolean);

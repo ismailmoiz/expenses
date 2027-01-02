@@ -1301,5 +1301,6 @@ const LANG_WORDS = {
 "Fajr §/§":["","","الفجر §/§"],
 "Hifz §/§":["","","الحفظ §/§"],
 "Tasbeeh §/§":["","","التسبيح §/§"],
-"Walk §/§":["Spaziergang §/§","","المشي §/§"]
+"Walk §/§":["Spaziergang §/§","","المشي §/§"],
+"More: countdowns & habits":["Mehr: Countdowns & Gewohnheiten","","المزيد: العدّادات والعادات"]
 };

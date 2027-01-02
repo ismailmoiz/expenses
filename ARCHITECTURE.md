@@ -124,7 +124,7 @@ are in a separate sheet.
     Chrome sends the sound to Google, so never add it to Muhasaba or the Diary.
 - Redraws rebuild the goals cards. A new text or number box there needs its own unique `data-k`, or unsaved typing in it is lost.
 - Goals data is read by `gLoad()` and turned into objects by `gParse()` in `app-goals.js`. Those two are the reference for its tabs and columns.
-- Today (`gRenderNow`, `app-goals.js`) is three groups of cards (`.hgrid`): one column on phones, two from 640 px, three from 1100 px. The older parts (to-dos, countdowns, steps, focus goals, habits) follow below in `.hmore`. "Later" on "Do now" only reorders for this visit and saves nothing.
+- Today (`gRenderNow`, `app-goals.js`) is three groups of cards (`.hgrid`): one column on phones, two from 640 px, three from 1100 px. Below them in `.hmore`: To-dos (with Grocery and Coming buttons), Steps/Food pills, and Focus goals; Countdowns and the older 6 habits sit folded under "More: countdowns & habits". "Later" on "Do now" only reorders for this visit and saves nothing.
 - The five Namaaz (`gNzTap`): each tap appends `DATE`, `NAMAAZ`, `DONE` (1 or 0) to `NAMAAZ DAILY` in the goals sheet; the last row for a day and Namaaz wins. **Fajr is not in that tab**: its circle is the `fajr` must-do in `DONE LOG`. The day ends at Sihori, as for must-dos. The Deen page (`gDeen`) shows the same data for the week.
 - The +5 buttons (`gStudyAdd`) append one `STUDY` row each (`DATE`, `LANG`, 5, blank, `+5 in the app`). Undo (`gStudyUndo`) checks the row it just wrote and sets `MINUTES` to 0 and `NOTE` to `undone`; no row is deleted.
 - Daily must-dos on Today (`gMustTiles` and the "Do now" card `gDoNow`, `app-goals.js`) are tickable with one tap (`gMustTick`): ticking appends a row (`DATE`, `TIME`, `WHAT HE DID`, `NOTE`, `TYPE`, `MUST DO ID`) to `DONE LOG` through `gEnqueue` and the wrapped `mcp`. Undoing re-reads that row first and, if it still matches, writes `"undone"` in column D (`NOTE`), keeping any older note after it, and clears column F (`MUST DO ID`) without deleting the row; `gParse()` hides `"undone"` rows everywhere. A must-do day ends at the end of Sihori (`gMustDay`), not at midnight; a tick after midnight is dated the day before and its TIME names the real date.
@@ -147,7 +147,7 @@ are in a separate sheet.
 
 ## Links into the app
 
-The part after `#` in the address opens a place. `#namaaz`, `#sabak`, `#hifz` and `#diary` lead to the elements `gNz`, `gSb`, `gHz` and
+The part after `#` in the address opens a place. `#namaaz` opens Deen on `gNz` (Catch-up Namaaz); `#sabak`, `#hifz` and `#diary` lead to `gSb`, `gHz` and
 `gDiary` (`gJump` in `app-goals.js`). `#week-review` opens the Week in Review on the last finished week (from Sunday 18:00, the week just ending); it is meant for
 the Monday reminder or email. `#myday` is the only link the My Day widget uses today; it also makes the page show why goals couldn't load.
 
